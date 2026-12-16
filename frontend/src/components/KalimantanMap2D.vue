@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount, watch, computed } from 'vue'
-import { Map as MapLibreMap, Marker } from 'maplibre-gl'
-import 'maplibre-gl/dist/maplibre-gl.css'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -18,11 +18,10 @@ import {
 import LocationSceneArt from './LocationSceneArt.vue'
 import { LOCATIONS as KALIMANTAN_FALLBACK_LOCATIONS } from '../data/kalimantanData.js'
 import {
-  KALIMANTAN_BOUNDARY_GEOJSON,
   KALIMANTAN_COORDS,
   KALIMANTAN_PROVINCE_LINES_GEOJSON,
+  KALIMANTAN_RING,
   KALIMANTAN_ROUTES_GEOJSON,
-  OUTSIDE_KALIMANTAN_MASK_GEOJSON,
 } from '../data/kalimantanGeo.js'
 
 const props = defineProps({
@@ -47,14 +46,19 @@ const props = defineProps({
 const emit = defineEmits(['select', 'open-action'])
 
 const mapContainer = ref(null)
-const mapTheme = ref('dark') // 'dark' (matches reference image) | 'light' (Mossline mist)
+const mapTheme = ref('dark') // 'dark' (reference image) | 'light' (Mossline mist)
 const savedIds = ref(new Set(['pos-samarinda']))
 const activePopupPos = ref({ x: 0, y: 0, visible: false })
 
-// Use Kalimantan locations with real [lng, lat] coordinates (auto-includes any DB locations inside Kalimantan bounds)
 const kalimantanLocations = computed(() => {
-  const fromProps = props.locations
-    .filter((l) => l.coords && l.coords[0] >= 108.5 && l.coords[0] <= 119.5 && l.coords[1] >= -4.5 && l.coords[1] <= 4.5)
+  const fromProps = props.locations.filter(
+    (l) =>
+      l.coords &&
+      l.coords[0] >= 108.5 &&
+      l.coords[0] <= 119.5 &&
+      l.coords[1] >= -4.5 &&
+      l.coords[1] <= 4.5
+  )
   if (fromProps.length > 0) return fromProps
 
   return KALIMANTAN_FALLBACK_LOCATIONS.map((l) => ({
@@ -67,153 +71,42 @@ const selectedLocation = computed(
   () => kalimantanLocations.value.find((l) => l.id === props.selectedId) || null
 )
 
+// Convert GeoJSON [lng, lat] to Leaflet [lat, lng]
+const toLatLng = ([lng, lat]) => [lat, lng]
+const KALIMANTAN_LATLNG = KALIMANTAN_RING.map(toLatLng)
+const WORLD_OUTER_LATLNG = [
+  [-85, -180],
+  [-85, 180],
+  [85, 180],
+  [85, -180],
+]
+
+// 100% Free, keyless ArcGIS Canvas tiles (Base + Labels)
+const TILE_LAYERS = {
+  dark: {
+    base: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    labels: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+  },
+  light: {
+    base: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    labels: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+  },
+}
+
 let map = null
-let markerInstances = []
-
-const STYLE_URLS = {
-  dark: 'https://tiles.openfreemap.org/styles/dark',
-  light: 'https://tiles.openfreemap.org/styles/positron',
-}
-
-function addScopeAndRouteLayers() {
-  if (!map) return
-  const isDark = mapTheme.value === 'dark'
-
-  // 1. Grey-out inverted world mask outside Kalimantan
-  if (!map.getSource('outside-mask')) {
-    map.addSource('outside-mask', {
-      type: 'geojson',
-      data: OUTSIDE_KALIMANTAN_MASK_GEOJSON,
-    })
-  }
-  if (!map.getLayer('outside-mask-fill')) {
-    map.addLayer({
-      id: 'outside-mask-fill',
-      type: 'fill',
-      source: 'outside-mask',
-      paint: {
-        'fill-color': isDark ? '#3a3d3b' : '#cdd4cf',
-        'fill-opacity': isDark ? 0.68 : 0.72,
-      },
-    })
-  }
-
-  // 2. Subtle tint inside Kalimantan scope
-  if (!map.getSource('kalimantan-boundary')) {
-    map.addSource('kalimantan-boundary', {
-      type: 'geojson',
-      data: KALIMANTAN_BOUNDARY_GEOJSON,
-    })
-  }
-  if (!map.getLayer('kalimantan-inner-tint')) {
-    map.addLayer({
-      id: 'kalimantan-inner-tint',
-      type: 'fill',
-      source: 'kalimantan-boundary',
-      paint: {
-        'fill-color': isDark ? '#10291a' : '#c6f35c',
-        'fill-opacity': isDark ? 0.14 : 0.06,
-      },
-    })
-  }
-
-  // 3. Internal provincial boundaries inside Kalimantan
-  if (!map.getSource('kalimantan-provinces')) {
-    map.addSource('kalimantan-provinces', {
-      type: 'geojson',
-      data: KALIMANTAN_PROVINCE_LINES_GEOJSON,
-    })
-  }
-  if (!map.getLayer('kalimantan-provinces-line')) {
-    map.addLayer({
-      id: 'kalimantan-provinces-line',
-      type: 'line',
-      source: 'kalimantan-provinces',
-      paint: {
-        'line-color': isDark ? 'rgba(198, 243, 92, 0.35)' : 'rgba(16, 41, 26, 0.25)',
-        'line-width': 1.2,
-        'line-dasharray': [3, 3],
-      },
-    })
-  }
-
-  // 4. Glowing pastel-lime boundary around Kalimantan (matching reference image!)
-  if (!map.getLayer('kalimantan-border-glow')) {
-    map.addLayer({
-      id: 'kalimantan-border-glow',
-      type: 'line',
-      source: 'kalimantan-boundary',
-      paint: {
-        'line-color': '#a9dd3a',
-        'line-width': 10,
-        'line-blur': 7,
-        'line-opacity': isDark ? 0.48 : 0.35,
-      },
-    })
-  }
-  if (!map.getLayer('kalimantan-border-line')) {
-    map.addLayer({
-      id: 'kalimantan-border-line',
-      type: 'line',
-      source: 'kalimantan-boundary',
-      paint: {
-        'line-color': isDark ? '#b8f28b' : '#10291a',
-        'line-width': 2.4,
-        'line-opacity': 0.95,
-      },
-    })
-  }
-
-  // 5. Colored Logistics Route Corridors (matching blue/purple/green corridors in reference image)
-  if (!map.getSource('kalimantan-routes')) {
-    map.addSource('kalimantan-routes', {
-      type: 'geojson',
-      data: KALIMANTAN_ROUTES_GEOJSON,
-    })
-  }
-  if (!map.getLayer('kalimantan-routes-glow')) {
-    map.addLayer({
-      id: 'kalimantan-routes-glow',
-      type: 'line',
-      source: 'kalimantan-routes',
-      layout: {
-        'line-join': 'round',
-        'line-cap': 'round',
-        visibility: props.showRoutes ? 'visible' : 'none',
-      },
-      paint: {
-        'line-color': ['get', 'color'],
-        'line-width': 7,
-        'line-blur': 5,
-        'line-opacity': 0.32,
-      },
-    })
-  }
-  if (!map.getLayer('kalimantan-routes-line')) {
-    map.addLayer({
-      id: 'kalimantan-routes-line',
-      type: 'line',
-      source: 'kalimantan-routes',
-      layout: {
-        'line-join': 'round',
-        'line-cap': 'round',
-        visibility: props.showRoutes ? 'visible' : 'none',
-      },
-      paint: {
-        'line-color': ['get', 'color'],
-        'line-width': 3,
-        'line-opacity': 0.95,
-      },
-    })
-  }
-}
+let baseTileLayer = null
+let labelTileLayer = null
+let scopeLayerGroup = null
+let routeLayerGroup = null
+let markerLayerGroup = null
 
 function updatePopupPosition() {
   if (!map || !selectedLocation.value || !mapContainer.value) {
     activePopupPos.value = { x: 0, y: 0, visible: false }
     return
   }
-  const pt = map.project(selectedLocation.value.coords)
+  const [lng, lat] = selectedLocation.value.coords
+  const pt = map.latLngToContainerPoint([lat, lng])
   const w = mapContainer.value.clientWidth
   const h = mapContainer.value.clientHeight
   const clampedX = Math.max(245, Math.min(w - 190, pt.x))
@@ -221,52 +114,157 @@ function updatePopupPosition() {
   activePopupPos.value = { x: clampedX, y: clampedY, visible: true }
 }
 
-function renderMarkers() {
-  for (const m of markerInstances) m.remove()
-  markerInstances = []
+function renderBasemap() {
   if (!map) return
+  if (baseTileLayer) map.removeLayer(baseTileLayer)
+  if (labelTileLayer) map.removeLayer(labelTileLayer)
+
+  const urls = TILE_LAYERS[mapTheme.value]
+  baseTileLayer = L.tileLayer(urls.base, {
+    maxZoom: 16,
+    attribution: '© Esri · OpenStreetMap',
+  }).addTo(map)
+
+  labelTileLayer = L.tileLayer(urls.labels, {
+    maxZoom: 16,
+    pane: 'overlayPane',
+    opacity: mapTheme.value === 'dark' ? 0.88 : 0.9,
+  }).addTo(map)
+}
+
+function renderScopeAndBoundary() {
+  if (!map) return
+  if (scopeLayerGroup) map.removeLayer(scopeLayerGroup)
+  scopeLayerGroup = L.layerGroup().addTo(map)
+
+  const isDark = mapTheme.value === 'dark'
+
+  // 1. Inverted World Mask: greys out everything OUTSIDE Indonesian Kalimantan
+  L.polygon([WORLD_OUTER_LATLNG, KALIMANTAN_LATLNG], {
+    stroke: false,
+    fillColor: isDark ? '#3a3e3c' : '#cdd4cf',
+    fillOpacity: isDark ? 0.62 : 0.68,
+    interactive: false,
+  }).addTo(scopeLayerGroup)
+
+  // 2. Subtle highlight tint inside Kalimantan scope
+  L.polygon(KALIMANTAN_LATLNG, {
+    stroke: false,
+    fillColor: isDark ? '#10291a' : '#c6f35c',
+    fillOpacity: isDark ? 0.14 : 0.08,
+    interactive: false,
+  }).addTo(scopeLayerGroup)
+
+  // 3. Internal provincial dashed borders (Kalbar, Kalteng, Kalsel, Kaltim, Kaltara)
+  for (const feat of KALIMANTAN_PROVINCE_LINES_GEOJSON.features) {
+    L.polyline(feat.geometry.coordinates.map(toLatLng), {
+      color: isDark ? '#c6f35c' : '#10291a',
+      weight: 1.2,
+      opacity: isDark ? 0.34 : 0.25,
+      dashArray: '4 5',
+      interactive: false,
+    }).addTo(scopeLayerGroup)
+  }
+
+  // 4. Outer glowing mint-lime halo + crisp boundary (matching reference image!)
+  L.polygon(KALIMANTAN_LATLNG, {
+    fill: false,
+    color: '#a9dd3a',
+    weight: 9,
+    opacity: isDark ? 0.28 : 0.22,
+    lineJoin: 'round',
+    interactive: false,
+  }).addTo(scopeLayerGroup)
+
+  L.polygon(KALIMANTAN_LATLNG, {
+    fill: false,
+    color: isDark ? '#b8f28b' : '#10291a',
+    weight: 2.4,
+    opacity: 0.96,
+    lineJoin: 'round',
+    interactive: false,
+  }).addTo(scopeLayerGroup)
+}
+
+function renderRoutes() {
+  if (!map) return
+  if (routeLayerGroup) map.removeLayer(routeLayerGroup)
+  routeLayerGroup = L.layerGroup().addTo(map)
+  if (!props.showRoutes) return
+
+  for (const feat of KALIMANTAN_ROUTES_GEOJSON.features) {
+    const latlngs = feat.geometry.coordinates.map(toLatLng)
+    const color = feat.properties.color
+    // Subtle glow under-line
+    L.polyline(latlngs, {
+      color,
+      weight: 7,
+      opacity: 0.24,
+      lineCap: 'round',
+      lineJoin: 'round',
+      interactive: false,
+    }).addTo(routeLayerGroup)
+
+    // Crisp colored logistics corridor
+    L.polyline(latlngs, {
+      color,
+      weight: 3,
+      opacity: 0.95,
+      lineCap: 'round',
+      lineJoin: 'round',
+      interactive: false,
+    }).addTo(routeLayerGroup)
+  }
+}
+
+function renderMarkers() {
+  if (!map) return
+  if (markerLayerGroup) map.removeLayer(markerLayerGroup)
+  markerLayerGroup = L.layerGroup().addTo(map)
 
   for (const loc of kalimantanLocations.value) {
     const isSelected = loc.id === props.selectedId
-    const el = document.createElement('button')
-    el.type = 'button'
-    el.className = 'sigra-2d-marker focus:outline-none cursor-pointer transition-transform duration-150 hover:scale-110'
-    el.title = `${loc.name} (${loc.pillText})`
+    const [lng, lat] = loc.coords
+    const isBadge = loc.type === 'posko' && (loc.status === 'kritis' || loc.status === 'menipis')
 
-    // Reference-image marker grammar:
-    // - Kritis / Menipis posko: bold circular numeric badge (red/blue like 327 & 18)
-    // - Gudang / Aman node: crisp white-ringed blue/green node dot
-    if (loc.type === 'posko' && (loc.status === 'kritis' || loc.status === 'menipis')) {
+    let html = ''
+    let iconSize = [18, 18]
+    if (isBadge) {
       const bg = loc.status === 'kritis' ? '#dc2626' : '#2563eb'
-      const ring = isSelected ? '0 0 0 4px #c6f35c, 0 8px 20px rgba(0,0,0,0.45)' : '0 0 0 2.5px rgba(255,255,255,0.9), 0 6px 16px rgba(0,0,0,0.4)'
-      el.innerHTML = `
-        <div style="
-          min-width: 34px; height: 34px; padding: 0 7px; border-radius: 999px;
-          background: ${bg}; color: #fff; font-family: 'JetBrains Mono', monospace;
-          font-size: 11.5px; font-weight: 700; display: flex; align-items: center; justify-content: center;
-          box-shadow: ${ring};
-        ">${Math.round(loc.priorityScore)}</div>
-      `
+      const ring = isSelected
+        ? '0 0 0 4px #c6f35c, 0 8px 20px rgba(0,0,0,0.45)'
+        : '0 0 0 2.5px rgba(255,255,255,0.92), 0 6px 16px rgba(0,0,0,0.42)'
+      iconSize = [36, 36]
+      html = `<div style="
+        width: 34px; height: 34px; border-radius: 999px;
+        background: ${bg}; color: #fff; font-family: 'JetBrains Mono', monospace;
+        font-size: 11.5px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+        box-shadow: ${ring}; cursor: pointer; transition: transform 150ms;
+      ">${Math.round(loc.priorityScore)}</div>`
     } else {
       const dotBg = loc.type === 'gudang' ? '#0ea5e9' : '#22c55e'
-      const ring = isSelected ? '0 0 0 4px #c6f35c, 0 6px 16px rgba(0,0,0,0.45)' : '0 0 0 2.5px #ffffff, 0 4px 12px rgba(0,0,0,0.4)'
-      el.innerHTML = `
-        <div style="
-          width: 16px; height: 16px; border-radius: 999px;
-          background: ${dotBg}; box-shadow: ${ring};
-        "></div>
-      `
+      const ring = isSelected
+        ? '0 0 0 4px #c6f35c, 0 6px 16px rgba(0,0,0,0.45)'
+        : '0 0 0 2.5px #ffffff, 0 4px 12px rgba(0,0,0,0.42)'
+      iconSize = [18, 18]
+      html = `<div style="
+        width: 16px; height: 16px; border-radius: 999px;
+        background: ${dotBg}; box-shadow: ${ring}; cursor: pointer;
+      "></div>`
     }
 
-    el.addEventListener('click', (e) => {
-      e.stopPropagation()
-      emit('select', loc.id === props.selectedId ? null : loc.id)
+    const icon = L.divIcon({
+      className: 'sigra-leaflet-marker',
+      html,
+      iconSize,
+      iconAnchor: [iconSize[0] / 2, iconSize[1] / 2],
     })
 
-    const marker = new Marker({ element: el, anchor: 'center' })
-      .setLngLat(loc.coords)
-      .addTo(map)
-    markerInstances.push(marker)
+    const m = L.marker([lat, lng], { icon }).addTo(markerLayerGroup)
+    m.on('click', (e) => {
+      L.DomEvent.stopPropagation(e)
+      emit('select', loc.id === props.selectedId ? null : loc.id)
+    })
   }
 
   updatePopupPosition()
@@ -274,24 +272,24 @@ function renderMarkers() {
 
 function initMap() {
   if (!mapContainer.value) return
-  map = new MapLibreMap({
-    container: mapContainer.value,
-    style: STYLE_URLS[mapTheme.value],
-    center: [114.2, -0.4],
-    zoom: 5.35,
-    minZoom: 4.5,
+  map = L.map(mapContainer.value, {
+    center: [-0.45, 114.2],
+    zoom: 6,
+    minZoom: 5,
     maxZoom: 13,
-    maxBounds: [
-      [104.5, -6.5],
-      [123.0, 7.2],
-    ],
+    zoomControl: false,
     attributionControl: false,
+    maxBounds: [
+      [-6.5, 104.5],
+      [7.2, 123.0],
+    ],
+    maxBoundsViscosity: 0.75,
   })
 
-  map.on('style.load', () => {
-    addScopeAndRouteLayers()
-    renderMarkers()
-  })
+  renderBasemap()
+  renderScopeAndBoundary()
+  renderRoutes()
+  renderMarkers()
 
   map.on('move', updatePopupPosition)
   map.on('zoom', updatePopupPosition)
@@ -300,14 +298,14 @@ function initMap() {
 
 function resetView() {
   if (!map) return
-  map.flyTo({ center: [114.2, -0.4], zoom: 5.35, duration: 750 })
+  map.flyTo([-0.45, 114.2], 6, { duration: 0.7 })
   emit('select', null)
 }
 
 function toggleMapTheme() {
   mapTheme.value = mapTheme.value === 'dark' ? 'light' : 'dark'
-  if (!map) return
-  map.setStyle(STYLE_URLS[mapTheme.value])
+  renderBasemap()
+  renderScopeAndBoundary()
 }
 
 function toggleSave(id) {
@@ -322,18 +320,16 @@ watch(
   () => {
     renderMarkers()
     if (map && selectedLocation.value) {
-      map.easeTo({ center: selectedLocation.value.coords, duration: 550 })
+      const [lng, lat] = selectedLocation.value.coords
+      map.panTo([lat, lng], { animate: true, duration: 0.5 })
     }
   }
 )
 
 watch(
   () => props.showRoutes,
-  (val) => {
-    if (!map) return
-    const vis = val ? 'visible' : 'none'
-    if (map.getLayer('kalimantan-routes-line')) map.setLayoutProperty('kalimantan-routes-line', 'visibility', vis)
-    if (map.getLayer('kalimantan-routes-glow')) map.setLayoutProperty('kalimantan-routes-glow', 'visibility', vis)
+  () => {
+    renderRoutes()
   }
 )
 
@@ -342,22 +338,21 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  for (const m of markerInstances) m.remove()
   if (map) map.remove()
 })
 </script>
 
 <template>
   <div class="relative w-full h-full overflow-hidden" :class="mapTheme === 'dark' ? 'bg-[#2a2d2c]' : 'bg-[#dfe3e0]'">
-    <!-- MapLibre GL JS 2D Real Map -->
-    <div ref="mapContainer" class="w-full h-full" />
+    <!-- Leaflet 2D Real Map -->
+    <div ref="mapContainer" class="w-full h-full z-0" />
 
     <!-- Floating Detail Card when a Kalimantan marker is clicked -->
     <div
       v-if="selectedLocation && activePopupPos.visible"
       :key="selectedLocation.id"
       :style="{ left: `${activePopupPos.x}px`, top: `${activePopupPos.y}px` }"
-      class="pointer-events-auto animate-card-pop absolute z-50 w-[336px] rounded-2xl moss-glass-strong p-3 text-left text-[#10291a]"
+      class="pointer-events-auto animate-card-pop absolute z-[500] w-[336px] rounded-2xl moss-glass-strong p-3 text-left text-[#10291a]"
       @click.stop
     >
       <div class="relative">
@@ -493,17 +488,17 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Bottom-Left Scope Callout -->
-    <div class="pointer-events-none absolute bottom-6 left-20 hidden lg:block px-3.5 py-2 rounded-xl moss-glass border-l-4 border-l-[#c6f35c]">
+    <div class="pointer-events-none absolute bottom-6 left-20 z-[400] hidden lg:block px-3.5 py-2 rounded-xl moss-glass border-l-4 border-l-[#c6f35c]">
       <div class="font-mono-num text-[10.5px] uppercase tracking-[0.14em] text-[#10291a] font-semibold">
         Cakupan 2D: Pulau Kalimantan (5 Provinsi)
       </div>
       <div class="font-mono-num text-[10px] uppercase tracking-[0.1em] text-[#2c4434]/80 mt-0.5">
-        Area luar digelapkan · MapLibre GL JS + OpenFreeMap
+        Area luar digelapkan · Leaflet + ArcGIS Canvas
       </div>
     </div>
 
     <!-- Bottom-Right Legend + Dark/Light Basemap Switch -->
-    <div class="absolute bottom-6 right-6 z-40 flex items-center gap-2">
+    <div class="absolute bottom-6 right-6 z-[400] flex items-center gap-2">
       <div class="hidden md:flex items-center gap-3 px-3.5 py-2 rounded-full moss-glass text-[11px] text-[#10291a]">
         <span class="inline-flex items-center gap-1.5">
           <span class="w-2.5 h-2.5 rounded-full bg-[#dc2626]" /> Kritis
@@ -531,7 +526,7 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Bottom-Center Reset Pill -->
-    <div class="absolute bottom-6 left-1/2 -translate-x-1/2 z-40">
+    <div class="absolute bottom-6 left-1/2 -translate-x-1/2 z-[400]">
       <button
         type="button"
         @click="selectedId ? emit('select', null) : resetView()"
@@ -549,3 +544,14 @@ onBeforeUnmount(() => {
     </div>
   </div>
 </template>
+
+<style scoped>
+:deep(.sigra-leaflet-marker) {
+  background: transparent;
+  border: none;
+}
+:deep(.leaflet-container) {
+  background: #232625;
+  font-family: var(--sans);
+}
+</style>
