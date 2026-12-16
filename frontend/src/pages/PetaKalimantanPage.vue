@@ -8,9 +8,11 @@ import {
   Calendar,
   ChevronDown,
   Compass,
+  Cuboid,
   Database,
   Heart,
   Home,
+  Map as MapIcon,
   MapPin,
   Package,
   Route,
@@ -20,6 +22,7 @@ import {
   X,
 } from 'lucide-vue-next'
 import KalimantanDiorama3D from '../components/KalimantanDiorama3D.vue'
+import KalimantanMap2D from '../components/KalimantanMap2D.vue'
 import SigraPanels from '../components/SigraPanels.vue'
 import {
   fetchHealth,
@@ -49,6 +52,7 @@ const validTabs = new Set(['map', 'dashboard', 'warehouse', 'distribution', 'don
 const initialTab = validTabs.has(String(route.query.tab || '')) ? String(route.query.tab) : 'map'
 
 const activeTab = ref(initialTab)
+const mapMode = ref('2d') // '2d' (MapLibre Kalimantan) | '3d' (Three.js Diorama)
 const selectedLocationId = ref(null)
 const selectedDisasterId = ref('all')
 const selectedStatusFilter = ref('all')
@@ -231,8 +235,18 @@ async function handleSubmitDonation(payload) {
 
 <template>
   <div class="relative w-screen h-screen overflow-hidden bg-[#dfe3e0] text-[#10291a]" @click="closeMenus">
-    <!-- ==================== FULLSCREEN 3D DIORAMA (LIVE 3NF DATABASE) ==================== -->
+    <!-- ==================== FULLSCREEN 2D (MAPLIBRE KALIMANTAN) OR 3D DIORAMA ==================== -->
+    <KalimantanMap2D
+      v-if="mapMode === '2d'"
+      :locations="filteredLocations"
+      :selected-id="activeTab === 'map' ? selectedLocationId : null"
+      :show-routes="showRoutes"
+      :role-id="currentRoleId"
+      @select="(id) => (selectedLocationId = id)"
+      @open-action="handleOpenAction"
+    />
     <KalimantanDiorama3D
+      v-else
       ref="dioramaRef"
       :locations="filteredLocations"
       :routes="supplyRoutes"
@@ -245,25 +259,25 @@ async function handleSubmitDonation(payload) {
 
     <!-- ==================== TOP FLOATING CHROME (MOSSLINE FROSTED GLASS) ==================== -->
     <header class="pointer-events-none fixed top-0 inset-x-0 z-40 px-5 py-4 flex items-center justify-between gap-4">
-      <!-- Top-Left: SIGRA Brand + Landing Link + Live DB Driver Badge -->
-      <div class="pointer-events-auto flex items-center gap-2.5">
+      <!-- Top-Left: SIGRA Brand Pill + Landing Link + Live DB Driver Badge -->
+      <div class="pointer-events-auto flex items-center gap-2">
         <button
           type="button"
           @click.stop="router.push('/')"
-          class="flex items-center gap-2.5 group focus:outline-none"
+          class="flex items-center gap-2 px-3 py-1.5 rounded-full moss-glass group focus:outline-none hover:bg-white transition-colors"
           title="Kembali ke Landing Page SIGRA"
         >
-          <svg viewBox="0 0 32 32" width="28" height="28" class="text-[#10291a] group-hover:scale-105 transition-transform">
+          <svg viewBox="0 0 32 32" width="24" height="24" class="text-[#10291a] group-hover:scale-105 transition-transform">
             <path d="M16 2l12 7v14l-12 7-12-7V9z" fill="currentColor" />
             <path d="M16 8c-4 4-5 9-1 16 1-5 4-9 8-11-3 0-5 1-7 3 0-3 0-5 0-8z" fill="#c6f35c" />
           </svg>
-          <span class="font-display text-[21px] font-semibold tracking-[-0.02em] text-[#10291a]">SIGRA</span>
+          <span class="font-display text-[19px] font-semibold tracking-[-0.02em] text-[#10291a] leading-none">SIGRA</span>
         </button>
 
         <button
           type="button"
           @click.stop="router.push('/')"
-          class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full moss-glass text-[10px] font-mono-num uppercase tracking-[0.14em] text-[#2c4434] hover:text-[#10291a] transition-colors"
+          class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full moss-glass text-[10px] font-mono-num uppercase tracking-[0.14em] text-[#2c4434] hover:text-[#10291a] transition-colors"
         >
           <ArrowLeft class="w-3 h-3" />
           Landing
@@ -445,17 +459,41 @@ async function handleSubmitDonation(payload) {
         </div>
       </div>
 
-      <!-- Top-Right: Route Toggle, Notifications, Role Switcher -->
-      <div class="pointer-events-auto relative flex items-center gap-2.5" @click.stop>
+      <!-- Top-Right: 2D/3D Switcher, Route Toggle, Notifications, Role Switcher -->
+      <div class="pointer-events-auto relative flex items-center gap-2" @click.stop>
+        <!-- 2D / 3D Mode Switcher -->
+        <div class="inline-flex items-center p-1 rounded-full moss-glass text-[11px] font-mono-num uppercase tracking-wider">
+          <button
+            type="button"
+            @click="mapMode = '2d'; selectedLocationId = null"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full transition-colors"
+            :class="mapMode === '2d' ? 'bg-[#10291a] text-[#c6f35c] font-semibold' : 'text-[#2c4434]/75 hover:text-[#10291a]'"
+            title="Peta 2D nyata (MapLibre Kalimantan)"
+          >
+            <MapIcon class="w-3 h-3" />
+            2D
+          </button>
+          <button
+            type="button"
+            @click="mapMode = '3d'; selectedLocationId = null"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full transition-colors"
+            :class="mapMode === '3d' ? 'bg-[#10291a] text-[#c6f35c] font-semibold' : 'text-[#2c4434]/75 hover:text-[#10291a]'"
+            title="Diorama 3D"
+          >
+            <Cuboid class="w-3 h-3" />
+            3D
+          </button>
+        </div>
+
         <button
           type="button"
           @click="showRoutes = !showRoutes"
           class="hidden xl:inline-flex items-center gap-1.5 px-3 py-2 rounded-full moss-glass text-[11px] font-mono-num uppercase tracking-wider transition-colors"
           :class="showRoutes ? 'text-[#10291a] font-semibold' : 'text-[#2c4434]/60'"
-          title="Tampilkan / sembunyikan busur rute logistik 3D"
+          title="Tampilkan / sembunyikan rute logistik"
         >
           <Route class="w-3.5 h-3.5" :class="showRoutes ? 'text-[#4f8a12]' : 'text-[#2c4434]/45'" />
-          <span>Rute 3D</span>
+          <span>Rute</span>
         </button>
 
         <button
