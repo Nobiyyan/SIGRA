@@ -1,7 +1,8 @@
 import express from 'express';
 import cors from 'cors';
 import 'dotenv/config';
-import { pool } from './config/db.js';
+import { getDriver, queryOne } from './config/db.js';
+import sigraRoutes from './routes/sigraRoutes.js';
 
 const app = express();
 app.use(cors());
@@ -9,12 +10,15 @@ app.use(express.json());
 
 app.get('/api/health', async (_req, res) => {
   try {
-    const [rows] = await pool.query('SELECT 1 AS ok');
-    res.json({ status: 'ok', db: rows[0].ok === 1 });
+    const driver = await getDriver();
+    const row = await queryOne('SELECT COUNT(*) AS posko FROM posko');
+    res.json({ status: 'ok', db: true, driver, poskoCount: Number(row.posko) });
   } catch (err) {
     res.status(500).json({ status: 'error', message: err.message });
   }
 });
+
+app.use('/api', sigraRoutes);
 
 const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`SIGRA API jalan di port ${port}`));
