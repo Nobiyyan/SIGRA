@@ -3,1916 +3,573 @@ import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
+const goMap = (path = '/peta') => router.push(path)
+const root = ref(null)
+const ready = ref(false)
+const activePin = ref(1)
 
-// Exact Higgsfield & CloudFront assets from Mossline spec
-const ASSETS = {
-  video:
-    'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261106_025717_906b886d-9a9a-4dea-bab4-ae2454f8390e.mp4',
-  heroStill:
-    'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261106_031618_8ce6dca1-972d-429d-8d13-bf0691c37848.png&w=2400&q=88',
-  heroCutout:
-    'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261106_031657_baaa3380-5ece-482a-a623-a1838fd7653c.png&w=2400&q=90',
-  rockSheet:
-    'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261106_025635_82593f6a-1cf7-41c1-94ac-96fb89ebfd1a.png&w=2400&q=85',
-  mastStill:
-    'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261106_025630_9a37a1e0-2547-4973-8160-c75205993914.png&w=1400&q=82',
-  cloudIsland:
-    'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261106_025545_b003e5cc-e68f-4fee-b686-c217a5d81eea.png&w=1400&q=82',
-}
+const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
-// Template refs
-const storyEl = ref(null)
-const camBackEl = ref(null)
-const camFrontEl = ref(null)
-const canvasEl = ref(null)
-const plateEl = ref(null)
-const videoEl = ref(null)
-const fogEl = ref(null)
-const l0El = ref(null)
-const l1El = ref(null)
-const l2El = ref(null)
-const l3El = ref(null)
-const l4El = ref(null)
-const heroCopyEl = ref(null)
-const heroH1El = ref(null)
-const heroLineEl = ref(null)
-const hudEl = ref(null)
-const capEl = ref(null)
-const hintEl = ref(null)
-const rk1El = ref(null)
-const rk3El = ref(null)
-const visionChipEl = ref(null)
-const visionSubEl = ref(null)
-const credEl = ref(null)
-const carbonCardEl = ref(null)
-const sparkLineEl = ref(null)
-const progBarEl = ref(null)
-const solEl = ref(null)
-
-// Interactive reactive states
-const activeHotspot = ref(null)
-const activeFeat = ref(null)
-const stationNumber = ref(0)
-const statValues = ref(['0', '0', '0.0', '0.0'])
-
-const visionLines = [
-  ['Dari', 'Data', 'Tersebar', 'ke'],
-  ['Distribusi', 'Cepat,'],
-  ['Tepat', '&', 'Transparan'],
+/* ================= DATA ================= */
+const steps = [
+  'Barang masuk',
+  'Stok per batch',
+  'Permintaan posko',
+  'Persetujuan',
+  'Distribusi FEFO',
+  'Konfirmasi terima',
+  'Laporan',
 ]
 
-const accountingWords =
-  'Basis data relasional SIGRA menyatukan stok per batch, alokasi otomatis FEFO, dan skor prioritas wilayah — agar bantuan tiba lebih cepat ke posko paling kritis.'.split(
-    ' '
-  )
+const batches = [
+  { code: 'BCH-2026-011', left: 'sisa 9 hari', qty: 250, take: 250 },
+  { code: 'BCH-2026-014', left: 'sisa 41 hari', qty: 400, take: 350 },
+  { code: 'BCH-2026-019', left: 'sisa 118 hari', qty: 500, take: 0 },
+]
 
-const hotspots = [
-  { id: 'hs-1', left: '12%', top: '58%', label: 'Posko Samarinda', value: 'Skor 87.4 · Kritis' },
-  { id: 'hs-2', left: '33%', top: '41%', label: 'Posko Sebangau', value: 'Skor 81.2 · Kritis' },
-  { id: 'hs-3', left: '70%', top: '66%', label: 'Gudang Balikpapan', value: '68% Kapasitas' },
-  { id: 'hs-4', left: '83%', top: '47%', label: 'Posko Sintang', value: '58% Terpenuhi' },
+const poskos = [
+  { name: 'Posko Samarinda', score: 87.4, tone: 'kritis', label: 'Kritis' },
+  { name: 'Posko Sebangau', score: 81.2, tone: 'kritis', label: 'Kritis' },
+  { name: 'Posko Sintang', score: 52.6, tone: 'tinggi', label: 'Tinggi' },
+  { name: 'Posko Pontianak', score: 31.9, tone: 'normal', label: 'Normal' },
 ]
 
 const features = [
-  { idx: '01', label: 'Manajemen stok komoditas per batch' },
-  { idx: '02', label: 'Alokasi otomatis FEFO & FIFO' },
-  { idx: '03', label: 'Skor prioritas wilayah (BR-39)' },
-  { idx: '04', label: 'Konfirmasi penerimaan & selisih' },
-  { idx: '05', label: 'Audit log & transparansi publik' },
+  { t: 'Manajemen stok komoditas', d: 'Setiap barang masuk membentuk batch sendiri lengkap dengan tanggal kedaluwarsa, jadi bisa dilacak satu per satu.', br: 'BR-10 – 18' },
+  { t: 'Permintaan kebutuhan posko', d: 'Posko mengajukan komoditas dan jumlah. Admin menyetujui atau menolak dengan alasan.', br: 'BR-26 – 29' },
+  { t: 'Distribusi & transfer stok', d: 'Pindahkan stok gudang ke posko atau antar lokasi dalam satu transaksi, lengkap dengan surat jalan.', br: 'BR-30 – 34' },
+  { t: 'Alokasi otomatis FEFO', d: 'Sistem mengambil batch yang paling cepat kedaluwarsa lebih dulu. Stok tidak pernah negatif.', br: 'BR-32' },
+  { t: 'Peringatan stok', d: 'Petugas gudang dan admin diberi tahu saat stok menipis atau batch mendekati kedaluwarsa.', br: 'BR-17, 18' },
+  { t: 'Pengiriman menurut prioritas', d: 'Skor 0–100 per posko menentukan wilayah mana yang menerima kiriman lebih dulu.', br: 'BR-39 – 41' },
 ]
 
-const solutionCards = [
-  {
-    tag: '[Peta & prioritas]',
-    titleLines: ['Peta 3D persebaran', 'posko Kalimantan'],
-    body: 'Pantau status aman, menipis, dan kritis di seluruh posko serta rute distribusi aktif dari gudang BPBD dalam satu diorama 3D.',
-    bg: ASSETS.mastStill,
-    bgPos: '22% 70%',
-    bgSize: '260%',
-    route: '/peta',
-  },
-  {
-    tag: '[Gudang & FEFO]',
-    titleLines: ['Kontrol batch stok', '& peringatan exp'],
-    body: 'Setiap barang masuk membentuk batch tersendiri. Distribusi otomatis memilih kedaluwarsa terdekat (FEFO) tanpa stok negatif.',
-    bg: ASSETS.cloudIsland,
-    bgPos: '50% 50%',
-    bgSize: '190%',
-    route: '/peta?tab=warehouse',
-  },
-  {
-    tag: '[Warga & donatur]',
-    titleLines: ['Donasi barang &', 'lacak kode unik'],
-    body: 'Ajukan donasi barang, pantau 5 tahap perjalanan bantuan lewat kode unik, dan unduh laporan transparansi agregat secara terbuka.',
-    bg: ASSETS.mastStill,
-    bgPos: '62% 30%',
-    bgSize: '230%',
-    route: '/peta?tab=donations',
-  },
+const actors = [
+  { role: 'Admin / Koordinator BPBD', d: 'Mengelola master data, menyetujui permintaan, menetapkan prioritas, dan mengawasi seluruh data.' },
+  { role: 'Petugas Gudang', d: 'Mencatat stok masuk, memproses distribusi, dan mencatat disposal di gudangnya sendiri.' },
+  { role: 'Petugas Posko', d: 'Mengajukan permintaan, mengonfirmasi penerimaan, dan memperbarui data pengungsi.' },
+  { role: 'Warga / Donatur', d: 'Memantau transparansi, mengajukan donasi, melacak kodenya, dan membuat laporan warga.' },
 ]
 
-const statTargets = [
-  { target: 4270, label: 'Pengungsi terdata', type: 'comma' },
-  { target: 47, label: 'Aturan bisnis (BR)', type: 'int' },
-  { target: 16.4, label: 'Ton komoditas aktif', type: 'dec1' },
-  { target: 99.4, label: '% Jejak audit log', type: 'dec1' },
+const stats = [
+  { to: 47, label: 'Aturan bisnis' },
+  { to: 16, label: 'Fitur sistem' },
+  { to: 4, label: 'Peran pengguna' },
+  { to: 5, label: 'Tahap lacak donasi' },
 ]
 
-// Card 3D pointer tilt handlers
-function onCardMove(e) {
-  const card = e.currentTarget
-  const r = card.getBoundingClientRect()
-  const x = (e.clientX - r.left) / r.width - 0.5
-  const y = (e.clientY - r.top) / r.height - 0.5
-  card.style.transform = `perspective(1000px) rotateY(${x * 6}deg) rotateX(${-y * 6}deg)`
-}
+const statement = 'Dari data tersebar ke distribusi yang cepat, tepat, dan transparan.'.split(' ')
 
-function onCardLeave(e) {
-  e.currentTarget.style.transform = 'perspective(1000px) rotateY(0deg) rotateX(0deg)'
-}
+/* pin pada diorama (koordinat viewBox 1000 x 900) */
+const pins = [
+  { id: 1, x: 780, y: 480, label: 'Posko Samarinda', value: 'Skor 87.4 · kritis', tone: 'kritis' },
+  { id: 2, x: 560, y: 690, label: 'Posko Sebangau', value: 'Skor 81.2 · kritis', tone: 'kritis' },
+  { id: 3, x: 815, y: 585, label: 'Gudang Balikpapan', value: '68% kapasitas', tone: 'aman' },
+  { id: 4, x: 360, y: 500, label: 'Posko Sintang', value: '58% terpenuhi', tone: 'menipis' },
+]
 
-function scrollToBeat(fraction) {
-  if (!storyEl.value) return
-  const maxScroll = storyEl.value.offsetHeight - window.innerHeight
-  window.scrollTo({ top: maxScroll * fraction, behavior: 'smooth' })
+/* siluet pulau, dihaluskan dengan Catmull-Rom */
+const outline = [
+  [90, 430], [150, 380], [260, 330], [380, 250], [470, 190], [560, 120], [640, 50], [700, 90],
+  [740, 160], [800, 210], [770, 270], [800, 330], [850, 380], [830, 440], [860, 500], [840, 560],
+  [800, 600], [790, 680], [730, 740], [640, 760], [560, 790], [470, 780], [380, 740], [320, 700],
+  [240, 650], [150, 620], [90, 560],
+]
+const r1 = (n) => Math.round(n * 10) / 10
+function smooth(p) {
+  const n = p.length
+  let d = `M${p[0][0]} ${p[0][1]}`
+  for (let i = 0; i < n; i++) {
+    const a = p[(i - 1 + n) % n], b = p[i], c = p[(i + 1) % n], e = p[(i + 2) % n]
+    d += ` C${r1(b[0] + (c[0] - a[0]) / 6)} ${r1(b[1] + (c[1] - a[1]) / 6)} ${r1(c[0] - (e[0] - b[0]) / 6)} ${r1(c[1] - (e[1] - b[1]) / 6)} ${c[0]} ${c[1]}`
+  }
+  return d + 'Z'
 }
+const islandD = smooth(outline)
+const mix = (a, b, t) => Math.round(a + (b - a) * t)
+const cliff = Array.from({ length: 14 }, (_, i) => {
+  const t = i / 13
+  return { y: (i + 1) * 3.6, c: `rgb(${mix(44, 14, t)},${mix(68, 27, t)},${mix(52, 19, t)})` }
+}).reverse()
+const blobs = [
+  [300, 520, 110, 60, '#84a842', 0.32], [480, 380, 130, 70, '#a9dd3a', 0.22], [640, 300, 90, 50, '#84a842', 0.3],
+  [700, 520, 120, 70, '#a9dd3a', 0.2], [520, 640, 140, 60, '#84a842', 0.28], [780, 400, 80, 60, '#1f3a1c', 0.3],
+  [230, 560, 90, 50, '#1f3a1c', 0.28], [430, 520, 90, 40, '#1f3a1c', 0.25],
+]
 
-function scrollToSolutions() {
-  if (!solEl.value) return
-  solEl.value.scrollIntoView({ behavior: 'smooth' })
-}
+/* pakis */
+const fronds = [
+  { x: 120, r: -30, len: 330 }, { x: 330, r: -4, len: 250 }, { x: 520, r: 26, len: 300 },
+].map((f) => ({
+  ...f,
+  leaves: Array.from({ length: 12 }, (_, i) => {
+    const t = (i + 1) / 13
+    return { y: -t * f.len, w: 74 * (1 - t * 0.7) }
+  }),
+}))
 
-function goMap(path = '/peta') {
-  router.push(path)
-}
-
-// --- Scroll + Video Frame-Cache Controller ---
-let rafId = null
-let cleanedUp = false
-let statsStarted = false
-let sparkLen = 260
+/* ================= ANIMASI SCROLL ================= */
+let io = null
+let rafs = []
 
 onMounted(() => {
-  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
-  const seg = (p, a, b) => clamp((p - a) / (b - a))
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
-  // --- Video frame cache (exact Mossline Section 5 spec) ---
-  const FPS = 24
-  let NF = 121
-  let frames = new Array(NF)
-  let cached = 0
-  let want = 0
-  let shown = -1
-  let busy = false
-
-  const cv = canvasEl.value
-  const ctx = cv ? cv.getContext('2d') : null
-  const vid = videoEl.value
-
-  const grab = document.createElement('canvas')
-  grab.width = 1600
-  grab.height = 900
-  const gctx = grab.getContext('2d')
-
-  function sizeCanvas() {
-    if (!cv) return
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
-    cv.width = Math.max(2, Math.round(cv.clientWidth * dpr))
-    cv.height = Math.max(2, Math.round(cv.clientHeight * dpr))
-    shown = -1
-    drawWant()
-  }
-
-  function nearest(idx) {
-    if (frames[idx]) return idx
-    for (let k = 1; k < NF; k++) {
-      if (idx - k >= 0 && frames[idx - k]) return idx - k
-      if (idx + k < NF && frames[idx + k]) return idx + k
-    }
-    return -1
-  }
-
-  function drawWant() {
-    if (busy || !ctx || !cv || cleanedUp) return
-    const idx = nearest(want)
-    if (idx < 0 || idx === shown) return
-    const blob = frames[idx]
-    if (!blob) return
-    busy = true
-    createImageBitmap(blob)
-      .then((bmp) => {
-        if (cleanedUp || !ctx || !cv) {
-          bmp.close()
-          return
-        }
-        const cw = cv.width
-        const ch = cv.height
-        const bw = bmp.width
-        const bh = bmp.height
-        const s = Math.max(cw / bw, ch / bh)
-        const dw = bw * s
-        const dh = bh * s
-        ctx.clearRect(0, 0, cw, ch)
-        ctx.drawImage(bmp, (cw - dw) / 2, (ch - dh) / 2, dw, dh)
-        bmp.close()
-        shown = idx
-        busy = false
-        if (nearest(want) !== shown) drawWant()
-      })
-      .catch(() => {
-        busy = false
-      })
-  }
-
-  function storeFrame(i, quality = 0.86) {
-    if (!vid || cleanedUp) return
-    try {
-      gctx.drawImage(vid, 0, 0, grab.width, grab.height)
-      grab.toBlob(
-        (blob) => {
-          if (!blob || cleanedUp) return
-          if (!frames[i]) cached++
-          frames[i] = blob
-          if (i === want || shown < 0) drawWant()
-        },
-        'image/jpeg',
-        quality
-      )
-    } catch {
-      // Ignore CORS/decode errors gracefully; high-res still remains visible
-    }
-  }
-
-  function startVideoCache() {
-    if (!vid || cleanedUp) return
-    const dur = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 5.04
-    NF = Math.max(2, Math.round(dur * FPS))
-    frames = new Array(NF)
-    cached = 0
-
-    // Frame 0 first at quality 0.9
-    storeFrame(0, 0.9)
-
-    if (typeof vid.requestVideoFrameCallback === 'function') {
-      const step = (_now, meta) => {
-        if (cleanedUp) return
-        const i = Math.min(NF - 1, Math.round(meta.mediaTime * FPS))
-        if (i > 0 && !frames[i]) {
-          storeFrame(i, 0.86)
-        }
-        if (!vid.ended && cached < NF) {
-          vid.requestVideoFrameCallback(step)
-        }
-      }
-      vid.requestVideoFrameCallback(step)
-      vid.play().catch(() => {})
-    } else {
-      // Seeked fallback
-      let idx = 1
-      const onSeeked = () => {
-        if (cleanedUp) return
-        storeFrame(idx, 0.86)
-        idx++
-        if (idx < NF) {
-          vid.currentTime = Math.min(idx / FPS, Math.max(0, dur - 0.01))
-        } else {
-          vid.removeEventListener('seeked', onSeeked)
-        }
-      }
-      vid.addEventListener('seeked', onSeeked)
-      vid.currentTime = Math.min(1 / FPS, Math.max(0, dur - 0.01))
-    }
-  }
-
-  if (vid) {
-    if (vid.readyState >= 2) {
-      startVideoCache()
-    } else {
-      vid.addEventListener('loadeddata', startVideoCache, { once: true })
-    }
-  }
-
-  // --- Hero fern-overlap placement (exact Mossline Section 7 math) ---
-  function layoutHero() {
-    const hc = heroCopyEl.value
-    const h1 = heroH1El.value
-    const line = heroLineEl.value
-    if (!hc || !h1 || !line) return
-    const W = window.innerWidth
-    const H = window.innerHeight
-    if (W < 821) {
-      hc.style.top = ''
-      h1.style.fontSize = ''
-      line.style.whiteSpace = ''
-      return
-    }
-    const bw = W * 1.06
-    const bh = H * 1.12
-    const k = Math.max(bw / 1600, bh / 900)
-    const fernTop = -0.09 * H + (bh - 900 * k) / 2 + 245 * k + 0.06 * H
-    let fs = Math.min(104, 72 * k)
-    line.style.whiteSpace = 'nowrap'
-    h1.style.fontSize = `${fs}px`
-    const lineW = line.scrollWidth
-    if (lineW > W * 0.86) {
-      fs = fs * ((W * 0.86) / lineW)
-      h1.style.fontSize = `${fs}px`
-    }
-    const blockH = hc.offsetHeight
-    hc.style.top = `${fernTop + 0.5 * fs - blockH}px`
-  }
-
-  // Sparkline exact stroke length
-  if (sparkLineEl.value) {
-    sparkLen = sparkLineEl.value.getTotalLength()
-    sparkLineEl.value.style.strokeDasharray = `${sparkLen}`
-    sparkLineEl.value.style.strokeDashoffset = `${sparkLen}`
-  }
-
-  // Query word/item node lists once for zero-allocation rAF updates
-  const visionWords = Array.from(l2El.value?.querySelectorAll('.vw') || [])
-  const acctWordNodes = Array.from(l3El.value?.querySelectorAll('.aw') || [])
-  const hsNodes = Array.from(l3El.value?.querySelectorAll('.hs') || [])
-  const featNodes = Array.from(l4El.value?.querySelectorAll('.feat-row') || [])
-
-  // Pointer parallax state
-  let mx = 0
-  let my = 0
-  let sx = 0
-  let sy = 0
-  let sp = 0
-  let lastTs = performance.now()
-
-  const onPointerMove = (e) => {
-    mx = e.clientX / window.innerWidth - 0.5
-    my = e.clientY / window.innerHeight - 0.5
-  }
-
-  const onResize = () => {
-    sizeCanvas()
-    layoutHero()
-  }
-
-  window.addEventListener('pointermove', onPointerMove, { passive: true })
-  window.addEventListener('resize', onResize, { passive: true })
-
-  sizeCanvas()
-  layoutHero()
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => {
-      if (!cleanedUp) layoutHero()
-    })
-  }
-
-  // Solutions stats count-up (1.6s cubic in-out)
-  function startStatsCountUp() {
-    if (statsStarted) return
-    statsStarted = true
+  function runCount(el) {
+    const to = parseFloat(el.dataset.to || '0')
+    const dec = parseInt(el.dataset.dec || '0', 10)
+    if (reduce) { el.textContent = to.toFixed(dec); return }
     const t0 = performance.now()
-    const dur = 1600
     const tick = (now) => {
-      if (cleanedUp) return
-      const u = clamp((now - t0) / dur)
-      const e = ease(u)
-      statValues.value = statTargets.map((s) => {
-        const v = s.target * e
-        if (s.type === 'comma') return Math.round(v).toLocaleString('en-US')
-        if (s.type === 'dec1') return v.toFixed(1)
-        return String(Math.round(v))
+      const u = Math.min(1, (now - t0) / 1500)
+      el.textContent = (to * ease(u)).toFixed(dec)
+      if (u < 1) rafs.push(requestAnimationFrame(tick))
+    }
+    rafs.push(requestAnimationFrame(tick))
+  }
+
+  const targets = Array.from(root.value.querySelectorAll('.rv, .cnt'))
+  ready.value = true
+
+  if (!('IntersectionObserver' in window)) {
+    targets.forEach((el) => {
+      el.classList.add('in')
+      if (el.classList.contains('cnt')) runCount(el)
+    })
+    return
+  }
+  io = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return
+        e.target.classList.add('in')
+        if (e.target.classList.contains('cnt')) runCount(e.target)
+        io.unobserve(e.target)
       })
-      if (u < 1) requestAnimationFrame(tick)
-    }
-    requestAnimationFrame(tick)
-  }
+    },
+    { threshold: 0.15, rootMargin: '0px 0px -5% 0px' }
+  )
+  targets.forEach((el) => io.observe(el))
+})
 
-  // --- Single rAF scroll controller (Section 12) ---
-  function frame(now) {
-    if (cleanedUp) return
-    rafId = requestAnimationFrame(frame)
-
-    const dt = Math.min(64, now - lastTs)
-    lastTs = now
-
-    const story = storyEl.value
-    if (!story) return
-    const rect = story.getBoundingClientRect()
-    const denom = Math.max(1, story.offsetHeight - window.innerHeight)
-    const p = clamp(-rect.top / denom)
-
-    if (Math.abs(p - sp) < 0.0002) {
-      sp = p
-    } else {
-      sp += (p - sp) * (1 - Math.pow(0.86, dt / 16.7))
-    }
-
-    sx += (mx - sx) * 0.06
-    sy += (my - sy) * 0.06
-
-    // Video frame scrubbing
-    const vp = ease(seg(sp, 0.05, 0.7))
-    want = Math.round(vp * (NF - 1))
-    drawWant()
-
-    // Camera transform on both .cam and .camF
-    const camTx = -sx * 18
-    const camTy = -sy * 12 + (1 - vp) * window.innerHeight * 0.06
-    const camScale = 1 + 0.02 * (1 - vp)
-    const camTransform = `translate3d(${camTx}px, ${camTy}px, 0) scale(${camScale})`
-    if (camBackEl.value) camBackEl.value.style.transform = camTransform
-    if (camFrontEl.value) camFrontEl.value.style.transform = camTransform
-
-    // Seamless hero hand-off from high-res still + fern cut-out into video frame 0
-    const ho = shown < 0 ? 0 : shown === 0 ? seg(sp, 0.06, 0.105) : 1
-    const plateOp = 1 - ho
-    if (plateEl.value) {
-      plateEl.value.style.opacity = `${plateOp}`
-      plateEl.value.style.visibility = plateOp <= 0.001 ? 'hidden' : 'visible'
-    }
-    if (camFrontEl.value) {
-      camFrontEl.value.style.opacity = `${plateOp}`
-      camFrontEl.value.style.visibility = plateOp <= 0.001 ? 'hidden' : 'visible'
-    }
-
-    // Floating rock sprites (Section 6)
-    const fp = seg(sp, 0.02, 0.2)
-    const fe = fp * fp
-    const updateRock = (el, dx, dy, d) => {
-      if (!el) return
-      if (fp >= 1) {
-        el.style.visibility = 'hidden'
-        return
-      }
-      el.style.visibility = 'visible'
-      const rx = dx * fp * 70 + sx * -24 * d
-      const ry = dy * fp * 60 + sy * -16 * d
-      el.style.transform = `translate3d(${rx}vw, ${ry}vh, 0) scale(${1 + fe * 1.6 * d})`
-      el.style.filter = `blur(${fe * 5 * d}px)`
-    }
-    updateRock(rk1El.value, -0.3, -0.6, 1.3)
-    updateRock(rk3El.value, 1, 0.55, 1.8)
-
-    // Hero L0 & L1 (Section 7 & 12)
-    const h = seg(sp, 0.02, 0.1)
-    if (l0El.value) l0El.value.style.visibility = h >= 1 ? 'hidden' : 'visible'
-    if (l1El.value) l1El.value.style.visibility = h >= 1 ? 'hidden' : 'visible'
-    if (heroCopyEl.value) {
-      heroCopyEl.value.style.transform = `translate3d(${-sx * 10}px, ${-h * 80 - sy * 6}px, 0) scale(${1 + h * 0.12})`
-      heroCopyEl.value.style.filter = `blur(${h * 14}px)`
-      heroCopyEl.value.style.opacity = `${1 - h}`
-    }
-    if (hudEl.value) {
-      hudEl.value.style.transform = `translate3d(${sx * 26}px, ${sy * 18 - h * 40}px, 0)`
-      hudEl.value.style.opacity = `${1 - seg(sp, 0.02, 0.08)}`
-    }
-    const chOp = 1 - seg(sp, 0.01, 0.05)
-    if (capEl.value) capEl.value.style.opacity = `${chOp}`
-    if (hintEl.value) hintEl.value.style.opacity = `${chOp}`
-
-    // Fog bank (Section 8)
-    const fg = ease(seg(sp, 0.38, 0.47))
-    if (fogEl.value) {
-      fogEl.value.style.visibility = fg <= 0.001 ? 'hidden' : 'visible'
-      fogEl.value.style.opacity = `${fg}`
-      fogEl.value.style.transform = `translate3d(${(fg - 1) * 18 + sx * -10}vw, ${sy * -6}px, 0)`
-    }
-
-    // Vision L2 (Section 9)
-    const vIn = seg(sp, 0.16, 0.27)
-    const vOut = seg(sp, 0.34, 0.42)
-    const vVis = vIn > 0 && vOut < 1
-    if (l2El.value) l2El.value.style.visibility = vVis ? 'visible' : 'hidden'
-    if (vVis) {
-      for (let i = 0; i < visionWords.length; i++) {
-        const k = clamp(vIn * 1.6 - i * 0.08)
-        const el = visionWords[i]
-        el.style.transform = `translate3d(0, ${(1 - k) * 30 - vOut * 60}px, 0)`
-        el.style.filter = `blur(${(1 - k) * 12 + vOut * 14}px)`
-        el.style.opacity = `${k * (1 - vOut)}`
-      }
-      const subOp = clamp(vIn * 2 - 0.6) * (1 - vOut)
-      const subLift = `translate3d(0, ${-vOut * 50}px, 0)`
-      if (visionChipEl.value) {
-        visionChipEl.value.style.opacity = `${subOp}`
-        visionChipEl.value.style.transform = subLift
-      }
-      if (visionSubEl.value) {
-        visionSubEl.value.style.opacity = `${subOp}`
-        visionSubEl.value.style.transform = subLift
-      }
-    }
-
-    // Accounting & 4 Hotspots L3 (Section 10)
-    const aIn = seg(sp, 0.45, 0.55)
-    const aOut = seg(sp, 0.63, 0.68)
-    const aVis = aIn > 0 && aOut < 1
-    if (l3El.value) l3El.value.style.visibility = aVis ? 'visible' : 'hidden'
-    if (aVis) {
-      const count = acctWordNodes.length || 1
-      for (let i = 0; i < count; i++) {
-        const k = clamp(aIn * 2.2 - (i / count) * 1.2)
-        const wEl = acctWordNodes[i]
-        wEl.style.opacity = `${(0.15 + 0.85 * k) * (1 - aOut)}`
-        wEl.style.filter = `blur(${(1 - k) * 6 + aOut * 10}px)`
-      }
-      for (let i = 0; i < hsNodes.length; i++) {
-        const k = seg(sp, 0.49 + i * 0.02, 0.53 + i * 0.02)
-        const sc = k * (1 - aOut)
-        hsNodes[i].style.transform = `translate3d(${sx * -30}px, ${sy * -20}px, 0) scale(${sc})`
-        hsNodes[i].style.opacity = `${sc > 0.01 ? 1 : 0}`
-      }
-    }
-
-    // Station L4 (Section 11)
-    const sIn = seg(sp, 0.72, 0.82)
-    if (l4El.value) l4El.value.style.visibility = sIn > 0 ? 'visible' : 'hidden'
-    if (sIn > 0) {
-      if (credEl.value) {
-        credEl.value.style.opacity = `${sIn}`
-        credEl.value.style.transform = `translate3d(0, ${(1 - sIn) * 30}px, 0)`
-        credEl.value.style.filter = `blur(${(1 - sIn) * 8}px)`
-      }
-      const cIn = ease(seg(sp, 0.74, 0.86))
-      if (carbonCardEl.value) {
-        carbonCardEl.value.style.opacity = `${cIn}`
-        carbonCardEl.value.style.transform = `perspective(900px) translate3d(${sx * -14}px, ${(1 - cIn) * 60 + sy * -10}px, 0) rotateY(${sx * 8}deg) rotateX(${-sy * 8}deg)`
-      }
-      stationNumber.value = Math.round(84 * seg(sp, 0.76, 0.9))
-      if (sparkLineEl.value) {
-        const spk = seg(sp, 0.77, 0.92)
-        sparkLineEl.value.style.strokeDashoffset = `${sparkLen * (1 - spk)}`
-      }
-      for (let i = 0; i < featNodes.length; i++) {
-        const k = ease(seg(sp, 0.76 + i * 0.025, 0.82 + i * 0.025))
-        featNodes[i].style.opacity = `${k}`
-        featNodes[i].style.transform = `translateX(${(1 - k) * 40}px)`
-      }
-    }
-
-    // Progress bar
-    if (progBarEl.value) {
-      progBarEl.value.style.transform = `scaleX(${sp})`
-    }
-
-    // Solutions stats count-up trigger when #sol top passes 60% viewport height
-    if (!statsStarted && solEl.value) {
-      const sr = solEl.value.getBoundingClientRect()
-      if (sr.top <= window.innerHeight * 0.6) {
-        startStatsCountUp()
-      }
-    }
-  }
-
-  rafId = requestAnimationFrame(frame)
-
-  onBeforeUnmount(() => {
-    cleanedUp = true
-    if (rafId) cancelAnimationFrame(rafId)
-    window.removeEventListener('pointermove', onPointerMove)
-    window.removeEventListener('resize', onResize)
-    if (vid) {
-      try {
-        vid.pause()
-      } catch {
-        // ignore
-      }
-    }
-  })
+onBeforeUnmount(() => {
+  if (io) io.disconnect()
+  rafs.forEach((r) => cancelAnimationFrame(r))
 })
 </script>
 
 <template>
-  <div class="moss-landing">
-    <!-- ==================== 3. FIXED NAVIGATION ==================== -->
-    <nav class="ml-nav">
-      <a href="#story" class="ml-logo" @click.prevent="scrollToBeat(0)">
+  <div ref="root" class="ml" :class="{ js: ready }">
+    <!-- NAV -->
+    <nav class="nav">
+      <a class="logo" href="#top" @click.prevent="jump('top')">
         <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
           <path d="M16 2l12 7v14l-12 7-12-7V9z" fill="currentColor" />
           <path d="M16 8c-4 4-5 9-1 16 1-5 4-9 8-11-3 0-5 1-7 3 0-3 0-5 0-8z" fill="#c6f35c" />
         </svg>
         <span>SIGRA</span>
       </a>
-
-      <div class="ml-menu">
-        <a href="#sol" class="ml-mlink" @click.prevent="scrollToSolutions">
-          <span>Solusi</span>
-          <i class="ml-chev" />
-        </a>
-        <a href="#story" class="ml-mlink" @click.prevent="scrollToBeat(0.84)">
-          <span>Alur FEFO</span>
-          <i class="ml-chev" />
-        </a>
-        <a href="/peta" class="ml-mlink" @click.prevent="goMap('/peta')">
-          <span>Peta 3D</span>
-          <i class="ml-chev" />
-        </a>
-        <a href="/peta?tab=transparency" class="ml-mlink" @click.prevent="goMap('/peta?tab=transparency')">
-          <span>Transparansi</span>
-          <i class="ml-chev" />
-        </a>
+      <div class="menu">
+        <a href="#alur" @click.prevent="jump('alur')">Alur FEFO</a>
+        <a href="#prioritas" @click.prevent="jump('prioritas')">Prioritas</a>
+        <a href="#fitur" @click.prevent="jump('fitur')">Fitur</a>
+        <a href="#peran" @click.prevent="jump('peran')">Peran</a>
       </div>
-
-      <div class="ml-right">
-        <a href="/peta" class="ml-cta" @click.prevent="goMap('/peta')">
-          <span>BUKA PETA 3D</span>
-          <span class="ml-cta-box">›</span>
-        </a>
-      </div>
+      <a class="cta" href="/peta" @click.prevent="goMap('/peta')">
+        <span>Buka peta 3D</span><span class="cta-box">›</span>
+      </a>
     </nav>
 
-    <!-- ==================== 4. PINNED SCROLL STORY (640vh) ==================== -->
-    <section id="story" ref="storyEl" class="ml-story">
-      <div class="ml-stage">
-        <!-- 1. Back Camera Box: Video Canvas + High-res Hero Still + Mist -->
-        <div ref="camBackEl" class="cam">
-          <canvas id="cv" ref="canvasEl" class="ml-cv" />
-          <img ref="plateEl" :src="ASSETS.heroStill" alt="Floating moss island" class="plate" />
-          <div class="mist" />
+    <!-- HERO -->
+    <header id="top" class="hero">
+      <div class="hero-copy">
+        <span class="chip rv">Siaga Segera · Kalimantan</span>
+        <h1 class="rv" style="--d: 80ms">Siaga Logistik Kalimantan</h1>
+        <p class="lead rv" style="--d: 160ms">
+          Sistem basis data untuk mengelola stok, distribusi, dan penerimaan logistik bencana oleh BPBD, gudang, posko, dan warga.
+        </p>
+        <div class="hero-cta rv" style="--d: 240ms">
+          <button type="button" class="cta" @click="goMap('/peta')">
+            <span>Masuk peta 3D</span><span class="cta-box">›</span>
+          </button>
+          <button type="button" class="cta quiet" @click="jump('alur')">Lihat alur FEFO</button>
         </div>
-
-        <!-- 2. Hidden Video Source for Frame-Cache Scrubbing -->
-        <video
-          id="push"
-          ref="videoEl"
-          :src="ASSETS.video"
-          muted
-          playsinline
-          preload="auto"
-          crossorigin="anonymous"
-          class="ml-video"
-        />
-
-        <!-- 3. Fog Bank (Section 8) -->
-        <div ref="fogEl" class="fog">
-          <div class="f0" />
-          <div class="f1" />
-          <div class="f2" />
-        </div>
-
-        <!-- 4. Layer L0: Hero Headline (behind foreground fern cut-out!) -->
-        <div ref="l0El" class="layer">
-          <div ref="heroCopyEl" class="hero-copy">
-            <span class="chip">Siaga Segera · Kalimantan</span>
-            <h1 ref="heroH1El" class="hero-h1">
-              <span ref="heroLineEl" class="hero-line">
-                <span class="hero-rise">Siaga Logistik Kalimantan</span>
-              </span>
-            </h1>
-          </div>
-        </div>
-
-        <!-- 5. Front Cut-out .cam.camF (Ferns overlap bottom of headline letters!) -->
-        <div ref="camFrontEl" class="cam camF">
-          <img :src="ASSETS.heroCutout" alt="" aria-hidden="true" />
-        </div>
-
-        <!-- 6. Two Floating Rock Sprites (Section 6) -->
-        <div ref="rk1El" class="rock rk1" aria-hidden="true">
-          <div class="bob bob1">
-            <img
-              :src="ASSETS.rockSheet"
-              alt=""
-              :style="{
-                width: `${(1200 / 260) * 100}%`,
-                left: `${(-30 / 260) * 100}%`,
-                top: `${(-200 / 295) * 100}%`,
-              }"
-            />
-          </div>
-        </div>
-        <div ref="rk3El" class="rock rk3" aria-hidden="true">
-          <div class="bob bob3">
-            <img
-              :src="ASSETS.rockSheet"
-              alt=""
-              :style="{
-                width: `${(1200 / 265) * 100}%`,
-                left: `${(-895 / 265) * 100}%`,
-                top: `${(-240 / 270) * 100}%`,
-              }"
-            />
-          </div>
-        </div>
-
-        <!-- 7a. Layer L1: Hero HUD, Caption, Scroll Hint -->
-        <div ref="l1El" class="layer">
-          <div ref="hudEl" class="hud">
-            <span class="hud-cross" aria-hidden="true" />
-            <span class="chip">BPBD Kalimantan</span>
-            <pre class="hud-pre">LAT  0.5170° S
+        <div class="hud rv" style="--d: 320ms">
+          <pre class="mono">LAT  0.5170° S
 LON 117.145° E
-POSKO 5 AKTIF</pre>
-          </div>
-
-          <p ref="capEl" class="cap">
-            Logistik bencana real-time.<br />
-            Berbasis stok batch FEFO,<br />
-            prioritas &amp; transparansi.
-          </p>
-
-          <div ref="hintEl" class="hint" @click="scrollToBeat(0.22)">
-            <span class="hint-circ"><i class="hint-arr" /></span>
-            <span>SCROLL TO EXPLORE</span>
-          </div>
+DATA CONTOH</pre>
         </div>
+      </div>
 
-        <!-- 7b. Layer L2: Vision Statement -->
-        <div ref="l2El" class="layer" style="visibility: hidden">
-          <div class="vision">
-            <span ref="visionChipEl" class="chip">Visi SIGRA</span>
-            <h2 class="vision-h2">
-              <template v-for="(line, li) in visionLines" :key="li">
-                <span v-for="(w, wi) in line" :key="`${li}-${wi}`" class="vw">{{ w }}&nbsp;</span>
-                <br v-if="li < visionLines.length - 1" />
-              </template>
-            </h2>
-            <p ref="visionSubEl" class="vision-p">
-              Terobosan sistem basis data manajemen logistik bencana,<br />
-              dirancang untuk BPBD, gudang, posko, dan warga.
-            </p>
-          </div>
-        </div>
-
-        <!-- 7c. Layer L3: Accounting Paragraph & 4 Lime Hotspots -->
-        <div ref="l3El" class="layer" style="visibility: hidden">
-          <p class="acct">
-            <span v-for="(w, i) in accountingWords" :key="i" class="aw">{{ w }} </span>
-          </p>
-
-          <div
-            v-for="hs in hotspots"
-            :key="hs.id"
-            class="hs"
-            :class="{ on: activeHotspot === hs.id }"
-            :style="{ left: hs.left, top: hs.top }"
-            @click="activeHotspot = activeHotspot === hs.id ? null : hs.id"
+      <div class="hero-art rv" style="--d: 160ms">
+        <div class="island">
+          <svg viewBox="0 0 1000 900" aria-hidden="true">
+            <defs>
+              <linearGradient id="sg-moss" x1="0" y1="0" x2="0.4" y2="1">
+                <stop offset="0" stop-color="#84a842" />
+                <stop offset="0.55" stop-color="#567530" />
+                <stop offset="1" stop-color="#2d4a26" />
+              </linearGradient>
+              <clipPath id="sg-clip"><path :d="islandD" /></clipPath>
+              <filter id="sg-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="22" /></filter>
+            </defs>
+            <ellipse cx="500" cy="850" rx="380" ry="40" fill="#10291a" opacity="0.2" filter="url(#sg-blur)" />
+            <path v-for="(c, i) in cliff" :key="i" :d="islandD" :fill="c.c" :transform="`translate(0 ${c.y})`" />
+            <path :d="islandD" fill="url(#sg-moss)" />
+            <g clip-path="url(#sg-clip)">
+              <ellipse v-for="(b, i) in blobs" :key="i" :cx="b[0]" :cy="b[1]" :rx="b[2]" :ry="b[3]" :fill="b[4]" :opacity="b[5]" />
+              <path d="M480 430 Q380 520 300 640" stroke="#b6e4ec" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.85" />
+              <path d="M560 420 Q700 470 810 560" stroke="#b6e4ec" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.85" />
+              <path d="M520 400 Q560 560 650 750" stroke="#6eb4c2" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.85" />
+            </g>
+            <path :d="islandD" fill="none" stroke="#c6f35c" stroke-opacity="0.55" stroke-width="2" />
+            <path class="route red" d="M815 585 Q808 535 780 480" />
+            <path class="route lime" d="M650 750 Q600 710 560 690 Q450 610 360 500" />
+          </svg>
+          <button
+            v-for="p in pins"
+            :key="p.id"
+            type="button"
+            class="pin"
+            :class="[p.tone, { on: activePin === p.id }]"
+            :style="{ left: p.x / 10 + '%', top: p.y / 9 + '%' }"
+            @click="activePin = activePin === p.id ? null : p.id"
           >
-            <span class="hs-dot" aria-hidden="true" />
-            <div class="hs-label">
-              <span>{{ hs.label }}</span>
-              <em>{{ hs.value }}</em>
-            </div>
-          </div>
+            <span class="dot">+</span>
+            <span class="tip"><b>{{ p.label }}</b><em class="mono">{{ p.value }}</em></span>
+          </button>
         </div>
+        <svg class="fern" viewBox="0 0 640 420" aria-hidden="true">
+          <g v-for="(f, i) in fronds" :key="i" :transform="`translate(${f.x} 430) rotate(${f.r})`">
+            <path :d="`M0 0 Q${f.r * 0.5} ${-f.len / 2} 0 ${-f.len}`" stroke="#17291f" stroke-width="5" fill="none" />
+            <g v-for="(l, j) in f.leaves" :key="j" :transform="`translate(0 ${l.y})`">
+              <ellipse :cx="l.w / 2 + 4" cy="0" :rx="l.w / 2" ry="9" transform="rotate(-34)" :fill="j % 2 ? '#2d4a26' : '#243b2d'" />
+              <ellipse :cx="-l.w / 2 - 4" cy="0" :rx="l.w / 2" ry="9" transform="rotate(34)" :fill="j % 2 ? '#243b2d' : '#2d4a26'" />
+            </g>
+          </g>
+        </svg>
+      </div>
+    </header>
 
-        <!-- 7d. Layer L4: Station Heading, Glass Telemetry Card, 5-Row Feature List -->
-        <div ref="l4El" class="layer" style="visibility: hidden">
-          <div ref="credEl" class="cred">
-            <span class="cred-tag">✕ Posko Samarinda 01</span>
-            <h2 class="cred-h2">Kendali logistik presisi untuk respon tanggap darurat</h2>
-          </div>
+    <!-- STAT STRIP -->
+    <section class="strip">
+      <div v-for="(s, i) in stats" :key="s.label" class="strip-i rv" :style="{ '--d': i * 90 + 'ms' }">
+        <div class="strip-n"><span class="cnt" :data-to="s.to">0</span></div>
+        <div class="strip-l">{{ s.label }}</div>
+      </div>
+    </section>
 
-          <div ref="carbonCardEl" class="ccard">
-            <h4>Tingkat pemenuhan<br />logistik posko</h4>
-            <div class="ccard-note">Kalimantan · 7 hari</div>
-            <div class="ccard-num">
-              <span>{{ stationNumber }}</span>
-              <small>% tersalur</small>
-            </div>
-            <span class="chip ccard-tag">+4.270 jiwa</span>
-            <svg viewBox="0 0 220 70" class="ccard-svg" aria-hidden="true">
-              <polyline
-                ref="sparkLineEl"
-                fill="none"
-                stroke="#c6f35c"
-                stroke-width="1.6"
-                points="0,60 30,55 60,57 90,44 120,46 150,30 180,24 214,10"
-              />
-              <circle cx="90" cy="44" r="2.4" fill="#ffffff" />
-              <circle cx="150" cy="30" r="2.4" fill="#ffffff" />
-              <circle cx="214" cy="10" r="3.4" fill="#c6f35c" />
-            </svg>
-            <div class="ccard-foot">H-4 · H-3 · H-2 · HARI INI</div>
-          </div>
+    <!-- PERNYATAAN -->
+    <section class="statement">
+      <span class="chip rv">Visi SIGRA</span>
+      <h2>
+        <span v-for="(w, i) in statement" :key="i" class="word rv" :style="{ '--d': i * 55 + 'ms' }">{{ w }}&nbsp;</span>
+      </h2>
+      <p class="rv" style="--d: 700ms">
+        Dokumentasi logistik yang tidak tertata, distribusi yang tidak merata, dan tidak ada bukti penerimaan
+        adalah masalah yang dijawab SIGRA lewat satu basis data relasional.
+      </p>
+    </section>
 
-          <div class="feats">
-            <div
-              v-for="f in features"
-              :key="f.idx"
-              class="feat-row"
-              :class="{ on: activeFeat === f.idx }"
-              @click="activeFeat = activeFeat === f.idx ? null : f.idx"
-            >
-              <span class="feat-idx">{{ f.idx }}</span>
-              <span class="feat-lbl">{{ f.label }}</span>
-              <span class="feat-arr">→</span>
-            </div>
-          </div>
+    <!-- ALUR FEFO -->
+    <section id="alur" class="sec">
+      <div class="sec-head">
+        <span class="chip rv">Alur FEFO</span>
+        <h2 class="rv" style="--d: 80ms">Dari barang masuk sampai laporan, tiap batch tercatat</h2>
+      </div>
+
+      <ol class="steps">
+        <li v-for="(s, i) in steps" :key="s" class="step rv" :style="{ '--d': i * 70 + 'ms' }">
+          <span class="mono step-n">0{{ i + 1 }}</span>
+          <span class="step-t">{{ s }}</span>
+        </li>
+      </ol>
+
+      <div class="fefo">
+        <div class="fefo-info rv">
+          <span class="mono muted">Permintaan contoh</span>
+          <div class="fefo-big"><span class="cnt" data-to="600">0</span><small>dus air mineral</small></div>
+          <p>
+            Sistem mengambil batch dengan kedaluwarsa terdekat lebih dulu. Satu distribusi boleh mengambil dari beberapa batch,
+            dan batch yang sudah kedaluwarsa tidak ikut dihitung.
+          </p>
         </div>
-
-        <!-- 8. Bottom Center Progress Bar -->
-        <div class="prog" aria-hidden="true">
-          <div ref="progBarEl" class="prog-bar" />
+        <div class="batches">
+          <article v-for="(b, i) in batches" :key="b.code" class="batch rv" :class="{ pick: b.take > 0 }" :style="{ '--d': 120 + i * 120 + 'ms' }">
+            <div class="batch-top">
+              <span class="mono">{{ b.code }}</span>
+              <span v-if="b.take > 0" class="chip">Dipilih FEFO</span>
+              <span v-else class="mono muted">Tidak diambil</span>
+            </div>
+            <div class="batch-exp">Air mineral · {{ b.left }}</div>
+            <div class="bar"><i :style="{ '--w': (b.take / b.qty) * 100 + '%' }"></i></div>
+            <div class="batch-n mono">Ambil {{ b.take }} dari {{ b.qty }} dus</div>
+          </article>
+          <p class="note mono rv" style="--d: 520ms">Data contoh</p>
         </div>
       </div>
     </section>
 
-    <!-- ==================== 13. SOLUTIONS WHITE ROUNDED PANEL ==================== -->
-    <section id="sol" ref="solEl" class="sol">
-      <div class="sol-head">
-        <div>
-          <span class="chip">Modul SIGRA</span>
-          <h2>Mengelola setiap batch bantuan hingga tiba di posko</h2>
+    <!-- PRIORITAS / TELEMETRI -->
+    <section id="prioritas" class="tele">
+      <div class="tele-in">
+        <div class="tele-l">
+          <span class="chip rv">Prioritas wilayah</span>
+          <h2 class="rv" style="--d: 80ms">Kendali logistik presisi untuk tanggap darurat</h2>
+          <div class="gcard rv" style="--d: 160ms">
+            <h4>Tingkat pemenuhan<br />logistik posko</h4>
+            <span class="mono gnote">Kalimantan · 7 hari · data contoh</span>
+            <div class="gnum"><span class="cnt" data-to="84">0</span><small>% tersalur</small></div>
+            <svg viewBox="0 0 220 70" aria-hidden="true">
+              <polyline class="spark" pathLength="1" fill="none" stroke="#c6f35c" stroke-width="1.8" points="0,60 30,55 60,57 90,44 120,46 150,30 180,24 214,10" />
+              <circle cx="90" cy="44" r="2.4" fill="#fff" /><circle cx="150" cy="30" r="2.4" fill="#fff" />
+              <circle cx="214" cy="10" r="3.6" fill="#c6f35c" />
+            </svg>
+            <div class="mono gnote">H-4 · H-3 · H-2 · hari ini</div>
+          </div>
         </div>
-        <div class="sol-head-right">
-          <p>
-            Stok per batch, alokasi otomatis FEFO, skor prioritas wilayah, dan laporan transparansi
-            disatukan dalam satu basis data relasional — agar setiap pengiriman terverifikasi dari
-            gudang hingga tangan pengungsi.
+
+        <div class="tele-r">
+          <p class="tele-p rv">
+            Skor 0–100 dihitung dari kekurangan stok, jumlah pengungsi, proporsi kelompok rentan, dan lama menunggu.
+            Admin menetapkan urutan, petugas gudang mengirim sesuai urutan itu.
           </p>
-          <button type="button" class="sol-enter-btn" @click="goMap('/peta')">
-            <span>BUKA PETA DIORAMA 3D KALIMANTAN</span>
-            <span class="ml-cta-box">›</span>
-          </button>
+          <div v-for="(p, i) in poskos" :key="p.name" class="prow rv" :style="{ '--d': i * 110 + 'ms' }">
+            <div class="prow-top">
+              <span>{{ p.name }}</span>
+              <span class="tag mono" :class="p.tone">{{ p.label }}</span>
+            </div>
+            <div class="sbar"><i :class="p.tone" :style="{ '--w': p.score + '%' }"></i></div>
+            <div class="mono score">Skor {{ p.score.toFixed(1) }}</div>
+          </div>
         </div>
       </div>
+    </section>
 
-      <div class="sol-cards">
-        <article
-          v-for="card in solutionCards"
-          :key="card.tag"
-          class="scard"
-          @pointermove="onCardMove"
-          @pointerleave="onCardLeave"
-          @click="goMap(card.route)"
-        >
-          <div
-            class="scard-bg"
-            :style="{
-              backgroundImage: `url('${card.bg}')`,
-              backgroundPosition: card.bgPos,
-              backgroundSize: card.bgSize,
-            }"
-          />
-          <div class="scard-ov" />
-          <div class="scard-top">
-            <span class="mono">{{ card.tag }}</span>
-            <span class="scard-circ">→</span>
-          </div>
-          <div class="scard-bot">
-            <h3>
-              <template v-for="(ln, idx) in card.titleLines" :key="idx">
-                {{ ln }}<br v-if="idx < card.titleLines.length - 1" />
-              </template>
-            </h3>
-            <p>{{ card.body }}</p>
-          </div>
+    <!-- FITUR -->
+    <section id="fitur" class="sec">
+      <div class="sec-head">
+        <span class="chip rv">6 fitur utama</span>
+        <h2 class="rv" style="--d: 80ms">Semua yang dibutuhkan gudang dan posko, di satu basis data</h2>
+      </div>
+      <div class="feats">
+        <article v-for="(f, i) in features" :key="f.t" class="feat rv" :style="{ '--d': (i % 3) * 100 + 'ms' }">
+          <span class="chip br">{{ f.br }}</span>
+          <h3>{{ f.t }}</h3>
+          <p>{{ f.d }}</p>
         </article>
       </div>
+    </section>
 
-      <div class="sol-stats">
-        <div v-for="(s, idx) in statTargets" :key="s.label" class="sstat">
-          <div class="sstat-num">{{ statValues[idx] }}</div>
-          <div class="sstat-lbl">{{ s.label }}</div>
+    <!-- PERAN -->
+    <section id="peran" class="sec peran">
+      <div class="sec-head">
+        <span class="chip rv">4 peran</span>
+        <h2 class="rv" style="--d: 80ms">Setiap peran hanya melihat data yang menjadi tanggung jawabnya</h2>
+      </div>
+      <div class="actors">
+        <div v-for="(a, i) in actors" :key="a.role" class="actor rv" :style="{ '--d': i * 100 + 'ms' }">
+          <h3>{{ a.role }}</h3>
+          <p>{{ a.d }}</p>
         </div>
       </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="end">
+      <div class="end-in rv">
+        <span class="chip">Peta diorama 3D</span>
+        <h2>Lihat posko, gudang, dan rute distribusi Kalimantan dalam satu peta</h2>
+        <button type="button" class="cta" @click="goMap('/peta')">
+          <span>Masuk ke peta 3D Kalimantan</span><span class="cta-box">›</span>
+        </button>
+      </div>
+      <footer class="foot mono">SIGRA · Siaga Segera · Proyek UAS Basis Data</footer>
     </section>
   </div>
 </template>
 
-<style scoped>
-.moss-landing {
-  position: relative;
-  width: 100%;
-  background: var(--mist);
-  color: var(--ink);
-}
-
-/* ==================== 3. NAVIGATION ==================== */
-.ml-nav {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 50;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  padding: 22px 34px;
-}
-
-.ml-logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  font-weight: 600;
-  font-size: 21px;
-  letter-spacing: -0.02em;
-  width: max-content;
-}
-
-.ml-menu {
-  display: flex;
-  align-items: center;
-  gap: 30px;
-}
-
-.ml-mlink {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-family: var(--mono);
-  font-size: 11.5px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  transition: color 0.25s;
-}
-
-.ml-mlink:hover {
-  color: var(--lime2);
-}
-
-.ml-chev {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  border-right: 1.3px solid currentColor;
-  border-bottom: 1.3px solid currentColor;
-  transform: translateY(-2px) rotate(45deg);
-}
-
-.ml-right {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.ml-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  font-family: var(--mono);
-  font-size: 11.5px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  font-weight: 500;
-}
-
-.ml-cta-box {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 3px;
-  background: var(--lime);
-  color: var(--ink);
-  font-size: 14px;
-  line-height: 1;
-  transition: transform 0.3s ease;
-}
-
-.ml-cta:hover .ml-cta-box,
-.sol-enter-btn:hover .ml-cta-box {
-  transform: translateX(3px);
-}
-
-/* ==================== 4. SCROLL STORY ==================== */
-.ml-story {
-  position: relative;
-  height: 640vh;
-}
-
-.ml-stage {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  overflow: hidden;
-  background: #dfe3e0;
-}
-
-.cam {
-  position: absolute;
-  inset: -9% -3% -3%;
-  will-change: transform;
-}
-
-.ml-cv {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.plate {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  z-index: 2;
-}
-
-.mist {
-  position: absolute;
-  inset: -10%;
-  z-index: 3;
-  pointer-events: none;
-  background:
-    radial-gradient(40% 30% at 20% 80%, rgba(255, 255, 255, 0.55), transparent 70%),
-    radial-gradient(35% 25% at 85% 30%, rgba(255, 255, 255, 0.4), transparent 70%);
-  animation: drift 18s ease-in-out infinite alternate;
-}
-
-@keyframes drift {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(4%, -2%, 0);
-  }
-}
-
-.ml-video {
-  position: absolute;
-  width: 2px;
-  height: 2px;
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* Front cut-out mask: big island ferns in front of headline */
-.camF {
-  z-index: 6;
-  pointer-events: none;
-  visibility: hidden;
-}
-
-.camF img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  -webkit-mask-image: linear-gradient(90deg, transparent 25%, #000 27.5%, #000 71.5%, transparent 74%);
-  mask-image: linear-gradient(90deg, transparent 25%, #000 27.5%, #000 71.5%, transparent 74%);
-}
-
-/* ==================== 6. FLOATING ROCK SPRITES ==================== */
-.rock {
-  position: absolute;
-  overflow: hidden;
-  z-index: 7;
-  pointer-events: none;
-  will-change: transform, filter;
-}
-
-.rk1 {
-  left: 4%;
-  top: 13%;
-  width: 7.5vw;
-  aspect-ratio: 260 / 295;
-}
-
-.rk3 {
-  left: 80%;
-  top: 58%;
-  width: 14vw;
-  aspect-ratio: 265 / 270;
-}
-
-.bob {
-  position: absolute;
-  inset: 0;
-  animation: bob 7s ease-in-out infinite alternate;
-}
-
-.bob1 {
-  animation-duration: 6s;
-}
-
-.bob3 {
-  animation-duration: 8.5s;
-  animation-delay: -3s;
-}
-
-.bob img {
-  position: absolute;
-  max-width: none;
-  height: auto;
-}
-
-@keyframes bob {
-  from {
-    transform: translateY(-1.2%) rotate(-1.2deg);
-  }
-  to {
-    transform: translateY(1.6%) rotate(1.4deg);
-  }
-}
-
-/* ==================== 8. FOG BANK ==================== */
-.fog {
-  position: absolute;
-  left: -8vw;
-  top: -6vh;
-  width: 56vw;
-  height: 60vh;
-  z-index: 4;
-  pointer-events: none;
-  visibility: hidden;
-  opacity: 0;
-  -webkit-mask-image: radial-gradient(
-    ellipse 52% 48% at 46% 46%,
-    #000 44%,
-    rgba(0, 0, 0, 0.7) 64%,
-    transparent 100%
-  );
-  mask-image: radial-gradient(
-    ellipse 52% 48% at 46% 46%,
-    #000 44%,
-    rgba(0, 0, 0, 0.7) 64%,
-    transparent 100%
-  );
-}
-
-.fog > div {
-  position: absolute;
-  inset: 0;
-}
-
-.fog .f0 {
-  background: radial-gradient(60% 55% at 40% 45%, #d9dddd, #cfd4d4 60%, #c9cfcf);
-  filter: blur(10px);
-}
-
-.fog .f1 {
-  inset: -20%;
-  opacity: 0.55;
-  filter: blur(14px);
-  background-size: cover;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='460'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006 0.014' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .74 0 0 0 0 .78 0 0 0 0 .79 1.4 0 0 0 -.7'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: fogA 26s ease-in-out infinite alternate;
-}
-
-.fog .f2 {
-  inset: -20%;
-  opacity: 0.9;
-  filter: blur(8px);
-  background-size: cover;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='460'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.009' numOctaves='4' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 .9 0 0 0 0 .92 0 0 0 0 .92 1.6 0 0 0 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: fogB 19s ease-in-out infinite alternate;
-}
-
-@keyframes fogA {
-  from {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    transform: translate3d(6%, 3%, 0) scale(1.08);
-  }
-}
-
-@keyframes fogB {
-  from {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    transform: translate3d(-7%, -2%, 0) scale(1.12);
-  }
-}
-
-/* ==================== LAYERS ==================== */
-.layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 5;
-}
-
-/* L1..L4 stack above front fern cutout & rocks */
-.layer:nth-of-type(n + 5) {
-  z-index: 8;
-}
-
-.layer > * {
-  pointer-events: auto;
-}
-
-/* ==================== 7. HERO (L0 & L1) ==================== */
-.hero-copy {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 12.5vh;
-  text-align: center;
-  will-change: transform, filter, opacity;
-}
-
-.hero-h1 {
-  font-weight: 500;
-  font-size: clamp(44px, 6vw, 96px);
-  line-height: 0.92;
-  letter-spacing: -0.045em;
-  margin-top: 18px;
-  color: var(--ink);
-}
-
-.hero-line {
-  display: block;
-  overflow: hidden;
-  padding-bottom: 0.06em;
-  white-space: nowrap;
-}
-
-.hero-rise {
-  display: inline-block;
-  transform: translateY(105%);
-  animation: rise 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-}
-
-@keyframes rise {
-  to {
-    transform: none;
-  }
-}
-
-.hud {
-  position: absolute;
-  left: 53.5%;
-  top: 62%;
-  will-change: transform, opacity;
-}
-
-.hud::after {
-  content: '';
-  position: absolute;
-  left: -8px;
-  top: -8px;
-  right: -14px;
-  bottom: -10px;
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  pointer-events: none;
-  clip-path: polygon(
-    0 0, 14px 0, 14px 100%, 0 100%,
-    0 calc(100% - 14px), 100% calc(100% - 14px), 100% 100%, 0 100%,
-    calc(100% - 14px) 100%, calc(100% - 14px) 0, 100% 0, 100% 14px,
-    0 14px, 0 0
-  );
-}
-
-.hud-cross {
-  position: absolute;
-  left: -44px;
-  top: 4px;
-  width: 22px;
-  height: 22px;
-}
-
-.hud-cross::before,
-.hud-cross::after {
-  content: '';
-  position: absolute;
-  background: #ffffff;
-}
-
-.hud-cross::before {
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 1px;
-}
-
-.hud-cross::after {
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 1px;
-}
-
-.hud-pre {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  line-height: 1.65;
-  color: #ffffff;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
-  margin-top: 12px;
-}
-
-.cap {
-  position: absolute;
-  left: 34px;
-  bottom: 34px;
-  padding-left: 16px;
-  border-left: 2px solid var(--lime);
-  font-family: var(--mono);
-  font-size: 11.5px;
-  line-height: 1.75;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  color: var(--ink2);
-}
-
-.hint {
-  position: absolute;
-  right: 34px;
-  bottom: 36px;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  color: var(--ink2);
-  cursor: pointer;
-}
-
-.hint-circ {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 1.3px solid currentColor;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.hint-arr {
-  width: 5px;
-  height: 5px;
-  border-right: 1.3px solid currentColor;
-  border-bottom: 1.3px solid currentColor;
-  transform: translateY(-1px) rotate(45deg);
-  animation: nudge 1.6s ease-in-out infinite;
-}
-
-@keyframes nudge {
-  0%,
-  100% {
-    transform: translateY(-2px) rotate(45deg);
-  }
-  50% {
-    transform: translateY(1px) rotate(45deg);
-  }
-}
-
-/* ==================== 9. VISION (L2) ==================== */
-.vision {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: min(820px, 90vw);
-  color: #ffffff;
-  text-align: center;
-}
-
-.vision-h2 {
-  font-weight: 500;
-  font-size: clamp(34px, 4.6vw, 70px);
-  line-height: 1;
-  letter-spacing: -0.04em;
-  margin: 18px 0 20px;
-  text-shadow:
-    0 2px 40px rgba(10, 30, 15, 0.55),
-    0 1px 3px rgba(10, 30, 15, 0.3);
-}
-
-.vw {
-  display: inline-block;
-  will-change: transform, filter, opacity;
-}
-
-.vision-p {
-  font-size: 16px;
-  line-height: 1.45;
-  text-shadow: 0 1px 14px rgba(10, 30, 15, 0.7);
-}
-
-/* ==================== 10. ACCOUNTING & HOTSPOTS (L3) ==================== */
-.acct {
-  position: absolute;
-  left: 34px;
-  top: 14vh;
-  width: min(560px, 86vw);
-  color: var(--ink);
-  font-size: clamp(20px, 1.9vw, 29px);
-  line-height: 1.16;
-  letter-spacing: -0.02em;
-  text-shadow: 0 0 24px rgba(255, 255, 255, 0.8);
-}
-
-.aw {
-  display: inline-block;
-  margin-right: 0.22em;
-  will-change: opacity, filter;
-}
-
-.hs {
-  position: absolute;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  transform-origin: center left;
-  will-change: transform, opacity;
-}
-
-.hs-dot {
-  position: relative;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--lime);
-  flex-shrink: 0;
-  transition: transform 0.25s ease;
-  animation: ping 2.4s ease-out infinite;
-}
-
-.hs:hover .hs-dot {
-  transform: scale(1.15);
-}
-
-.hs-dot::before,
-.hs-dot::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  background: var(--ink);
-  transform: translate(-50%, -50%);
-}
-
-.hs-dot::before {
-  width: 10px;
-  height: 1.4px;
-}
-
-.hs-dot::after {
-  width: 1.4px;
-  height: 10px;
-}
-
-@keyframes ping {
-  0% {
-    box-shadow: 0 0 0 0 rgba(198, 243, 92, 0.7);
-  }
-  70%,
-  100% {
-    box-shadow: 0 0 0 14px rgba(198, 243, 92, 0);
-  }
-}
-
-.hs-label {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink);
-  padding: 6px 9px;
-  border-radius: 4px;
-  background: rgba(246, 248, 245, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  display: flex;
-  flex-direction: column;
-}
-
-.hs-label em {
-  font-style: normal;
-  color: #4f8a12;
-  font-weight: 500;
-  max-height: 0;
-  overflow: hidden;
-  transition: max-height 0.45s ease, margin-top 0.35s ease;
-}
-
-.hs:hover .hs-label em,
-.hs.on .hs-label em {
-  max-height: 20px;
-  margin-top: 3px;
-}
-
-/* ==================== 11. STATION (L4) ==================== */
-.cred {
-  position: absolute;
-  left: 34px;
-  top: 13vh;
-  max-width: 380px;
-  will-change: transform, filter, opacity;
-}
-
-.cred-tag {
-  display: flex;
-  width: max-content;
-  background: var(--lime);
-  color: var(--ink);
-  font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  padding: 4px 8px;
-  border-radius: 3px;
-  margin-bottom: 14px;
-}
-
-.cred-h2 {
-  color: var(--ink);
-  font-weight: 500;
-  font-size: clamp(22px, 2vw, 30px);
-  line-height: 1.08;
-  letter-spacing: -0.025em;
-  text-shadow: 0 0 24px rgba(255, 255, 255, 0.8);
-}
-
-.ccard {
-  position: absolute;
-  left: 38%;
-  top: 38vh;
-  width: 250px;
-  padding: 18px;
-  border-radius: 10px;
-  background: rgba(40, 58, 44, 0.32);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(16px) saturate(1.2);
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
-  color: #ffffff;
-  will-change: transform, opacity;
-}
-
-.ccard h4 {
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.2;
-}
-
-.ccard-note {
-  font-family: var(--mono);
-  font-size: 9.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  opacity: 0.7;
-  margin-top: 6px;
-}
-
-.ccard-num {
-  margin-top: 14px;
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  font-size: 46px;
-  font-weight: 500;
-  letter-spacing: -0.04em;
-  line-height: 1;
-}
-
-.ccard-num small {
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  opacity: 0.85;
-}
-
-.ccard-tag {
-  position: absolute;
-  right: 16px;
-  top: 96px;
-}
-
-.ccard-svg {
-  width: 100%;
-  height: 70px;
-  margin-top: 10px;
-  overflow: visible;
-}
-
-.ccard-foot {
-  font-family: var(--mono);
-  font-size: 9.5px;
-  letter-spacing: 0.14em;
-  opacity: 0.72;
-  margin-top: 6px;
-}
-
-.feats {
-  position: absolute;
-  right: 34px;
-  top: 30vh;
-  width: min(400px, 36vw);
-  padding: 6px 16px;
-  border-radius: 10px;
-  background: rgba(246, 248, 245, 0.62);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-
-.feat-row {
-  display: grid;
-  grid-template-columns: 30px 1fr 16px;
-  gap: 8px;
-  align-items: center;
-  padding: 11px 0;
-  border-bottom: 1px solid rgba(16, 41, 26, 0.14);
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: color 0.3s, padding-left 0.3s;
-}
-
-.feat-row:last-child {
-  border-bottom: none;
-}
-
-.feat-idx {
-  opacity: 0.6;
-}
-
-.feat-arr {
-  transition: transform 0.3s;
-}
-
-.feat-row:hover,
-.feat-row.on {
-  color: #4f8a12;
-  padding-left: 6px;
-}
-
-.feat-row:hover .feat-arr,
-.feat-row.on .feat-arr {
-  transform: translateX(4px);
-}
-
-/* ==================== PROGRESS BAR ==================== */
-.prog {
-  position: absolute;
-  left: 50%;
-  bottom: 22px;
-  transform: translateX(-50%);
-  width: 120px;
-  height: 2px;
-  background: rgba(16, 41, 26, 0.18);
-  border-radius: 2px;
-  z-index: 10;
-  overflow: hidden;
-}
-
-.prog-bar {
-  width: 100%;
-  height: 100%;
-  background: var(--lime2);
-  transform-origin: left center;
-  transform: scaleX(0);
-}
-
-/* ==================== 13. SOLUTIONS PANEL (#sol) ==================== */
-.sol {
-  position: relative;
-  z-index: 5;
-  margin-top: -30vh;
-  background: #ffffff;
-  border-radius: 22px 22px 0 0;
-  padding: 70px 34px 90px;
-  box-shadow: 0 -30px 60px rgba(16, 41, 26, 0.12);
-}
-
-.sol-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 40px;
-  flex-wrap: wrap;
-}
-
-.sol-head h2 {
-  font-weight: 500;
-  font-size: clamp(34px, 3.9vw, 58px);
-  line-height: 1;
-  letter-spacing: -0.04em;
-  max-width: 640px;
-  margin-top: 20px;
-  color: var(--ink);
-}
-
-.sol-head-right {
-  max-width: 380px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.sol-head-right p {
-  font-size: 15px;
-  line-height: 1.5;
-  color: #4a5a4f;
-}
-
-.sol-enter-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  width: max-content;
-  padding: 10px 14px 10px 16px;
-  border-radius: 6px;
-  background: var(--ink);
-  color: #ffffff;
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  cursor: pointer;
-  border: none;
-  transition: background 0.25s;
-}
-
-.sol-enter-btn:hover {
-  background: var(--ink2);
-}
-
-.sol-cards {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-  margin-top: 54px;
-}
-
-.scard {
-  position: relative;
-  height: 440px;
-  border-radius: 12px;
-  overflow: hidden;
-  background: #1b3122;
-  color: #ffffff;
-  cursor: pointer;
-  transition: transform 0.2s ease-out;
-  will-change: transform;
-}
-
-.scard-bg {
-  position: absolute;
-  inset: 0;
-  transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.scard:hover .scard-bg {
-  transform: scale(1.07);
-}
-
-.scard-ov {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(10, 25, 15, 0.45),
-    transparent 35%,
-    transparent 55%,
-    rgba(10, 25, 15, 0.75)
-  );
-}
-
-.scard-top {
-  position: absolute;
-  top: 18px;
-  left: 18px;
-  right: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.scard-circ {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--lime);
-  color: var(--ink);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  transition: transform 0.35s ease;
-}
-
-.scard:hover .scard-circ {
-  transform: rotate(-45deg);
-}
-
-.scard-bot {
-  position: absolute;
-  left: 18px;
-  right: 18px;
-  bottom: 20px;
-}
-
-.scard-bot h3 {
-  font-size: 25px;
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
-}
-
-.scard-bot p {
-  font-size: 13.5px;
-  line-height: 1.45;
-  color: rgba(255, 255, 255, 0.85);
-  max-height: 0;
-  overflow: hidden;
-  transition: max-height 0.6s ease, margin-top 0.4s ease;
-}
-
-.scard:hover .scard-bot p {
-  max-height: 90px;
-  margin-top: 10px;
-}
-
-.sol-stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  margin-top: 60px;
-  border-top: 1px solid #e0e5e0;
-}
-
-.sstat {
-  padding-top: 22px;
-}
-
-.sstat-num {
-  font-size: 44px;
-  font-weight: 500;
-  letter-spacing: -0.04em;
-  line-height: 1;
-  color: var(--ink);
-}
-
-.sstat-lbl {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #6a7a6f;
-  margin-top: 8px;
-}
-
-/* ==================== 14. RESPONSIVE (≤820px) ==================== */
-@media (max-width: 820px) {
-  .ml-nav {
-    padding: 16px 18px;
-  }
-  .ml-menu {
-    display: none;
-  }
-  .rk1 {
-    width: 16vw;
-  }
-  .rk3 {
-    width: 30vw;
-    top: 70%;
-  }
-  .hero-line {
-    white-space: normal;
-  }
-  .hud {
-    left: 50%;
-    top: 66%;
-  }
-  .cap {
-    left: 18px;
-    right: 18px;
-    bottom: 70px;
-  }
-  .hint {
-    right: 18px;
-    bottom: 24px;
-  }
-  .cred {
-    left: 18px;
-    top: 11vh;
-    max-width: 80vw;
-  }
-  .ccard {
-    left: 18px;
-    top: auto;
-    bottom: 6vh;
-    width: 210px;
-  }
-  .feats {
-    right: 18px;
-    top: auto;
-    bottom: 6vh;
-    width: 45vw;
-  }
-  .feat-row {
-    font-size: 9.5px;
-    grid-template-columns: 24px 1fr;
-  }
-  .feat-arr {
-    display: none;
-  }
-  .sol {
-    padding: 50px 18px 70px;
-  }
-  .sol-cards {
-    grid-template-columns: 1fr;
-  }
-  .scard {
-    height: 340px;
-  }
-  .sol-stats {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 18px;
-  }
-}
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap');
 </style>
 
+<style scoped>
+.ml {
+  --ink: #10291a; --ink2: #2c4434; --muted: #5a6d61;
+  --mist: #e7ebe8; --stage: #dfe3e0; --paper: #f6f7f4;
+  --lime: #c6f35c; --lime2: #a9dd3a; --lime-ink: #4f8a12;
+  --line: rgba(16, 41, 26, 0.12);
+  --kritis: #d93829; --menipis: #d97706; --aman: #4f8a12;
+  font-family: 'Inter Tight', system-ui, sans-serif;
+  color: var(--ink); background: var(--mist);
+  -webkit-font-smoothing: antialiased; overflow-x: clip;
+}
+.ml *, .ml *::before, .ml *::after { box-sizing: border-box; }
+.mono, .chip, .menu a, .cta, .note, .tag {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  text-transform: uppercase; letter-spacing: 0.14em; font-variant-numeric: tabular-nums;
+}
+.chip { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; width: fit-content; background: var(--lime); color: var(--ink); border-radius: 3px; font-size: 10.5px; letter-spacing: 0.16em; }
+.muted { color: var(--muted); }
+h1, h2, h3, h4, p { margin: 0; }
+
+/* animasi pop-up: aktif hanya setelah JS siap, jadi tanpa JS konten tetap terlihat */
+.js .rv { opacity: 0; transform: translateY(22px) scale(0.97); transition: opacity 0.6s ease var(--d, 0ms), transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms); }
+.js .rv.in { opacity: 1; transform: none; }
+.word { display: inline-block; }
+
+/* NAV */
+.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 50; height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 clamp(16px, 3vw, 40px); background: rgba(246, 248, 245, 0.78); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-bottom: 1px solid var(--line); }
+.logo { display: flex; align-items: center; gap: 9px; color: var(--ink); text-decoration: none; font-weight: 500; letter-spacing: -0.02em; font-size: 18px; }
+.menu { display: flex; gap: clamp(14px, 2.4vw, 34px); }
+.menu a { color: var(--ink); text-decoration: none; font-size: 11px; transition: color 0.2s; }
+.menu a:hover { color: var(--lime-ink); }
+.cta { display: inline-flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--ink); text-decoration: none; font-size: 11.5px; }
+.cta-box { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 3px; background: var(--lime); color: var(--ink); font-size: 15px; line-height: 1; transition: transform 0.2s; }
+.cta:hover .cta-box { transform: translateX(3px); }
+.cta.quiet { color: var(--ink2); text-decoration: underline; text-underline-offset: 5px; text-decoration-color: var(--lime2); text-decoration-thickness: 2px; }
+
+/* HERO */
+.hero {
+  position: relative; min-height: 100vh; display: grid; grid-template-columns: 1fr 1.05fr; align-items: center; gap: clamp(16px, 3vw, 56px);
+  padding: 96px clamp(20px, 5vw, 80px) 56px;
+  background: repeating-radial-gradient(ellipse at 78% 46%, rgba(16, 41, 26, 0.045) 0 1px, transparent 1px 22px), radial-gradient(80% 70% at 70% 40%, #eef1ee, var(--stage) 75%);
+}
+.hero-copy { display: grid; gap: 22px; justify-items: start; position: relative; z-index: 2; }
+.hero h1 { font-weight: 500; font-size: clamp(48px, 7vw, 104px); line-height: 0.92; letter-spacing: -0.045em; }
+.lead { max-width: 44ch; font-size: clamp(16px, 1.5vw, 21px); line-height: 1.3; letter-spacing: -0.01em; color: var(--ink2); }
+.hero-cta { display: flex; align-items: center; gap: 26px; flex-wrap: wrap; }
+.hud { padding: 10px 14px; border-left: 2px solid var(--lime2); border-top: 2px solid var(--lime2); }
+.hud pre { margin: 0; font-size: 10.5px; line-height: 1.7; color: var(--ink2); }
+
+.hero-art { position: relative; }
+.island { position: relative; width: 100%; aspect-ratio: 10 / 9; }
+.island svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.route { fill: none; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 10 12; animation: dash 1.4s linear infinite; }
+.route.red { stroke: var(--kritis); }
+.route.lime { stroke: var(--lime2); }
+@keyframes dash { to { stroke-dashoffset: -44; } }
+.fern { position: absolute; right: -4%; bottom: -6%; width: 46%; pointer-events: none; z-index: 3; }
+
+.pin { position: absolute; margin: -11px 0 0 -11px; padding: 0; border: 0; background: none; cursor: pointer; z-index: 2; }
+.dot { position: relative; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--lime); color: var(--ink); font-size: 14px; line-height: 1; animation: ping 2.4s infinite; }
+.pin.kritis .dot { background: var(--kritis); color: #fff; animation-name: pingR; }
+.pin.menipis .dot { background: var(--menipis); color: #fff; animation-name: pingA; }
+.tip { position: absolute; left: 30px; top: 50%; transform: translateY(-50%) scale(0.96); transform-origin: left; white-space: nowrap; padding: 8px 12px; border-radius: 10px; background: var(--paper); border: 1px solid var(--line); display: grid; gap: 2px; text-align: left; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; box-shadow: 0 10px 30px rgba(16, 41, 26, 0.12); }
+.tip b { font-weight: 500; font-size: 13px; }
+.tip em { font-style: normal; font-size: 10px; color: var(--lime-ink); }
+.pin.on, .pin:hover { z-index: 5; }
+.pin.on .tip, .pin:hover .tip, .pin:focus-visible .tip { opacity: 1; transform: translateY(-50%) scale(1); }
+@keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(198, 243, 92, 0.75); } 70%, 100% { box-shadow: 0 0 0 16px rgba(198, 243, 92, 0); } }
+@keyframes pingR { 0% { box-shadow: 0 0 0 0 rgba(217, 56, 41, 0.55); } 70%, 100% { box-shadow: 0 0 0 16px rgba(217, 56, 41, 0); } }
+@keyframes pingA { 0% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.55); } 70%, 100% { box-shadow: 0 0 0 16px rgba(217, 119, 6, 0); } }
+
+/* STRIP */
+.strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; padding: 40px clamp(20px, 5vw, 80px); background: var(--paper); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.strip-n { font-size: clamp(40px, 5vw, 72px); line-height: 1; font-weight: 500; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+.strip-l { margin-top: 8px; font-size: 13px; color: var(--muted); }
+
+/* PERNYATAAN */
+.statement { display: grid; gap: 26px; justify-items: start; padding: clamp(72px, 10vw, 150px) clamp(20px, 7vw, 120px); }
+.statement h2 { font-weight: 500; font-size: clamp(34px, 5.2vw, 78px); line-height: 1; letter-spacing: -0.04em; max-width: 17ch; }
+.statement p { max-width: 52ch; font-size: clamp(15px, 1.4vw, 20px); line-height: 1.4; color: var(--ink2); }
+
+/* SECTION UMUM */
+.sec { padding: clamp(56px, 8vw, 120px) clamp(20px, 5vw, 80px); }
+.sec-head { display: grid; gap: 20px; justify-items: start; margin-bottom: clamp(32px, 4vw, 56px); }
+.sec-head h2, .tele h2, .end h2 { font-weight: 500; font-size: clamp(30px, 3.9vw, 58px); line-height: 1; letter-spacing: -0.04em; max-width: 20ch; }
+
+/* ALUR */
+.steps { list-style: none; margin: 0 0 clamp(36px, 5vw, 64px); padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); border-top: 1px solid var(--line); }
+.step { display: grid; gap: 8px; padding: 16px 12px 0 0; position: relative; }
+.step::before { content: ''; position: absolute; top: -4px; left: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--lime2); }
+.step-n { font-size: 10.5px; color: var(--lime-ink); }
+.step-t { font-size: clamp(14px, 1.2vw, 17px); letter-spacing: -0.01em; line-height: 1.15; }
+
+.fefo { display: grid; grid-template-columns: 1fr 1.2fr; gap: clamp(24px, 5vw, 80px); align-items: start; }
+.fefo-info { display: grid; gap: 16px; }
+.fefo-big { display: flex; align-items: baseline; gap: 12px; }
+.fefo-big span { font-size: clamp(56px, 7vw, 104px); line-height: 0.95; font-weight: 500; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.fefo-big small { font-size: 15px; color: var(--muted); }
+.fefo-info p { max-width: 46ch; font-size: 15px; line-height: 1.45; color: var(--ink2); }
+.batches { display: grid; gap: 14px; }
+.batch { padding: 18px 20px; border-radius: 22px; background: var(--paper); border: 1px solid var(--line); display: grid; gap: 10px; }
+.batch.pick { border-color: rgba(79, 138, 18, 0.45); }
+.batch-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; }
+.batch-exp { font-size: 17px; letter-spacing: -0.02em; }
+.bar, .sbar { height: 6px; border-radius: 3px; background: rgba(16, 41, 26, 0.1); overflow: hidden; }
+.bar i, .sbar i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--lime2); transition: width 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--d, 0ms) + 250ms); }
+.in .bar i, .in .sbar i, .bar.in i, .sbar.in i { width: var(--w); }
+.ml:not(.js) .bar i, .ml:not(.js) .sbar i { width: var(--w); }
+.batch-n { font-size: 10.5px; color: var(--ink2); }
+.note { font-size: 10px; color: var(--muted); }
+
+/* TELEMETRI (satu-satunya blok gelap) */
+.tele { padding: 0 clamp(12px, 2vw, 32px); }
+.tele-in { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 80px); padding: clamp(40px, 6vw, 88px) clamp(20px, 4vw, 64px); border-radius: 22px; color: #fff; background: radial-gradient(70% 60% at 20% 0%, #2c4434, transparent 70%), var(--ink); }
+.tele-l { display: grid; gap: 22px; align-content: start; justify-items: start; }
+.tele h2 { color: #fff; }
+.gcard { width: min(100%, 360px); padding: 20px; border-radius: 22px; display: grid; gap: 10px; background: rgba(246, 248, 245, 0.08); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, 0.22); }
+.gcard h4 { font-weight: 500; font-size: 18px; line-height: 1.15; letter-spacing: -0.02em; }
+.gnote { font-size: 10px; color: rgba(255, 255, 255, 0.65); font-family: 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 0.14em; }
+.gnum { display: flex; align-items: baseline; gap: 8px; }
+.gnum span { font-size: 76px; line-height: 1; font-weight: 500; letter-spacing: -0.05em; color: var(--lime); font-variant-numeric: tabular-nums; }
+.gnum small { font-size: 13px; color: rgba(255, 255, 255, 0.85); }
+.gcard svg { width: 100%; height: 70px; }
+.spark { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.6s ease 0.3s; }
+.in .spark { stroke-dashoffset: 0; }
+.js .gcard:not(.in) .spark { stroke-dashoffset: 1; }
+.ml:not(.js) .spark { stroke-dashoffset: 0; }
+.tele-r { display: grid; gap: 22px; align-content: center; }
+.tele-p { font-size: 15px; line-height: 1.45; color: rgba(255, 255, 255, 0.8); max-width: 52ch; }
+.prow { display: grid; gap: 8px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.16); }
+.prow-top { display: flex; justify-content: space-between; align-items: center; font-size: 18px; letter-spacing: -0.02em; }
+.tag { font-size: 10px; padding: 3px 8px; border-radius: 3px; color: #fff; }
+.tag.kritis { background: var(--kritis); }
+.tag.tinggi { background: var(--menipis); }
+.tag.normal { background: var(--aman); }
+.prow .sbar { background: rgba(255, 255, 255, 0.14); }
+.sbar i.kritis { background: var(--kritis); }
+.sbar i.tinggi { background: var(--menipis); }
+.sbar i.normal { background: var(--lime2); }
+.score { font-size: 10.5px; color: rgba(255, 255, 255, 0.7); }
+
+/* FITUR */
+.feats { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.feat { display: grid; gap: 14px; align-content: start; padding: 26px 24px 32px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--paper); }
+.feat h3 { font-weight: 500; font-size: 24px; line-height: 1.05; letter-spacing: -0.03em; }
+.feat p { font-size: 14px; line-height: 1.45; color: var(--muted); max-width: 40ch; }
+.chip.br { background: transparent; border: 1px solid rgba(79, 138, 18, 0.5); color: var(--lime-ink); }
+
+/* PERAN */
+.peran { background: var(--paper); border-radius: 22px 22px 0 0; }
+.actors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border-top: 1px solid var(--line); }
+.actor { display: grid; gap: 10px; align-content: start; padding: 22px 22px 8px 0; }
+.actor + .actor { padding-left: 22px; border-left: 1px solid var(--line); }
+.actor h3 { font-weight: 500; font-size: 20px; line-height: 1.1; letter-spacing: -0.02em; }
+.actor p { font-size: 14px; line-height: 1.45; color: var(--muted); }
+
+/* CTA */
+.end { background: var(--paper); padding: 0 clamp(12px, 2vw, 32px) 24px; }
+.end-in { display: grid; gap: 24px; justify-items: start; padding: clamp(40px, 6vw, 88px) clamp(20px, 4vw, 64px); border-radius: 22px; background: radial-gradient(60% 80% at 90% 10%, rgba(198, 243, 92, 0.55), transparent 65%), var(--mist); border: 1px solid var(--line); }
+.foot { margin-top: 28px; font-size: 10px; color: var(--muted); padding: 0 8px; }
+
+@media (max-width: 900px) {
+  .menu { display: none; }
+  .hero { grid-template-columns: 1fr; min-height: auto; padding-top: 88px; }
+  .hero-art { order: -1; max-width: 520px; width: 100%; }
+  .fern { width: 40%; }
+  .strip { grid-template-columns: repeat(2, 1fr); }
+  .steps { grid-template-columns: 1fr; border-top: 0; border-left: 1px solid var(--line); gap: 14px; }
+  .step { grid-template-columns: 34px 1fr; padding: 0 0 0 16px; }
+  .step::before { top: 5px; left: -4px; }
+  .fefo, .tele-in, .feats, .actors { grid-template-columns: 1fr; }
+  .actor, .actor + .actor { padding: 18px 0 8px; border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .js .rv { transition: none; opacity: 1; transform: none; }
+  .dot, .route { animation: none; }
+  .bar i, .sbar i, .spark { transition: none; }
+}
+.cta:focus-visible, .pin:focus-visible, .menu a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+</style>
