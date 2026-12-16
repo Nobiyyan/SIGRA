@@ -49,23 +49,28 @@ const selectedLocation = computed(
   () => props.locations.find((l) => l.id === props.selectedId) || null
 )
 
-// Geographic Jawa Barat polygon in diorama coordinates (matches geoToDiorama in backend)
+// Geographic Kalimantan polygon in diorama coordinates (x: west->east, z: north->south)
 const KALIMANTAN_POLY = [
-  [-4.35, -0.45],
-  [-4.15, -1.65],
-  [-3.15, -2.35],
-  [-1.45, -2.75],
-  [0.55, -2.95],
-  [2.35, -2.55],
-  [3.95, -1.75],
-  [4.45, -0.55],
-  [4.35, 1.35],
-  [3.45, 2.35],
-  [1.75, 2.75],
-  [-0.25, 2.85],
-  [-2.35, 2.55],
+  [-4.35, 0.75],
+  [-4.45, -0.35],
+  [-3.85, -1.15],
+  [-2.75, -1.35],
+  [-1.65, -2.15],
+  [-0.55, -3.15],
+  [0.85, -4.15],
+  [2.15, -3.65],
+  [2.75, -2.25],
+  [3.95, -1.35],
+  [3.45, -0.55],
+  [2.85, 0.45],
+  [2.45, 1.55],
+  [2.15, 2.75],
+  [1.45, 3.85],
+  [0.25, 3.75],
+  [-0.75, 3.15],
+  [-1.95, 3.05],
+  [-3.15, 2.55],
   [-3.95, 1.75],
-  [-4.45, 0.75],
 ]
 
 function pointInPoly(x, z, poly) {

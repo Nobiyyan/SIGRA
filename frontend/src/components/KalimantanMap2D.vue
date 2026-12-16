@@ -19,13 +19,16 @@ import LocationSceneArt from './LocationSceneArt.vue'
 import { LOCATIONS as KALIMANTAN_FALLBACK_LOCATIONS } from '../data/kalimantanData.js'
 import {
   KALIMANTAN_COORDS,
-  KALIMANTAN_PROVINCE_LINES_GEOJSON,
-  KALIMANTAN_RING,
+  KALIMANTAN_HOLES,
   KALIMANTAN_ROUTES_GEOJSON,
 } from '../data/kalimantanGeo.js'
 
 const props = defineProps({
   locations: {
+    type: Array,
+    default: () => [],
+  },
+  routes: {
     type: Array,
     default: () => [],
   },
@@ -73,7 +76,7 @@ const selectedLocation = computed(
 
 // Convert GeoJSON [lng, lat] to Leaflet [lat, lng]
 const toLatLng = ([lng, lat]) => [lat, lng]
-const KALIMANTAN_LATLNG = KALIMANTAN_RING.map(toLatLng)
+const KALIMANTAN_HOLES_LATLNG = KALIMANTAN_HOLES.map((ring) => ring.map(toLatLng))
 const WORLD_OUTER_LATLNG = [
   [-85, -180],
   [-85, 180],
@@ -139,51 +142,41 @@ function renderScopeAndBoundary() {
 
   const isDark = mapTheme.value === 'dark'
 
-  // 1. Inverted World Mask: greys out everything OUTSIDE Indonesian Kalimantan
-  L.polygon([WORLD_OUTER_LATLNG, KALIMANTAN_LATLNG], {
+  // 1. Inverted World Mask: greys out everything OUTSIDE Indonesian Kalimantan (real BAKOSURTANAL coastline!)
+  L.polygon([WORLD_OUTER_LATLNG, ...KALIMANTAN_HOLES_LATLNG], {
     stroke: false,
     fillColor: isDark ? '#3a3e3c' : '#cdd4cf',
-    fillOpacity: isDark ? 0.62 : 0.68,
+    fillOpacity: isDark ? 0.65 : 0.7,
     interactive: false,
   }).addTo(scopeLayerGroup)
 
-  // 2. Subtle highlight tint inside Kalimantan scope
-  L.polygon(KALIMANTAN_LATLNG, {
-    stroke: false,
-    fillColor: isDark ? '#10291a' : '#c6f35c',
-    fillOpacity: isDark ? 0.14 : 0.08,
-    interactive: false,
-  }).addTo(scopeLayerGroup)
+  // 2. Subtle highlight tint + glowing mint-lime borders on real Kalimantan provinces & islands
+  for (const ringLatLng of KALIMANTAN_HOLES_LATLNG) {
+    L.polygon(ringLatLng, {
+      stroke: false,
+      fillColor: isDark ? '#10291a' : '#c6f35c',
+      fillOpacity: isDark ? 0.12 : 0.06,
+      interactive: false,
+    }).addTo(scopeLayerGroup)
 
-  // 3. Internal provincial dashed borders (Kalbar, Kalteng, Kalsel, Kaltim, Kaltara)
-  for (const feat of KALIMANTAN_PROVINCE_LINES_GEOJSON.features) {
-    L.polyline(feat.geometry.coordinates.map(toLatLng), {
-      color: isDark ? '#c6f35c' : '#10291a',
-      weight: 1.2,
-      opacity: isDark ? 0.34 : 0.25,
-      dashArray: '4 5',
+    L.polygon(ringLatLng, {
+      fill: false,
+      color: '#a9dd3a',
+      weight: 7,
+      opacity: isDark ? 0.25 : 0.2,
+      lineJoin: 'round',
+      interactive: false,
+    }).addTo(scopeLayerGroup)
+
+    L.polygon(ringLatLng, {
+      fill: false,
+      color: isDark ? '#b8f28b' : '#10291a',
+      weight: 2,
+      opacity: 0.95,
+      lineJoin: 'round',
       interactive: false,
     }).addTo(scopeLayerGroup)
   }
-
-  // 4. Outer glowing mint-lime halo + crisp boundary (matching reference image!)
-  L.polygon(KALIMANTAN_LATLNG, {
-    fill: false,
-    color: '#a9dd3a',
-    weight: 9,
-    opacity: isDark ? 0.28 : 0.22,
-    lineJoin: 'round',
-    interactive: false,
-  }).addTo(scopeLayerGroup)
-
-  L.polygon(KALIMANTAN_LATLNG, {
-    fill: false,
-    color: isDark ? '#b8f28b' : '#10291a',
-    weight: 2.4,
-    opacity: 0.96,
-    lineJoin: 'round',
-    interactive: false,
-  }).addTo(scopeLayerGroup)
 }
 
 function renderRoutes() {
@@ -314,6 +307,15 @@ function toggleSave(id) {
   else next.add(id)
   savedIds.value = next
 }
+
+watch(
+  () => [props.locations, props.routes],
+  () => {
+    renderMarkers()
+    renderRoutes()
+  },
+  { deep: true }
+)
 
 watch(
   () => props.selectedId,

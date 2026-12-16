@@ -21,8 +21,8 @@ import {
   Truck,
   X,
 } from 'lucide-vue-next'
-import KalimantanDiorama3D from '../components/KalimantanDiorama3D.vue'
 import KalimantanMap2D from '../components/KalimantanMap2D.vue'
+import KalimantanMap3D from '../components/KalimantanMap3D.vue'
 import SigraPanels from '../components/SigraPanels.vue'
 import {
   fetchHealth,
@@ -235,19 +235,19 @@ async function handleSubmitDonation(payload) {
 
 <template>
   <div class="relative w-screen h-screen overflow-hidden bg-[#dfe3e0] text-[#10291a]" @click="closeMenus">
-    <!-- ==================== FULLSCREEN 2D (MAPLIBRE KALIMANTAN) OR 3D DIORAMA ==================== -->
+    <!-- ==================== FULLSCREEN 2D (LEAFLET) OR REALISTIC 3D TERRAIN (MAPLIBRE + AWS DEM) ==================== -->
     <KalimantanMap2D
       v-if="mapMode === '2d'"
       :locations="filteredLocations"
+      :routes="supplyRoutes"
       :selected-id="activeTab === 'map' ? selectedLocationId : null"
       :show-routes="showRoutes"
       :role-id="currentRoleId"
       @select="(id) => (selectedLocationId = id)"
       @open-action="handleOpenAction"
     />
-    <KalimantanDiorama3D
+    <KalimantanMap3D
       v-else
-      ref="dioramaRef"
       :locations="filteredLocations"
       :routes="supplyRoutes"
       :selected-id="activeTab === 'map' ? selectedLocationId : null"
@@ -433,7 +433,7 @@ async function handleSubmitDonation(payload) {
               v-model="quickSearchQuery"
               type="text"
               autofocus
-              placeholder="Cari Garut, Cianjur, Bandung..."
+              placeholder="Cari Samarinda, Palangka, Balikpapan..."
               class="w-full pl-8 pr-7 py-2 rounded-xl bg-white border border-[#10291a]/15 text-xs text-[#10291a] placeholder-[#2c4434]/45 focus:outline-none focus:border-[#10291a]"
             />
             <button
