@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   ArrowLeft,
@@ -8,6 +8,7 @@ import {
   Calendar,
   ChevronDown,
   Compass,
+  Database,
   Heart,
   Home,
   MapPin,
@@ -20,6 +21,13 @@ import {
 } from 'lucide-vue-next'
 import KalimantanDiorama3D from '../components/KalimantanDiorama3D.vue'
 import SigraPanels from '../components/SigraPanels.vue'
+import {
+  fetchHealth,
+  fetchSigraOverview,
+  approveRequestApi,
+  dispatchFefoApi,
+  createDonationApi,
+} from '../api/sigraApi.js'
 import {
   AUDIT_LOGS,
   COMMODITY_CATEGORIES,
@@ -41,21 +49,69 @@ const validTabs = new Set(['map', 'dashboard', 'warehouse', 'distribution', 'don
 const initialTab = validTabs.has(String(route.query.tab || '')) ? String(route.query.tab) : 'map'
 
 const activeTab = ref(initialTab)
-const selectedLocationId = ref('pos-samarinda')
+const selectedLocationId = ref(null)
 const selectedDisasterId = ref('all')
 const selectedStatusFilter = ref('all')
 const selectedCommodity = ref('Semua Komoditas')
 const showRoutes = ref(true)
 const currentRoleId = ref('admin')
 
+// Live 3NF database state (starts empty/fallback until API resolves)
+const dbStatus = ref({ connected: false, driver: 'connecting' })
+const disasters = ref(DISASTERS)
+const roles = ref(ROLES)
+const categories = ref(COMMODITY_CATEGORIES)
+const commodities = ref([])
+const locations = ref(LOCATIONS)
+const supplyRoutes = ref(SUPPLY_ROUTES)
+const batches = ref(STOCK_BATCHES)
 const requests = ref(INITIAL_REQUESTS.map((r) => ({ ...r })))
 const donations = ref(INITIAL_DONATIONS.map((d) => ({ ...d })))
+const notifications = ref(NOTIFICATIONS)
 const auditLogs = ref(AUDIT_LOGS.map((a) => ({ ...a })))
+const transparency = ref(TRANSPARENCY_SUMMARY)
 
 const openMenu = ref(null)
 const quickSearchQuery = ref('')
 const toastMsg = ref('')
 const dioramaRef = ref(null)
+
+async function loadFromDatabase() {
+  try {
+    const [health, overview] = await Promise.all([fetchHealth(), fetchSigraOverview()])
+    dbStatus.value = { connected: true, driver: health.driver || 'sqlite' }
+    disasters.value = overview.disasters
+    roles.value = overview.roles
+    categories.value = overview.categories
+    commodities.value = overview.commodities || []
+    locations.value = overview.locations
+    supplyRoutes.value = overview.routes
+    batches.value = overview.batches
+    requests.value = overview.requests
+    donations.value = overview.donations
+    notifications.value = overview.notifications
+    auditLogs.value = overview.auditLogs
+    transparency.value = overview.transparency
+
+    // Auto-select top priority posko on first load
+    if (!selectedLocationId.value && overview.locations.length > 0) {
+      const topPosko = overview.locations
+        .filter((l) => l.type === 'posko')
+        .sort((a, b) => b.priorityScore - a.priorityScore)[0]
+      selectedLocationId.value = topPosko?.id || overview.locations[0].id
+    }
+  } catch (err) {
+    dbStatus.value = { connected: false, driver: 'offline' }
+    if (!selectedLocationId.value && locations.value.length > 0) {
+      selectedLocationId.value = locations.value[0].id
+    }
+    showToast(`Backend offline (${err.message}) — memakai data fallback`)
+  }
+}
+
+onMounted(() => {
+  loadFromDatabase()
+})
 
 watch(
   () => route.query.tab,
@@ -67,15 +123,15 @@ watch(
 )
 
 const currentRole = computed(
-  () => ROLES.find((r) => r.id === currentRoleId.value) || ROLES[0]
+  () => roles.value.find((r) => r.id === currentRoleId.value) || roles.value[0]
 )
 
 const currentDisaster = computed(
-  () => DISASTERS.find((d) => d.id === selectedDisasterId.value) || DISASTERS[0]
+  () => disasters.value.find((d) => d.id === selectedDisasterId.value) || disasters.value[0]
 )
 
 const filteredLocations = computed(() => {
-  return LOCATIONS.filter((loc) => {
+  return locations.value.filter((loc) => {
     if (
       selectedDisasterId.value !== 'all' &&
       loc.type === 'posko' &&
@@ -87,7 +143,9 @@ const filteredLocations = computed(() => {
       return false
     }
     if (selectedCommodity.value !== 'Semua Komoditas' && loc.type === 'posko') {
-      const hasNeed = loc.urgentNeeds.some((n) => n.category === selectedCommodity.value)
+      const hasNeed = (loc.urgentNeeds || []).some(
+        (n) => n.category.toLowerCase() === selectedCommodity.value.toLowerCase()
+      )
       if (!hasNeed) return false
     }
     if (quickSearchQuery.value.trim()) {
@@ -103,7 +161,7 @@ const filteredLocations = computed(() => {
 })
 
 const navItems = [
-  { id: 'map', label: 'Peta 3D Kalimantan', icon: Home },
+  { id: 'map', label: 'Peta 3D Persebaran', icon: Home },
   { id: 'dashboard', label: 'Dashboard & Prioritas', icon: Compass },
   { id: 'warehouse', label: 'Gudang & Stok FEFO', icon: Boxes },
   { id: 'distribution', label: 'Permintaan & Distribusi', icon: Truck },
@@ -123,7 +181,7 @@ function showToast(msg) {
   toastMsg.value = msg
   setTimeout(() => {
     if (toastMsg.value === msg) toastMsg.value = ''
-  }, 3400)
+  }, 3800)
 }
 
 function handleOpenAction(targetTab, loc) {
@@ -136,61 +194,48 @@ function handleFocusLocation(locId) {
   selectedLocationId.value = locId
 }
 
-function handleApproveRequest(reqId) {
-  const r = requests.value.find((x) => x.id === reqId)
-  if (!r) return
-  r.status = 'disetujui'
-  r.overdue24h = false
-  auditLogs.value.unshift({
-    id: `AUD-${9042 + auditLogs.value.length}`,
-    time: 'Baru saja · 16 Des 2026',
-    actor: `${currentRole.value.name} (${currentRole.value.id})`,
-    table: 'permintaan',
-    record: r.id,
-    change: `Status permintaan: diajukan → disetujui (${r.qtyRequested} ${r.unit} ${r.commodity})`,
-  })
-  showToast(`Permintaan ${r.id} disetujui & tercatat di Audit Log`)
+async function handleApproveRequest(reqId) {
+  try {
+    const res = await approveRequestApi(reqId, currentRole.value.idAkun || 'USR-01')
+    await loadFromDatabase()
+    showToast(`Permintaan ${reqId} disetujui di DB · Audit ${res.auditId}`)
+  } catch (err) {
+    showToast(`Gagal menyetujui: ${err.response?.data?.message || err.message}`)
+  }
 }
 
-function handleDispatchFefo(reqId) {
-  const r = requests.value.find((x) => x.id === reqId)
-  if (!r) return
-  const sj = `SJ/BPBD-KLM/2026/${845 + requests.value.length}`
-  r.qtyFulfilled = r.qtyRequested
-  r.status = 'dipenuhi'
-  r.suratJalan = sj
-  auditLogs.value.unshift({
-    id: `AUD-${9042 + auditLogs.value.length}`,
-    time: 'Baru saja · 16 Des 2026',
-    actor: `${currentRole.value.name} (${currentRole.value.id})`,
-    table: 'distribusi',
-    record: sj,
-    change: `Alokasi FEFO otomatis untuk ${r.poskoName}: ${r.qtyRequested} ${r.unit} ${r.commodity}`,
-  })
-  showToast(`Distribusi FEFO dikirim · Surat Jalan ${sj}`)
+async function handleDispatchFefo(reqId) {
+  try {
+    const res = await dispatchFefoApi(reqId, currentRole.value.idAkun || 'USR-04')
+    await loadFromDatabase()
+    showToast(`FEFO ${res.batchCode} (${res.qtySend} unit) terkirim · ${res.noSuratJalan}`)
+  } catch (err) {
+    showToast(`Gagal kirim FEFO: ${err.response?.data?.message || err.message}`)
+  }
 }
 
-function handleSubmitDonation(newDonation) {
-  donations.value.unshift(newDonation)
-  auditLogs.value.unshift({
-    id: `AUD-${9042 + auditLogs.value.length}`,
-    time: 'Baru saja · 16 Des 2026',
-    actor: `${newDonation.donorName} (Donatur)`,
-    table: 'donasi',
-    record: newDonation.code,
-    change: `Donasi baru diajukan: ${newDonation.qty} ${newDonation.unit} ${newDonation.commodity}`,
-  })
-  showToast(`Donasi ${newDonation.code} berhasil diajukan!`)
+async function handleSubmitDonation(payload) {
+  try {
+    const res = await createDonationApi({
+      ...payload,
+      idDonatur: currentRole.value.idAkun || 'USR-24',
+    })
+    await loadFromDatabase()
+    if (typeof payload.onSuccess === 'function') payload.onSuccess(res.kodeDonasi)
+    showToast(`Donasi ${res.kodeDonasi} tersimpan di DB · Audit ${res.auditId}`)
+  } catch (err) {
+    showToast(`Gagal simpan donasi: ${err.response?.data?.message || err.message}`)
+  }
 }
 </script>
 
 <template>
   <div class="relative w-screen h-screen overflow-hidden bg-[#dfe3e0] text-[#10291a]" @click="closeMenus">
-    <!-- ==================== FULLSCREEN 3D KALIMANTAN DIORAMA (MOSSLINE PALETTE) ==================== -->
+    <!-- ==================== FULLSCREEN 3D DIORAMA (LIVE 3NF DATABASE) ==================== -->
     <KalimantanDiorama3D
       ref="dioramaRef"
       :locations="filteredLocations"
-      :routes="SUPPLY_ROUTES"
+      :routes="supplyRoutes"
       :selected-id="activeTab === 'map' ? selectedLocationId : null"
       :show-routes="showRoutes"
       :role-id="currentRoleId"
@@ -200,8 +245,8 @@ function handleSubmitDonation(newDonation) {
 
     <!-- ==================== TOP FLOATING CHROME (MOSSLINE FROSTED GLASS) ==================== -->
     <header class="pointer-events-none fixed top-0 inset-x-0 z-40 px-5 py-4 flex items-center justify-between gap-4">
-      <!-- Top-Left: Exact Mossline SIGRA Hexagon+Leaf Brand + Landing Back Link -->
-      <div class="pointer-events-auto flex items-center gap-3">
+      <!-- Top-Left: SIGRA Brand + Landing Link + Live DB Driver Badge -->
+      <div class="pointer-events-auto flex items-center gap-2.5">
         <button
           type="button"
           @click.stop="router.push('/')"
@@ -223,6 +268,18 @@ function handleSubmitDonation(newDonation) {
           <ArrowLeft class="w-3 h-3" />
           Landing
         </button>
+
+        <span
+          class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono-num uppercase tracking-wider border"
+          :class="
+            dbStatus.connected
+              ? 'bg-[#c6f35c]/75 text-[#10291a] border-[#a9dd3a]'
+              : 'bg-white/70 text-[#d93829] border-[#d93829]/30'
+          "
+        >
+          <Database class="w-3 h-3" />
+          {{ dbStatus.connected ? `3NF · ${dbStatus.driver.toUpperCase()}` : 'Offline' }}
+        </span>
       </div>
 
       <!-- Top-Center Floating 3-Segment Search & Filter Pill -->
@@ -250,7 +307,7 @@ function handleSubmitDonation(newDonation) {
           <span class="whitespace-nowrap font-mono-num text-[11px]">
             {{
               selectedStatusFilter === 'all'
-                ? '10 – 16 Des'
+                ? 'Nov – Des 2026'
                 : `Status: ${selectedStatusFilter.toUpperCase()}`
             }}
           </span>
@@ -264,10 +321,9 @@ function handleSubmitDonation(newDonation) {
           class="flex items-center gap-2 px-3.5 py-1.5 rounded-full hover:bg-[#10291a]/[0.06] transition-colors text-[#2c4434]"
         >
           <Package class="w-3.5 h-3.5 text-[#2c4434]/65 shrink-0" />
-          <span class="whitespace-nowrap">{{ selectedCommodity }}</span>
+          <span class="whitespace-nowrap capitalize">{{ selectedCommodity }}</span>
         </button>
 
-        <!-- Moss Lime Circular Search CTA -->
         <button
           type="button"
           @click="toggleMenu('search')"
@@ -280,25 +336,25 @@ function handleSubmitDonation(newDonation) {
         <!-- Dropdown: Disaster Selector -->
         <div
           v-if="openMenu === 'disaster'"
-          class="absolute top-14 left-0 w-72 rounded-2xl moss-glass-strong p-2 space-y-1 z-50"
+          class="absolute top-14 left-0 w-76 rounded-2xl moss-glass-strong p-2 space-y-1 z-50"
         >
           <div class="px-3 py-1.5 text-[10px] font-mono-num font-semibold uppercase tracking-wider text-[#2c4434]/60">
-            Pilih Bencana Aktif Kalimantan
+            Data Bencana (Tabel 3NF)
           </div>
           <button
-            v-for="d in DISASTERS"
+            v-for="d in disasters"
             :key="d.id"
             type="button"
             @click="selectedDisasterId = d.id; openMenu = null"
             class="w-full text-left px-3 py-2 rounded-xl flex items-center justify-between transition-colors"
             :class="selectedDisasterId === d.id ? 'bg-[#10291a] text-white' : 'hover:bg-[#10291a]/[0.06] text-[#10291a]'"
           >
-            <div>
+            <div class="pr-2">
               <div class="text-xs font-semibold">{{ d.name }}</div>
               <div class="text-[10px] opacity-65">{{ d.region }} · {{ d.dateRange }}</div>
             </div>
             <span
-              class="px-2 py-0.5 rounded font-mono-num text-[9px] uppercase font-semibold"
+              class="px-2 py-0.5 rounded font-mono-num text-[9px] uppercase font-semibold shrink-0"
               :class="d.status === 'tanggap darurat' ? 'bg-[#c6f35c] text-[#10291a]' : 'bg-[#10291a]/10 text-[#2c4434]'"
             >
               {{ d.status }}
@@ -341,11 +397,11 @@ function handleSubmitDonation(newDonation) {
             Kategori Komoditas
           </div>
           <button
-            v-for="cat in COMMODITY_CATEGORIES"
+            v-for="cat in categories"
             :key="cat"
             type="button"
             @click="selectedCommodity = cat; openMenu = null"
-            class="w-full text-left px-3 py-2 rounded-xl text-xs transition-colors"
+            class="w-full text-left px-3 py-2 rounded-xl text-xs capitalize transition-colors"
             :class="selectedCommodity === cat ? 'bg-[#10291a] text-white font-semibold' : 'hover:bg-[#10291a]/[0.06] text-[#10291a]'"
           >
             {{ cat }}
@@ -363,7 +419,7 @@ function handleSubmitDonation(newDonation) {
               v-model="quickSearchQuery"
               type="text"
               autofocus
-              placeholder="Cari Samarinda, Palangka, Balikpapan..."
+              placeholder="Cari Garut, Cianjur, Bandung..."
               class="w-full pl-8 pr-7 py-2 rounded-xl bg-white border border-[#10291a]/15 text-xs text-[#10291a] placeholder-[#2c4434]/45 focus:outline-none focus:border-[#10291a]"
             />
             <button
@@ -434,11 +490,11 @@ function handleSubmitDonation(newDonation) {
         >
           <div class="flex items-center justify-between px-1.5 pb-1.5 border-b border-[#10291a]/10">
             <span class="font-display text-xs font-semibold text-[#10291a]">Notifikasi Sistem (BR-47)</span>
-            <span class="chip">{{ NOTIFICATIONS.length }} aktif</span>
+            <span class="chip">{{ notifications.length }} terbaru</span>
           </div>
           <div class="space-y-1.5 max-h-80 overflow-y-auto moss-scroll">
             <div
-              v-for="n in NOTIFICATIONS"
+              v-for="n in notifications"
               :key="n.id"
               class="p-2.5 rounded-xl bg-white/80 hover:bg-white border border-[#10291a]/10 transition-colors"
             >
@@ -458,10 +514,10 @@ function handleSubmitDonation(newDonation) {
           class="absolute top-13 right-0 w-72 rounded-2xl moss-glass-strong p-2 space-y-1 z-50"
         >
           <div class="px-3 py-1.5 text-[10px] font-mono-num font-semibold uppercase tracking-wider text-[#2c4434]/60">
-            Simulasi 4 Aktor SIGRA (BR-01)
+            Simulasi 4 Aktor SIGRA (Tabel akun)
           </div>
           <button
-            v-for="r in ROLES"
+            v-for="r in roles"
             :key="r.id"
             type="button"
             @click="currentRoleId = r.id; openMenu = null; showToast(`Berpindah peran ke ${r.roleLabel}`)"
@@ -483,7 +539,7 @@ function handleSubmitDonation(newDonation) {
       </div>
     </header>
 
-    <!-- ==================== LEFT FLOATING ICON RAIL (MOSSLINE STYLE) ==================== -->
+    <!-- ==================== LEFT FLOATING ICON RAIL ==================== -->
     <nav
       class="fixed left-4 top-22 z-40 flex flex-col items-center gap-1.5 p-1.5 rounded-full moss-glass"
       aria-label="Navigasi utama SIGRA"
@@ -515,12 +571,13 @@ function handleSubmitDonation(newDonation) {
       v-if="activeTab !== 'map'"
       :active-tab="activeTab"
       :role="currentRole"
-      :locations="LOCATIONS"
-      :batches="STOCK_BATCHES"
+      :locations="locations"
+      :batches="batches"
       :requests="requests"
       :donations="donations"
       :audit-logs="auditLogs"
-      :transparency="TRANSPARENCY_SUMMARY"
+      :transparency="transparency"
+      :commodities="commodities"
       @close="activeTab = 'map'"
       @focus-location="handleFocusLocation"
       @approve-request="handleApproveRequest"

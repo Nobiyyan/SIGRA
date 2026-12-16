@@ -49,6 +49,10 @@ const props = defineProps({
     type: Array,
     required: true,
   },
+  commodities: {
+    type: Array,
+    default: () => [],
+  },
 })
 
 const emit = defineEmits([
@@ -60,15 +64,14 @@ const emit = defineEmits([
 ])
 
 const batchFilter = ref('semua')
-const trackQuery = ref('DON-KLM-2026-001')
+const trackQuery = ref('')
 const subTabTransparency = ref('transparansi')
 const donationForm = ref({
   donorName: '',
   anonymous: false,
-  commodity: 'Air Minum Kemasan',
+  idKomoditas: 'KMD-01',
   qty: 100,
-  unit: 'dus',
-  target: 'Posko Samarinda Seberang',
+  idPoskoPreferensi: '',
   expiryEst: '2027-08-30',
 })
 const donationSuccessCode = ref('')
@@ -113,39 +116,26 @@ const donationStages = [
   'Diterima Posko',
 ]
 
+const selectedCommodityObj = computed(
+  () => props.commodities.find((c) => c.id_komoditas === donationForm.value.idKomoditas) || null
+)
+
 function handleCreateDonation() {
   if (!donationForm.value.qty || donationForm.value.qty <= 0) return
-  const code = `DON-KLM-2026-0${10 + props.donations.length}`
+  const targetPosko = poskosSorted.value.find((p) => p.id === donationForm.value.idPoskoPreferensi)
   emit('submit-donation', {
-    code,
-    donorName: donationForm.value.anonymous
-      ? 'Donatur Anonim'
-      : donationForm.value.donorName.trim() || 'Warga Peduli Kalimantan',
-    anonymous: donationForm.value.anonymous,
-    commodity: donationForm.value.commodity,
-    qty: Number(donationForm.value.qty),
-    unit: donationForm.value.unit,
-    target: donationForm.value.target,
-    expiryEst: donationForm.value.expiryEst,
-    stageIndex: 0,
-    status: 'diajukan',
-    updatedAt: 'Baru saja · 16 Des 2026',
-    note: 'Menunggu verifikasi Admin BPBD (BR-20)',
+    idBencana: targetPosko?.disasterId || 'BNC-01',
+    idKomoditas: donationForm.value.idKomoditas,
+    idPoskoPreferensi: donationForm.value.idPoskoPreferensi || null,
+    isAnonim: donationForm.value.anonymous ? 1 : 0,
+    jumlah: Number(donationForm.value.qty),
+    perkiraanKedaluwarsa: donationForm.value.expiryEst || null,
+    jadwalAntar: '2026-12-18',
+    onSuccess: (kode) => {
+      donationSuccessCode.value = kode
+      trackQuery.value = kode
+    },
   })
-  donationSuccessCode.value = code
-  trackQuery.value = code
-  donationForm.value.donorName = ''
-}
-
-function onCommodityChange() {
-  const map = {
-    'Air Minum Kemasan': 'dus',
-    'Beras Medium': 'kg',
-    'Masker N95 & Obat ISPA': 'pcs',
-    'Makanan Siap Saji': 'dus',
-    'Selimut & Sandang Dewasa': 'paket',
-  }
-  donationForm.value.unit = map[donationForm.value.commodity] || 'unit'
 }
 </script>
 
@@ -500,12 +490,12 @@ function onCommodityChange() {
 
                 <div class="flex flex-wrap gap-1.5">
                   <button
-                    v-for="d in donations"
+                    v-for="d in donations.slice(0, 8)"
                     :key="d.code"
                     type="button"
                     @click="trackQuery = d.code"
                     class="px-2.5 py-1 rounded text-[11px] font-mono-num transition-colors"
-                    :class="trackQuery === d.code ? 'bg-[#10291a] text-[#c6f35c] font-semibold' : 'bg-[#e7ebe8] text-[#2c4434] hover:bg-[#dce3de]'"
+                    :class="(trackQuery || donations[0]?.code) === d.code ? 'bg-[#10291a] text-[#c6f35c] font-semibold' : 'bg-[#e7ebe8] text-[#2c4434] hover:bg-[#dce3de]'"
                   >
                     {{ d.code }}
                   </button>
@@ -562,23 +552,22 @@ function onCommodityChange() {
 
               <form class="space-y-2.5 text-xs" @submit.prevent="handleCreateDonation">
                 <div>
-                  <label class="text-[#2c4434] font-medium block mb-1">Komoditas</label>
+                  <label class="text-[#2c4434] font-medium block mb-1">Komoditas (Master 3NF)</label>
                   <select
-                    v-model="donationForm.commodity"
-                    @change="onCommodityChange"
+                    v-model="donationForm.idKomoditas"
                     class="w-full px-3 py-2 rounded-xl bg-[#f6f7f4] border border-[#10291a]/15 text-[#10291a] focus:outline-none focus:border-[#10291a]"
                   >
-                    <option>Air Minum Kemasan</option>
-                    <option>Beras Medium</option>
-                    <option>Masker N95 &amp; Obat ISPA</option>
-                    <option>Makanan Siap Saji</option>
-                    <option>Selimut &amp; Sandang Dewasa</option>
+                    <option v-for="c in commodities" :key="c.id_komoditas" :value="c.id_komoditas">
+                      {{ c.nama_komoditas }} ({{ c.nama_satuan }})
+                    </option>
                   </select>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
                   <div>
-                    <label class="text-[#2c4434] font-medium block mb-1">Jumlah ({{ donationForm.unit }})</label>
+                    <label class="text-[#2c4434] font-medium block mb-1">
+                      Jumlah ({{ selectedCommodityObj?.nama_satuan || 'unit' }})
+                    </label>
                     <input
                       v-model.number="donationForm.qty"
                       type="number"
@@ -600,14 +589,13 @@ function onCommodityChange() {
                 <div>
                   <label class="text-[#2c4434] font-medium block mb-1">Tujuan Preferensi (BR-22)</label>
                   <select
-                    v-model="donationForm.target"
+                    v-model="donationForm.idPoskoPreferensi"
                     class="w-full px-3 py-2 rounded-xl bg-[#f6f7f4] border border-[#10291a]/15 text-[#10291a] focus:outline-none focus:border-[#10291a]"
                   >
-                    <option>Posko Samarinda Seberang</option>
-                    <option>Posko Palangka Sebangau</option>
-                    <option>Posko Sintang Kapuas</option>
-                    <option>Posko Martapura Barito</option>
-                    <option>Umum (Prioritas BPBD)</option>
+                    <option value="">Umum (Prioritas BPBD)</option>
+                    <option v-for="p in poskosSorted" :key="p.id" :value="p.id">
+                      {{ p.name }}
+                    </option>
                   </select>
                 </div>
 

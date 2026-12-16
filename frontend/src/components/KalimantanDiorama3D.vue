@@ -49,28 +49,23 @@ const selectedLocation = computed(
   () => props.locations.find((l) => l.id === props.selectedId) || null
 )
 
-// Geographic Kalimantan polygon in diorama coordinates (x: west->east, z: north->south)
+// Geographic Jawa Barat polygon in diorama coordinates (matches geoToDiorama in backend)
 const KALIMANTAN_POLY = [
-  [-4.35, 0.75],
-  [-4.45, -0.35],
-  [-3.85, -1.15],
-  [-2.75, -1.35],
-  [-1.65, -2.15],
-  [-0.55, -3.15],
-  [0.85, -4.15],
-  [2.15, -3.65],
-  [2.75, -2.25],
-  [3.95, -1.35],
-  [3.45, -0.55],
-  [2.85, 0.45],
-  [2.45, 1.55],
-  [2.15, 2.75],
-  [1.45, 3.85],
-  [0.25, 3.75],
-  [-0.75, 3.15],
-  [-1.95, 3.05],
-  [-3.15, 2.55],
+  [-4.35, -0.45],
+  [-4.15, -1.65],
+  [-3.15, -2.35],
+  [-1.45, -2.75],
+  [0.55, -2.95],
+  [2.35, -2.55],
+  [3.95, -1.75],
+  [4.45, -0.55],
+  [4.35, 1.35],
+  [3.45, 2.35],
+  [1.75, 2.75],
+  [-0.25, 2.85],
+  [-2.35, 2.55],
   [-3.95, 1.75],
+  [-4.45, 0.75],
 ]
 
 function pointInPoly(x, z, poly) {
@@ -417,6 +412,7 @@ let controls = null
 let animFrameId = null
 let resizeObserver = null
 let pulseRings = []
+let beaconGroup = null
 let emberParticles = null
 let emberData = []
 let routeGroup = null
@@ -424,6 +420,55 @@ let cargoPulses = []
 let selectionRing = null
 const defaultCamPos = new THREE.Vector3(0.4, 7.6, 8.9)
 const defaultTarget = new THREE.Vector3(-0.1, 0.35, 0.35)
+
+function buildBeacons() {
+  if (!scene) return
+  if (beaconGroup) {
+    scene.remove(beaconGroup)
+    beaconGroup.traverse((o) => {
+      if (o.geometry) o.geometry.dispose()
+      if (o.material) o.material.dispose()
+    })
+  }
+  beaconGroup = new THREE.Group()
+  pulseRings = []
+
+  for (const loc of props.locations) {
+    const lx = loc.mapPos.x
+    const lz = loc.mapPos.z
+    const ly = getTerrainHeight(lx, lz)
+
+    const isHub = loc.type === 'gudang'
+    const bGeo = isHub ? new THREE.BoxGeometry(0.24, 0.12, 0.18) : new THREE.BoxGeometry(0.16, 0.11, 0.16)
+    const bMat = new THREE.MeshStandardMaterial({
+      color: '#10291a',
+      emissive: isHub ? '#c6f35c' : loc.status === 'kritis' ? '#d93829' : '#c6f35c',
+      emissiveIntensity: 0.35,
+      roughness: 0.45,
+    })
+    const bMesh = new THREE.Mesh(bGeo, bMat)
+    bMesh.position.set(lx, ly + 0.055, lz)
+    bMesh.castShadow = true
+    beaconGroup.add(bMesh)
+
+    const ringColor =
+      loc.status === 'kritis' ? '#d93829' : loc.status === 'menipis' ? '#d97706' : '#a9dd3a'
+    const rGeo = new THREE.RingGeometry(0.13, 0.18, 32)
+    const rMat = new THREE.MeshBasicMaterial({
+      color: ringColor,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.85,
+    })
+    const ring = new THREE.Mesh(rGeo, rMat)
+    ring.rotation.x = -Math.PI / 2
+    ring.position.set(lx, ly + 0.025, lz)
+    beaconGroup.add(ring)
+    pulseRings.push({ mesh: ring, phase: Math.random() * Math.PI * 2, status: loc.status })
+  }
+
+  scene.add(beaconGroup)
+}
 
 function buildRoutes() {
   if (!scene) return
@@ -605,40 +650,7 @@ function initScene() {
   scene.add(emberParticles)
 
   // Miniature architectural field-stations & warehouses with lime/status beacons
-  pulseRings = []
-  for (const loc of props.locations) {
-    const lx = loc.mapPos.x
-    const lz = loc.mapPos.z
-    const ly = getTerrainHeight(lx, lz)
-
-    const isHub = loc.type === 'gudang'
-    const bGeo = isHub ? new THREE.BoxGeometry(0.24, 0.12, 0.18) : new THREE.BoxGeometry(0.16, 0.11, 0.16)
-    const bMat = new THREE.MeshStandardMaterial({
-      color: '#10291a',
-      emissive: isHub ? '#c6f35c' : loc.status === 'kritis' ? '#d93829' : '#c6f35c',
-      emissiveIntensity: 0.35,
-      roughness: 0.45,
-    })
-    const bMesh = new THREE.Mesh(bGeo, bMat)
-    bMesh.position.set(lx, ly + 0.055, lz)
-    bMesh.castShadow = true
-    scene.add(bMesh)
-
-    const ringColor =
-      loc.status === 'kritis' ? '#d93829' : loc.status === 'menipis' ? '#d97706' : '#a9dd3a'
-    const rGeo = new THREE.RingGeometry(0.13, 0.18, 32)
-    const rMat = new THREE.MeshBasicMaterial({
-      color: ringColor,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.85,
-    })
-    const ring = new THREE.Mesh(rGeo, rMat)
-    ring.rotation.x = -Math.PI / 2
-    ring.position.set(lx, ly + 0.025, lz)
-    scene.add(ring)
-    pulseRings.push({ mesh: ring, phase: Math.random() * Math.PI * 2, status: loc.status })
-  }
+  buildBeacons()
 
   // Electric-lime selection halo ring under active marker
   const selGeo = new THREE.RingGeometry(0.22, 0.28, 40)
@@ -774,6 +786,7 @@ function toggleSave(id) {
 watch(
   () => [props.showRoutes, props.routes, props.locations],
   () => {
+    buildBeacons()
     buildRoutes()
   },
   { deep: true }
@@ -1069,10 +1082,10 @@ defineExpose({ resetCamera })
     <!-- Bottom-Left Telemetry Strip (matches Landing Page lime-left caption!) -->
     <div class="pointer-events-none absolute bottom-6 left-20 hidden lg:block pl-3.5 border-l-2 border-[#c6f35c]">
       <div class="font-mono-num text-[10.5px] uppercase tracking-[0.14em] text-[#10291a] font-medium">
-        Pulau Kalimantan · 4 Bencana Aktif
+        SIGRA 3NF · {{ locations.length }} Titik Lokasi Aktif
       </div>
       <div class="font-mono-num text-[10px] uppercase tracking-[0.12em] text-[#2c4434]/75 mt-0.5">
-        4.270 pengungsi · 4 rute FEFO berjalan
+        {{ routes.length }} rute pengiriman aktif · Live Database
       </div>
     </div>
 
