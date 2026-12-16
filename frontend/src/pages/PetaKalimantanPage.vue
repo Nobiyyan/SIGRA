@@ -21,8 +21,8 @@ import {
   Truck,
   X,
 } from 'lucide-vue-next'
-import KalimantanDiorama3D from '../components/KalimantanDiorama3D.vue'
 import KalimantanMap2D from '../components/KalimantanMap2D.vue'
+import KalimantanMap3D from '../components/KalimantanMap3D.vue'
 import SigraPanels from '../components/SigraPanels.vue'
 import {
   fetchHealth,
@@ -235,7 +235,7 @@ async function handleSubmitDonation(payload) {
 
 <template>
   <div class="relative w-screen h-screen overflow-hidden bg-[#dfe3e0] text-[#10291a]" @click="closeMenus">
-    <!-- ==================== FULLSCREEN 2D (MAPLIBRE KALIMANTAN) OR 3D DIORAMA ==================== -->
+    <!-- ==================== FULLSCREEN 2D (LEAFLET) OR REALISTIC 3D TERRAIN (MAPLIBRE + AWS DEM) ==================== -->
     <KalimantanMap2D
       v-if="mapMode === '2d'"
       :locations="filteredLocations"
@@ -246,9 +246,8 @@ async function handleSubmitDonation(payload) {
       @select="(id) => (selectedLocationId = id)"
       @open-action="handleOpenAction"
     />
-    <KalimantanDiorama3D
+    <KalimantanMap3D
       v-else
-      ref="dioramaRef"
       :locations="filteredLocations"
       :routes="supplyRoutes"
       :selected-id="activeTab === 'map' ? selectedLocationId : null"
