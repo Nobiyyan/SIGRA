@@ -70,36 +70,9 @@ const selectedLocation = computed(
 let map = null
 let markerInstances = []
 
-const TILE_URLS = {
-  dark: 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
-  light: 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-}
-
-function createStyle(theme) {
-  const isDark = theme === 'dark'
-  return {
-    version: 8,
-    sources: {
-      basemap: {
-        type: 'raster',
-        tiles: [TILE_URLS[theme]],
-        tileSize: 256,
-        attribution: '© OpenStreetMap · © CARTO',
-      },
-    },
-    layers: [
-      {
-        id: 'basemap-layer',
-        type: 'raster',
-        source: 'basemap',
-        paint: {
-          'raster-saturation': isDark ? -0.25 : -0.35,
-          'raster-contrast': isDark ? 0.08 : 0.02,
-          'raster-brightness-max': isDark ? 0.92 : 0.96,
-        },
-      },
-    ],
-  }
+const STYLE_URLS = {
+  dark: 'https://tiles.openfreemap.org/styles/dark',
+  light: 'https://tiles.openfreemap.org/styles/positron',
 }
 
 function addScopeAndRouteLayers() {
@@ -303,7 +276,7 @@ function initMap() {
   if (!mapContainer.value) return
   map = new MapLibreMap({
     container: mapContainer.value,
-    style: createStyle(mapTheme.value),
+    style: STYLE_URLS[mapTheme.value],
     center: [114.2, -0.4],
     zoom: 5.35,
     minZoom: 4.5,
@@ -315,7 +288,7 @@ function initMap() {
     attributionControl: false,
   })
 
-  map.on('load', () => {
+  map.on('style.load', () => {
     addScopeAndRouteLayers()
     renderMarkers()
   })
@@ -334,11 +307,7 @@ function resetView() {
 function toggleMapTheme() {
   mapTheme.value = mapTheme.value === 'dark' ? 'light' : 'dark'
   if (!map) return
-  map.setStyle(createStyle(mapTheme.value))
-  map.once('style.load', () => {
-    addScopeAndRouteLayers()
-    renderMarkers()
-  })
+  map.setStyle(STYLE_URLS[mapTheme.value])
 }
 
 function toggleSave(id) {
@@ -529,7 +498,7 @@ onBeforeUnmount(() => {
         Cakupan 2D: Pulau Kalimantan (5 Provinsi)
       </div>
       <div class="font-mono-num text-[10px] uppercase tracking-[0.1em] text-[#2c4434]/80 mt-0.5">
-        Area luar digelapkan · MapLibre GL JS + CARTO
+        Area luar digelapkan · MapLibre GL JS + OpenFreeMap
       </div>
     </div>
 
