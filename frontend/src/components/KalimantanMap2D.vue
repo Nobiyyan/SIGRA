@@ -29,6 +29,10 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  routes: {
+    type: Array,
+    default: () => [],
+  },
   selectedId: {
     type: String,
     default: null,
@@ -314,6 +318,15 @@ function toggleSave(id) {
   else next.add(id)
   savedIds.value = next
 }
+
+watch(
+  () => [props.locations, props.routes],
+  () => {
+    renderMarkers()
+    renderRoutes()
+  },
+  { deep: true }
+)
 
 watch(
   () => props.selectedId,

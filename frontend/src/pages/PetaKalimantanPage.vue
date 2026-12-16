@@ -239,6 +239,7 @@ async function handleSubmitDonation(payload) {
     <KalimantanMap2D
       v-if="mapMode === '2d'"
       :locations="filteredLocations"
+      :routes="supplyRoutes"
       :selected-id="activeTab === 'map' ? selectedLocationId : null"
       :show-routes="showRoutes"
       :role-id="currentRoleId"
@@ -433,7 +434,7 @@ async function handleSubmitDonation(payload) {
               v-model="quickSearchQuery"
               type="text"
               autofocus
-              placeholder="Cari Garut, Cianjur, Bandung..."
+              placeholder="Cari Samarinda, Palangka, Balikpapan..."
               class="w-full pl-8 pr-7 py-2 rounded-xl bg-white border border-[#10291a]/15 text-xs text-[#10291a] placeholder-[#2c4434]/45 focus:outline-none focus:border-[#10291a]"
             />
             <button

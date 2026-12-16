@@ -1,4 +1,4 @@
-﻿-- =============================================================================
+-- =============================================================================
 -- SIGRA (Siaga Segera) - Database Produksi 3NF (Normalized) + Dummy Data Lengkap
 -- Proyek UAS Basis Data - Manajemen Logistik Penanggulangan Bencana
 -- Target DBMS: MySQL 8.0+ / MariaDB 10.4+ (XAMPP / Laragon / phpMyAdmin)
@@ -323,3 +323,4 @@ CREATE INDEX idx_pengungsi_posko_tgl ON data_pengungsi (id_posko, tgl_catat);
 CREATE INDEX idx_audit_waktu_tabel ON audit_log (nama_tabel, waktu_kejadian);
 CREATE INDEX idx_notifikasi_user ON notifikasi (id_akun_penerima, is_dibaca, waktu_kirim);
 
+-- =============================================================================
