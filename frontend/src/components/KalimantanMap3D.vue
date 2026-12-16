@@ -600,7 +600,8 @@ function renderMarkers() {
     const isSelected = loc.id === props.selectedId
     const el = document.createElement('button')
     el.type = 'button'
-    el.className = 'sigra-3d-marker focus:outline-none cursor-pointer transition-transform duration-150 hover:scale-110'
+    // Keep outer Marker element free of CSS transform/scale so MapLibre's translate() is never overwritten on hover
+    el.className = 'sigra-3d-marker focus:outline-none cursor-pointer group'
     el.title = `${loc.name} (${loc.pillText})`
 
     const isBadge = loc.type === 'posko' && (loc.status === 'kritis' || loc.status === 'menipis')
@@ -610,7 +611,7 @@ function renderMarkers() {
         ? '0 0 0 4px #c6f35c, 0 10px 24px rgba(0,0,0,0.55)'
         : '0 0 0 2.5px rgba(255,255,255,0.92), 0 8px 18px rgba(0,0,0,0.48)'
       el.innerHTML = `
-        <div style="display:flex;flex-direction:column;align-items:center;">
+        <div class="transition-transform duration-150 group-hover:scale-110 origin-bottom" style="display:flex;flex-direction:column;align-items:center;">
           <div style="
             min-width: 34px; height: 34px; padding: 0 7px; border-radius: 999px;
             background: ${bg}; color: #fff; font-family: 'JetBrains Mono', monospace;
@@ -626,7 +627,7 @@ function renderMarkers() {
         ? '0 0 0 4px #c6f35c, 0 8px 20px rgba(0,0,0,0.55)'
         : '0 0 0 2.5px #ffffff, 0 6px 14px rgba(0,0,0,0.48)'
       el.innerHTML = `
-        <div style="display:flex;flex-direction:column;align-items:center;">
+        <div class="transition-transform duration-150 group-hover:scale-115 origin-bottom" style="display:flex;flex-direction:column;align-items:center;">
           <div style="
             width: 17px; height: 17px; border-radius: 999px;
             background: ${dotBg}; box-shadow: ${ring};
