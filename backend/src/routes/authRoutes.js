@@ -1,72 +1,61 @@
 import { Router } from 'express';
-import { z } from 'zod';
-import { signToken, requireAuth } from '../middlewares/auth.js';
-import { AuthError, loginAkun, registerDonatur, findAkunById } from '../services/authService.js';
+import {
+  demoLoginByAccountId,
+  listActiveAccountsForDemo,
+  loginWithCredentials,
+  registerWargaAccount,
+} from '../services/authService.js';
+import { requireAuth } from '../middlewares/authMiddleware.js';
+import {
+  demoLoginSchema,
+  loginSchema,
+  parseOrThrow,
+  registerWargaSchema,
+} from '../validators/sigraValidators.js';
 
 const router = Router();
 
-const loginSchema = z.object({
-  email: z.string().trim().min(1, 'Email wajib diisi.').email('Format email tidak valid.'),
-  password: z.string().min(1, 'Kata sandi wajib diisi.'),
+router.post('/login', async (req, res) => {
+  try {
+    const { email, password } = parseOrThrow(loginSchema, req.body || {});
+    const data = await loginWithCredentials(email, password);
+    res.json({ status: 'ok', data });
+  } catch (err) {
+    res.status(err.statusCode || 400).json({ status: 'error', message: err.message });
+  }
 });
 
-const registerSchema = z.object({
-  namaLengkap: z.string().trim().min(3, 'Nama lengkap minimal 3 karakter.').max(150),
-  email: z.string().trim().email('Format email tidak valid.').max(150),
-  noTelepon: z
-    .string()
-    .trim()
-    .regex(/^(\+62|0)8\d{7,12}$/, 'Nomor telepon tidak valid (contoh: 081234567890).')
-    .optional()
-    .or(z.literal('')),
-  password: z.string().min(8, 'Kata sandi minimal 8 karakter.').max(72),
+router.post('/register', async (req, res) => {
+  try {
+    const payload = parseOrThrow(registerWargaSchema, req.body || {});
+    const data = await registerWargaAccount(payload);
+    res.status(201).json({ status: 'ok', data });
+  } catch (err) {
+    res.status(err.statusCode || 400).json({ status: 'error', message: err.message });
+  }
 });
 
-function handle(fn) {
-  return async (req, res) => {
-    try {
-      await fn(req, res);
-    } catch (err) {
-      if (err instanceof z.ZodError) {
-        return res.status(400).json({ status: 'error', message: err.issues[0]?.message || 'Data tidak valid.' });
-      }
-      if (err instanceof AuthError) {
-        return res.status(err.status).json({ status: 'error', message: err.message });
-      }
-      console.error('[SIGRA AUTH]', err);
-      res.status(500).json({ status: 'error', message: 'Terjadi kesalahan pada server.' });
-    }
-  };
-}
+router.post('/demo-login', async (req, res) => {
+  try {
+    const { id_akun } = parseOrThrow(demoLoginSchema, req.body || {});
+    const data = await demoLoginByAccountId(id_akun);
+    res.json({ status: 'ok', data });
+  } catch (err) {
+    res.status(err.statusCode || 400).json({ status: 'error', message: err.message });
+  }
+});
 
-router.post(
-  '/login',
-  handle(async (req, res) => {
-    const { email, password } = loginSchema.parse(req.body ?? {});
-    const user = await loginAkun(email, password);
-    res.json({ status: 'ok', data: { token: signToken({ id_akun: user.idAkun, peran: user.peran }), user } });
-  })
-);
+router.get('/accounts', async (_req, res) => {
+  try {
+    const accounts = await listActiveAccountsForDemo();
+    res.json({ status: 'ok', data: accounts });
+  } catch (err) {
+    res.status(500).json({ status: 'error', message: err.message });
+  }
+});
 
-router.post(
-  '/register',
-  handle(async (req, res) => {
-    const input = registerSchema.parse(req.body ?? {});
-    const user = await registerDonatur(input);
-    res
-      .status(201)
-      .json({ status: 'ok', data: { token: signToken({ id_akun: user.idAkun, peran: user.peran }), user } });
-  })
-);
-
-router.get(
-  '/me',
-  requireAuth,
-  handle(async (req, res) => {
-    const user = await findAkunById(req.user.idAkun);
-    if (!user) throw new AuthError('Akun tidak ditemukan atau nonaktif.', 401);
-    res.json({ status: 'ok', data: user });
-  })
-);
+router.get('/me', requireAuth, (req, res) => {
+  res.json({ status: 'ok', data: req.user });
+});
 
 export default router;

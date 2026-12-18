@@ -1,7 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import LandingPage from '../pages/LandingPage.vue'
 import PetaKalimantanPage from '../pages/PetaKalimantanPage.vue'
-import { useAuthStore } from '../stores/auth'
+import LoginPage from '../pages/LoginPage.vue'
+import GudangPage from '../pages/GudangPage.vue'
+import PoskoPage from '../pages/PoskoPage.vue'
 
 const routes = [
   {
@@ -17,20 +19,21 @@ const routes = [
   {
     path: '/login',
     name: 'login',
-    component: () => import('../pages/LoginPage.vue'),
-    meta: { guestOnly: true },
+    component: LoginPage,
   },
   {
     path: '/daftar',
-    name: 'daftar',
-    component: () => import('../pages/RegisterPage.vue'),
-    meta: { guestOnly: true },
+    redirect: { path: '/login', query: { mode: 'register' } },
   },
   {
-    path: '/dashboard',
-    name: 'dashboard',
-    component: () => import('../pages/DashboardPage.vue'),
-    meta: { requiresAuth: true },
+    path: '/gudang',
+    name: 'gudang',
+    component: GudangPage,
+  },
+  {
+    path: '/posko',
+    name: 'posko',
+    component: PoskoPage,
   },
 ]
 
@@ -40,14 +43,4 @@ export const router = createRouter({
   scrollBehavior() {
     return { top: 0 }
   },
-})
-
-router.beforeEach((to) => {
-  const auth = useAuthStore()
-  if (to.meta.requiresAuth && !auth.isLoggedIn) {
-    return { name: 'login', query: { redirect: to.fullPath } }
-  }
-  if (to.meta.guestOnly && auth.isLoggedIn) {
-    return { name: 'dashboard' }
-  }
 })

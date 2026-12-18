@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { requireAuth, requireRole } from '../middlewares/authMiddleware.js';
 import {
   getSigraOverview,
   approveRequestInDb,
@@ -8,6 +9,7 @@ import {
 
 const router = Router();
 
+// Publik — boleh diakses tanpa login untuk melihat peta 3D/2D & transparansi
 router.get('/overview', async (_req, res) => {
   try {
     const data = await getSigraOverview();
@@ -17,27 +19,38 @@ router.get('/overview', async (_req, res) => {
   }
 });
 
-router.post('/requests/:id/approve', async (req, res) => {
+// Wajib login sebagai Admin BPBD
+router.post('/requests/:id/approve', requireAuth, requireRole('admin'), async (req, res) => {
   try {
-    const result = await approveRequestInDb(req.params.id, req.body?.idAdmin || 'USR-01');
+    const result = await approveRequestInDb(req.params.id, req.user.id_akun);
     res.json({ status: 'ok', data: result });
   } catch (err) {
     res.status(400).json({ status: 'error', message: err.message });
   }
 });
 
-router.post('/requests/:id/dispatch', async (req, res) => {
-  try {
-    const result = await dispatchFefoInDb(req.params.id, req.body?.idPetugasGudang || 'USR-04');
-    res.json({ status: 'ok', data: result });
-  } catch (err) {
-    res.status(400).json({ status: 'error', message: err.message });
+// Wajib login sebagai Petugas Gudang atau Admin BPBD
+router.post(
+  '/requests/:id/dispatch',
+  requireAuth,
+  requireRole('petugas_gudang', 'admin'),
+  async (req, res) => {
+    try {
+      const result = await dispatchFefoInDb(req.params.id, req.user.id_akun);
+      res.json({ status: 'ok', data: result });
+    } catch (err) {
+      res.status(400).json({ status: 'error', message: err.message });
+    }
   }
-});
+);
 
-router.post('/donations', async (req, res) => {
+// Wajib login (Warga/Donatur atau akun terautentikasi) untuk mengajukan donasi barang
+router.post('/donations', requireAuth, async (req, res) => {
   try {
-    const result = await createDonationInDb(req.body || {});
+    const result = await createDonationInDb({
+      ...(req.body || {}),
+      idDonatur: req.user.id_akun,
+    });
     res.status(201).json({ status: 'ok', data: result });
   } catch (err) {
     res.status(400).json({ status: 'error', message: err.message });

@@ -1,11 +1,4 @@
-import axios from 'axios'
-
-export const AUTH_STORAGE_KEY = 'sigra.auth'
-
-export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api',
-  timeout: 10000,
-})
+import { httpClient } from './httpClient.js'
 
 api.interceptors.request.use((config) => {
   try {
@@ -42,30 +35,26 @@ export async function fetchMeApi() {
 }
 
 export async function fetchHealth() {
-  const { data } = await api.get('/health')
+  const { data } = await httpClient.get('/health')
   return data
 }
 
 export async function fetchSigraOverview() {
-  const { data } = await api.get('/overview')
+  const { data } = await httpClient.get('/overview')
   return data.data
 }
 
-export async function approveRequestApi(idPermintaan, idAdmin = 'USR-01') {
-  const { data } = await api.post(`/requests/${encodeURIComponent(idPermintaan)}/approve`, {
-    idAdmin,
-  })
+export async function approveRequestApi(idPermintaan) {
+  const { data } = await httpClient.post(`/requests/${encodeURIComponent(idPermintaan)}/approve`)
   return data.data
 }
 
-export async function dispatchFefoApi(idPermintaan, idPetugasGudang = 'USR-04') {
-  const { data } = await api.post(`/requests/${encodeURIComponent(idPermintaan)}/dispatch`, {
-    idPetugasGudang,
-  })
+export async function dispatchFefoApi(idPermintaan) {
+  const { data } = await httpClient.post(`/requests/${encodeURIComponent(idPermintaan)}/dispatch`)
   return data.data
 }
 
 export async function createDonationApi(payload) {
-  const { data } = await api.post('/donations', payload)
+  const { data } = await httpClient.post('/donations', payload)
   return data.data
 }

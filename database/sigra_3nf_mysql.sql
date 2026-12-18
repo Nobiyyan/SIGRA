@@ -363,13 +363,13 @@ INSERT INTO posko VALUES ('PSK-14', 'BNC-06', 'Posko Balai Desa Benua Kayong (No
 INSERT INTO akun VALUES ('USR-01', 'Budi Santoso', 'budi.admin@sigra.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08112000001', 'admin', NULL, NULL, 1);
 INSERT INTO akun VALUES ('USR-02', 'Dr. Kartika Wulandari', 'kartika.admin@sigra.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08112000002', 'admin', NULL, NULL, 1);
 INSERT INTO akun VALUES ('USR-03', 'Rizal Firmansyah', 'rizal.admin@sigra.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08112000003', 'admin', NULL, NULL, 1);
-INSERT INTO akun VALUES ('USR-04', 'Siti Rahma', 'siti.gdg01@sigra.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08122000004', 'petugas_gudang', 'GDG-01', NULL, 1);
+INSERT INTO akun VALUES ('USR-04', 'Siti Rahma', 'gudang@sigra.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08122000004', 'petugas_gudang', 'GDG-01', NULL, 1);
 INSERT INTO akun VALUES ('USR-05', 'Dedi Kurniawan', 'dedi.gdg02@sigra.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08122000005', 'petugas_gudang', 'GDG-02', NULL, 1);
 INSERT INTO akun VALUES ('USR-06', 'Hendro Saputra', 'hendro.gdg03@sigra.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08122000006', 'petugas_gudang', 'GDG-03', NULL, 1);
 INSERT INTO akun VALUES ('USR-07', 'Asep Hidayat', 'asep.gdg04@sigra.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08122000007', 'petugas_gudang', 'GDG-04', NULL, 1);
 INSERT INTO akun VALUES ('USR-08', 'Wawan Setiawan', 'wawan.gdg05@sigra.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08122000008', 'petugas_gudang', 'GDG-05', NULL, 1);
 INSERT INTO akun VALUES ('USR-09', 'Yanto Wijaya', 'yanto.gdg06@sigra.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08122000009', 'petugas_gudang', 'GDG-06', NULL, 0);
-INSERT INTO akun VALUES ('USR-10', 'Rina Marlina', 'rina.psk01@sigra.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08132000010', 'petugas_posko', NULL, 'PSK-01', 1);
+INSERT INTO akun VALUES ('USR-10', 'Rina Marlina', 'posko@sigra.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08132000010', 'petugas_posko', NULL, 'PSK-01', 1);
 INSERT INTO akun VALUES ('USR-11', 'Agus Pratama', 'agus.psk02@sigra.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08132000011', 'petugas_posko', NULL, 'PSK-02', 1);
 INSERT INTO akun VALUES ('USR-12', 'Taufik Ismail', 'taufik.psk03@sigra.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08132000012', 'petugas_posko', NULL, 'PSK-03', 1);
 INSERT INTO akun VALUES ('USR-13', 'Fajar Nugroho', 'fajar.psk04@sigra.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08132000013', 'petugas_posko', NULL, 'PSK-04', 1);

@@ -12,18 +12,24 @@ import {
   Database,
   Heart,
   Home,
+  LogIn,
+  LogOut,
   Map as MapIcon,
   MapPin,
   Package,
   Route,
   Search,
   ShieldCheck,
+  Tent,
   Truck,
+  UserPlus,
+  Warehouse,
   X,
 } from 'lucide-vue-next'
 import KalimantanMap2D from '../components/KalimantanMap2D.vue'
 import KalimantanMap3D from '../components/KalimantanMap3D.vue'
 import SigraPanels from '../components/SigraPanels.vue'
+import { useAuthStore } from '../stores/authStore.js'
 import {
   fetchHealth,
   fetchSigraOverview,
@@ -47,18 +53,18 @@ import {
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
 
 const validTabs = new Set(['map', 'dashboard', 'warehouse', 'distribution', 'donations', 'transparency'])
 const initialTab = validTabs.has(String(route.query.tab || '')) ? String(route.query.tab) : 'map'
 
 const activeTab = ref(initialTab)
-const mapMode = ref('2d') // '2d' (MapLibre Kalimantan) | '3d' (Three.js Diorama)
+const mapMode = ref(route.query.mode === '2d' ? '2d' : '3d') // Default ke 3D agar fitur utama langsung terlihat
 const selectedLocationId = ref(null)
 const selectedDisasterId = ref('all')
 const selectedStatusFilter = ref('all')
 const selectedCommodity = ref('Semua Komoditas')
 const showRoutes = ref(true)
-const currentRoleId = ref('admin')
 
 // Live 3NF database state (starts empty/fallback until API resolves)
 const dbStatus = ref({ connected: false, driver: 'connecting' })
@@ -126,9 +132,64 @@ watch(
   }
 )
 
-const currentRole = computed(
-  () => roles.value.find((r) => r.id === currentRoleId.value) || roles.value[0]
-)
+const ROLE_LABELS = {
+  admin: 'Admin / Koordinator BPBD',
+  petugas_gudang: 'Petugas Gudang',
+  petugas_posko: 'Petugas Posko',
+  warga_donatur: 'Warga / Donatur',
+}
+
+function getInitials(name = '') {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return 'TM'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return (parts[0][0] + parts[1][0]).toUpperCase()
+}
+
+const currentRoleId = computed(() => {
+  if (!auth.isAuthenticated.value || !auth.user.value) return 'guest'
+  const p = auth.user.value.peran
+  if (p === 'warga_donatur') return 'warga'
+  if (p === 'petugas_gudang') return 'gudang'
+  if (p === 'petugas_posko') return 'posko'
+  return 'admin'
+})
+
+const currentRole = computed(() => {
+  if (!auth.isAuthenticated.value || !auth.user.value) {
+    return {
+      id: 'guest',
+      name: 'Pengunjung Publik',
+      initials: 'PB',
+      roleLabel: 'Akses Publik (Lihat Peta)',
+      scope: 'Read-only · Login untuk aksi operasional & donasi',
+      idAkun: null,
+    }
+  }
+  const u = auth.user.value
+  return {
+    id: currentRoleId.value,
+    name: u.nama_lengkap,
+    initials: getInitials(u.nama_lengkap),
+    roleLabel: ROLE_LABELS[u.peran] || u.peran,
+    scope: u.nama_gudang || u.nama_posko || 'Indonesia · Terautentikasi',
+    idAkun: u.id_akun,
+    peran: u.peran,
+  }
+})
+
+function handleLogout() {
+  auth.logout()
+  openMenu.value = null
+  showToast('Anda telah keluar. Peta tetap dapat dilihat secara publik.')
+}
+
+function goToLogin(mode = 'login', targetTab = activeTab.value) {
+  openMenu.value = null
+  const redirect = targetTab && targetTab !== 'map' ? `/peta?tab=${targetTab}` : '/peta'
+  const query = mode === 'register' ? { mode: 'register', redirect } : { redirect }
+  router.push({ path: '/login', query })
+}
 
 const currentDisaster = computed(
   () => disasters.value.find((d) => d.id === selectedDisasterId.value) || disasters.value[0]
@@ -166,11 +227,11 @@ const filteredLocations = computed(() => {
 
 const navItems = [
   { id: 'map', label: 'Peta 3D Persebaran', icon: Home },
-  { id: 'dashboard', label: 'Dashboard & Prioritas', icon: Compass },
-  { id: 'warehouse', label: 'Gudang & Stok FEFO', icon: Boxes },
-  { id: 'distribution', label: 'Permintaan & Distribusi', icon: Truck },
+  { id: 'dashboard', label: 'Ringkasan & Prioritas', icon: Compass },
+  { id: 'warehouse', label: 'Stok Gudang', icon: Boxes },
+  { id: 'distribution', label: 'Permintaan & Pengiriman', icon: Truck },
   { id: 'donations', label: 'Donasi & Lacak Kode', icon: Heart },
-  { id: 'transparency', label: 'Transparansi & Audit Log', icon: ShieldCheck },
+  { id: 'transparency', label: 'Transparansi & Riwayat', icon: ShieldCheck },
 ]
 
 function toggleMenu(name) {
@@ -199,36 +260,48 @@ function handleFocusLocation(locId) {
 }
 
 async function handleApproveRequest(reqId) {
+  if (!auth.isAuthenticated.value) {
+    showToast('Silakan masuk sebagai Koordinator BPBD untuk menyetujui permintaan.')
+    goToLogin('login', 'distribution')
+    return
+  }
   try {
-    const res = await approveRequestApi(reqId, currentRole.value.idAkun || 'USR-01')
+    await approveRequestApi(reqId)
     await loadFromDatabase()
-    showToast(`Permintaan ${reqId} disetujui di DB · Audit ${res.auditId}`)
+    showToast(`Permintaan ${reqId} berhasil disetujui.`)
   } catch (err) {
     showToast(`Gagal menyetujui: ${err.response?.data?.message || err.message}`)
   }
 }
 
 async function handleDispatchFefo(reqId) {
+  if (!auth.isAuthenticated.value) {
+    showToast('Silakan masuk sebagai Petugas Gudang atau Koordinator untuk mengirim bantuan.')
+    goToLogin('login', 'distribution')
+    return
+  }
   try {
-    const res = await dispatchFefoApi(reqId, currentRole.value.idAkun || 'USR-04')
+    const res = await dispatchFefoApi(reqId)
     await loadFromDatabase()
-    showToast(`FEFO ${res.batchCode} (${res.qtySend} unit) terkirim · ${res.noSuratJalan}`)
+    showToast(`Bantuan ${res.batchCode} (${res.qtySend} unit) dikirim · Surat Jalan ${res.noSuratJalan}`)
   } catch (err) {
-    showToast(`Gagal kirim FEFO: ${err.response?.data?.message || err.message}`)
+    showToast(`Gagal mengirim bantuan: ${err.response?.data?.message || err.message}`)
   }
 }
 
 async function handleSubmitDonation(payload) {
+  if (!auth.isAuthenticated.value) {
+    showToast('Silakan masuk atau daftar sebagai Warga / Donatur terlebih dahulu.')
+    goToLogin('login', 'donations')
+    return
+  }
   try {
-    const res = await createDonationApi({
-      ...payload,
-      idDonatur: currentRole.value.idAkun || 'USR-24',
-    })
+    const res = await createDonationApi(payload)
     await loadFromDatabase()
     if (typeof payload.onSuccess === 'function') payload.onSuccess(res.kodeDonasi)
-    showToast(`Donasi ${res.kodeDonasi} tersimpan di DB · Audit ${res.auditId}`)
+    showToast(`Donasi berhasil diajukan · Kode lacak: ${res.kodeDonasi}`)
   } catch (err) {
-    showToast(`Gagal simpan donasi: ${err.response?.data?.message || err.message}`)
+    showToast(`Gagal menyimpan donasi: ${err.response?.data?.message || err.message}`)
   }
 }
 </script>
@@ -292,7 +365,7 @@ async function handleSubmitDonation(payload) {
           "
         >
           <Database class="w-3 h-3" />
-          {{ dbStatus.connected ? `3NF · ${dbStatus.driver.toUpperCase()}` : 'Offline' }}
+          {{ dbStatus.connected ? 'Data Live' : 'Offline' }}
         </span>
       </div>
 
@@ -353,7 +426,7 @@ async function handleSubmitDonation(payload) {
           class="absolute top-14 left-0 w-76 rounded-2xl moss-glass-strong p-2 space-y-1 z-50"
         >
           <div class="px-3 py-1.5 text-[10px] font-mono-num font-semibold uppercase tracking-wider text-[#2c4434]/60">
-            Data Bencana (Tabel 3NF)
+            Pilih Wilayah Bencana
           </div>
           <button
             v-for="d in disasters"
@@ -382,7 +455,7 @@ async function handleSubmitDonation(payload) {
           class="absolute top-14 left-44 w-52 rounded-2xl moss-glass-strong p-2 space-y-1 z-50"
         >
           <div class="px-3 py-1.5 text-[10px] font-mono-num font-semibold uppercase tracking-wider text-[#2c4434]/60">
-            Filter Status Stok (BR-41)
+            Filter Kondisi Persediaan
           </div>
           <button
             v-for="st in [
@@ -468,7 +541,7 @@ async function handleSubmitDonation(payload) {
             @click="mapMode = '2d'; selectedLocationId = null"
             class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full transition-colors"
             :class="mapMode === '2d' ? 'bg-[#10291a] text-[#c6f35c] font-semibold' : 'text-[#2c4434]/75 hover:text-[#10291a]'"
-            title="Peta 2D nyata (MapLibre Kalimantan)"
+            title="Peta 2D nyata (Indonesia · Demo Kalimantan)"
           >
             <MapIcon class="w-3 h-3" />
             2D
@@ -478,7 +551,7 @@ async function handleSubmitDonation(payload) {
             @click="mapMode = '3d'; selectedLocationId = null"
             class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full transition-colors"
             :class="mapMode === '3d' ? 'bg-[#10291a] text-[#c6f35c] font-semibold' : 'text-[#2c4434]/75 hover:text-[#10291a]'"
-            title="Diorama 3D"
+            title="Peta 3D Terrain (Indonesia · Demo Kalimantan)"
           >
             <Cuboid class="w-3 h-3" />
             3D
@@ -500,15 +573,36 @@ async function handleSubmitDonation(payload) {
           type="button"
           @click="toggleMenu('notifications')"
           class="relative w-10 h-10 rounded-full moss-glass flex items-center justify-center text-[#10291a] hover:bg-white transition-colors"
-          title="Notifikasi SIGRA (BR-47)"
+          title="Notifikasi Terbaru"
         >
           <Bell class="w-4 h-4" />
           <span class="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-[#d93829] ring-2 ring-[#f6f7f4]" />
         </button>
 
+        <!-- Auth Controls: Guest (Masuk & Daftar) OR Authenticated Account Menu (NO role switcher) -->
+        <template v-if="!auth.isAuthenticated.value">
+          <button
+            type="button"
+            @click="goToLogin('login')"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full moss-glass hover:bg-white text-xs font-mono-num uppercase tracking-wider text-[#10291a] font-semibold transition-colors"
+          >
+            <LogIn class="w-3.5 h-3.5 text-[#4f8a12]" />
+            <span>Masuk</span>
+          </button>
+          <button
+            type="button"
+            @click="goToLogin('register')"
+            class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#10291a] hover:bg-[#2c4434] text-[#c6f35c] text-xs font-mono-num uppercase tracking-wider font-semibold shadow-md transition-colors"
+          >
+            <UserPlus class="w-3.5 h-3.5" />
+            <span>Daftar</span>
+          </button>
+        </template>
+
         <button
+          v-else
           type="button"
-          @click="toggleMenu('role')"
+          @click="toggleMenu('account')"
           class="flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-full moss-glass hover:bg-white transition-colors"
         >
           <span class="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-mono-num font-bold bg-[#10291a] text-[#c6f35c]">
@@ -527,7 +621,7 @@ async function handleSubmitDonation(payload) {
           class="absolute top-13 right-12 w-80 sm:w-96 rounded-2xl moss-glass-strong p-3 space-y-2 z-50"
         >
           <div class="flex items-center justify-between px-1.5 pb-1.5 border-b border-[#10291a]/10">
-            <span class="font-display text-xs font-semibold text-[#10291a]">Notifikasi Sistem (BR-47)</span>
+            <span class="font-display text-xs font-semibold text-[#10291a]">Pemberitahuan Terbaru</span>
             <span class="chip">{{ notifications.length }} terbaru</span>
           </div>
           <div class="space-y-1.5 max-h-80 overflow-y-auto moss-scroll">
@@ -546,33 +640,57 @@ async function handleSubmitDonation(payload) {
           </div>
         </div>
 
-        <!-- Role Switcher Popover -->
+        <!-- Authenticated Account Menu (Single Active Session, No Actor Switcher) -->
         <div
-          v-if="openMenu === 'role'"
-          class="absolute top-13 right-0 w-72 rounded-2xl moss-glass-strong p-2 space-y-1 z-50"
+          v-if="openMenu === 'account' && auth.isAuthenticated.value"
+          class="absolute top-13 right-0 w-68 rounded-2xl moss-glass-strong p-3 space-y-2.5 z-50"
         >
-          <div class="px-3 py-1.5 text-[10px] font-mono-num font-semibold uppercase tracking-wider text-[#2c4434]/60">
-            Simulasi 4 Aktor SIGRA (Tabel akun)
+          <div class="px-2 py-1 border-b border-[#10291a]/10">
+            <div class="text-xs font-semibold text-[#10291a]">{{ currentRole.name }}</div>
+            <div class="text-[10.5px] font-mono-num text-[#4f8a12] mt-0.5">{{ currentRole.roleLabel }}</div>
+            <div class="text-[10.5px] text-[#2c4434]/70 mt-0.5 truncate">{{ currentRole.scope }}</div>
           </div>
-          <button
-            v-for="r in roles"
-            :key="r.id"
-            type="button"
-            @click="currentRoleId = r.id; openMenu = null; showToast(`Berpindah peran ke ${r.roleLabel}`)"
-            class="w-full text-left px-3 py-2 rounded-xl flex items-center gap-3 transition-colors"
-            :class="currentRoleId === r.id ? 'bg-[#10291a] text-white' : 'hover:bg-[#10291a]/[0.06] text-[#10291a]'"
-          >
-            <span
-              class="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-mono-num font-bold shrink-0"
-              :class="currentRoleId === r.id ? 'bg-[#c6f35c] text-[#10291a]' : 'bg-[#e7ebe8] text-[#10291a]'"
+
+          <div class="space-y-1.5">
+            <button
+              v-if="auth.isGudang.value"
+              type="button"
+              @click="openMenu = null; router.push('/gudang')"
+              class="w-full px-3 py-2 rounded-xl bg-[#10291a] hover:bg-[#2c4434] text-[#c6f35c] text-[11px] font-mono-num uppercase tracking-wider font-semibold flex items-center justify-center gap-2 transition-colors"
             >
-              {{ r.initials }}
-            </span>
-            <div class="min-w-0">
-              <div class="text-xs font-semibold truncate">{{ r.roleLabel }}</div>
-              <div class="text-[10px] opacity-65 truncate">{{ r.name }} · {{ r.scope }}</div>
-            </div>
-          </button>
+              <Warehouse class="w-3.5 h-3.5" />
+              Buka Portal Gudang
+            </button>
+
+            <button
+              v-if="auth.isPosko.value"
+              type="button"
+              @click="openMenu = null; router.push('/posko')"
+              class="w-full px-3 py-2 rounded-xl bg-[#10291a] hover:bg-[#2c4434] text-[#c6f35c] text-[11px] font-mono-num uppercase tracking-wider font-semibold flex items-center justify-center gap-2 transition-colors"
+            >
+              <Tent class="w-3.5 h-3.5" />
+              Buka Portal Posko
+            </button>
+
+            <button
+              v-if="auth.isWarga.value"
+              type="button"
+              @click="openMenu = null; activeTab = 'donations'"
+              class="w-full px-3 py-2 rounded-xl bg-[#c6f35c] hover:bg-[#a9dd3a] text-[#10291a] text-[11px] font-mono-num uppercase tracking-wider font-semibold flex items-center justify-center gap-2 transition-colors"
+            >
+              <Heart class="w-3.5 h-3.5" />
+              Ajukan Donasi Barang
+            </button>
+
+            <button
+              type="button"
+              @click="handleLogout"
+              class="w-full px-3 py-2 rounded-xl bg-[#e7ebe8] hover:bg-[#d93829] hover:text-white text-[#10291a] text-[11px] font-mono-num uppercase tracking-wider font-semibold flex items-center justify-center gap-2 transition-colors"
+            >
+              <LogOut class="w-3.5 h-3.5" />
+              Keluar
+            </button>
+          </div>
         </div>
       </div>
     </header>
@@ -609,6 +727,7 @@ async function handleSubmitDonation(payload) {
       v-if="activeTab !== 'map'"
       :active-tab="activeTab"
       :role="currentRole"
+      :is-authenticated="auth.isAuthenticated.value"
       :locations="locations"
       :batches="batches"
       :requests="requests"
@@ -621,6 +740,7 @@ async function handleSubmitDonation(payload) {
       @approve-request="handleApproveRequest"
       @dispatch-fefo="handleDispatchFefo"
       @submit-donation="handleSubmitDonation"
+      @require-auth="(mode) => goToLogin(mode, activeTab)"
     />
 
     <!-- ==================== TOAST FEEDBACK ==================== -->

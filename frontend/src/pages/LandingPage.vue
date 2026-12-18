@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -8,13 +8,16 @@ import {
   Boxes, ClipboardList, Truck, Hourglass, BellRing, Gauge,
   ShieldCheck, Warehouse, Tent, HandHeart, Plus,
 } from 'lucide-vue-next'
-import { useAuthStore } from '../stores/auth'
+import { useAuthStore } from '../stores/authStore.js'
 import { KALIMANTAN_HOLES } from '../data/kalimantanGeo'
 
 gsap.registerPlugin(ScrollTrigger)
 
 const router = useRouter()
 const auth = useAuthStore()
+const isLoggedIn = computed(() => auth.isAuthenticated.value)
+const firstName = computed(() => (auth.user.value?.nama_lengkap || '').split(' ')[0] || 'Akun')
+const portalPath = computed(() => auth.defaultHomeForUser())
 const goMap = () => router.push('/peta')
 const root = ref(null)
 const activePin = ref(1)
@@ -343,7 +346,7 @@ onBeforeUnmount(() => {
         <a href="#peran" @click.prevent="jump('peran')">Peran</a>
       </div>
       <div class="nav-actions">
-        <RouterLink v-if="auth.isLoggedIn" to="/dashboard" class="login-btn">Dashboard</RouterLink>
+        <RouterLink v-if="isLoggedIn" :to="portalPath" class="login-btn">Portal</RouterLink>
         <RouterLink v-else to="/login" class="login-btn">Masuk</RouterLink>
         <a class="cta" href="/peta" @click.prevent="goMap">
           <span>Peta 3D</span><span class="cta-box">›</span>
@@ -366,10 +369,10 @@ onBeforeUnmount(() => {
           <button type="button" class="cta solid" @click="goMap">
             <span>Buka peta 3D</span><span class="cta-box">›</span>
           </button>
-          <RouterLink v-if="auth.isLoggedIn" to="/dashboard" class="cta quiet">Dashboard {{ auth.firstName }}</RouterLink>
+          <RouterLink v-if="isLoggedIn" :to="portalPath" class="cta quiet">Portal {{ firstName }}</RouterLink>
           <template v-else>
             <RouterLink to="/login" class="cta quiet">Masuk</RouterLink>
-            <RouterLink to="/daftar" class="cta quiet">Daftar donatur</RouterLink>
+            <RouterLink to="/login?mode=register" class="cta quiet">Daftar donatur</RouterLink>
           </template>
         </div>
         <div class="hud">
