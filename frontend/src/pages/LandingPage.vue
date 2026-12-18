@@ -206,14 +206,14 @@ onBeforeUnmount(() => {
     <!-- HERO -->
     <header id="top" class="hero">
       <div class="hero-copy">
-        <span class="chip rv">Siaga Segera · Kalimantan · Peta 3D Publik</span>
-        <h1 class="rv" style="--d: 80ms">Siaga Logistik Kalimantan</h1>
+        <span class="chip rv">Siaga Segera · Indonesia · Peta 3D Publik</span>
+        <h1 class="rv" style="--d: 80ms">Siaga Logistik Indonesia</h1>
         <p class="lead rv" style="--d: 160ms">
-          Pantau sebaran posko, gudang BPBD, dan rute distribusi bencana di <strong>Peta 3D Kalimantan</strong> secara terbuka tanpa login. Masuk atau daftar sebagai donatur untuk berdonasi dan mengelola pengiriman FEFO.
+          Platform basis data nasional untuk mengelola stok, distribusi FEFO, dan donasi logistik bencana di <strong>seluruh Indonesia</strong>. Saat ini menampilkan <strong>Kalimantan (Karhutla &amp; Banjir)</strong> sebagai wilayah demonstrasi aktif di Peta 3D.
         </p>
         <div class="hero-cta rv" style="--d: 240ms">
           <button type="button" class="btn-primary" @click="goMap('/peta?mode=3d')">
-            <span>Jelajahi Peta 3D</span>
+            <span>Jelajahi Peta 3D Indonesia</span>
             <span class="btn-pill">Tanpa Login ›</span>
           </button>
           <button
@@ -234,8 +234,8 @@ onBeforeUnmount(() => {
           </button>
         </div>
         <div class="hud rv" style="--d: 320ms">
-          <pre class="mono">LAT  0.5170° S · LON 117.145° E
-PETA 3D TERBUKA · AKSI WAJIB LOGIN</pre>
+          <pre class="mono">CAKUPAN NASIONAL · REPUBLIK INDONESIA
+DEMO AKTIF: KALIMANTAN (KARHUTLA &amp; BANJIR)</pre>
         </div>
       </div>
 
@@ -301,22 +301,23 @@ PETA 3D TERBUKA · AKSI WAJIB LOGIN</pre>
       </div>
     </section>
 
-    <!-- HIGHLIGHT FITUR UTAMA: PETA 3D KALIMANTAN -->
+    <!-- HIGHLIGHT FITUR UTAMA: PETA 3D INDONESIA -->
     <section id="peta3d" class="map-spot">
       <div class="map-spot-in rv">
         <div class="map-spot-l">
-          <span class="chip">Fitur Utama · Peta 3D Interaktif</span>
-          <h2>Lihat kondisi logistik Kalimantan secara langsung di Peta 3D</h2>
+          <span class="chip">Fitur Utama · Peta 3D Nasional</span>
+          <h2>Pantau logistik bencana seluruh Indonesia dalam satu Peta 3D</h2>
           <p class="map-spot-p">
-            Peta 3D SIGRA memvisualisasikan elevasi nyata Kalimantan, titik posko kritis, stok gudang BPBD, dan jalur distribusi logistik.
-            Siapa pun bisa membuka dan memantau peta tanpa akun — sementara aksi operasional dan donasi dilindungi login.
+            SIGRA dirancang untuk menjangkau seluruh provinsi di Indonesia. Pada tahap demonstrasi saat ini, posko dan gudang aktif
+            difokuskan di wilayah <strong>Kalimantan</strong> (termasuk penanganan Karhutla &amp; Banjir) agar visualisasi 3D tetap ringan dan relevan.
+            Siapa pun bisa menjelajahi peta tanpa akun — sementara donasi dan distribusi FEFO dilindungi login.
           </p>
 
           <div class="access-grid">
             <div class="access-card open">
               <span class="mono access-tag">Terbuka · Tanpa Login</span>
               <h3>Eksplorasi Peta 3D &amp; Transparansi</h3>
-              <p>Lihat peta 3D/2D Kalimantan, klik pin posko &amp; gudang, cek skor prioritas, dan lacak kode donasi.</p>
+              <p>Jelajahi peta 3D/2D seluruh Indonesia, klik posko demo Kalimantan, cek skor prioritas, dan lacak kode donasi.</p>
             </div>
             <div class="access-card gated">
               <span class="mono access-tag">Wajib Masuk / Daftar</span>
@@ -352,27 +353,27 @@ PETA 3D TERBUKA · AKSI WAJIB LOGIN</pre>
         <div class="map-spot-r">
           <div class="map-preview">
             <div class="map-preview-top">
-              <span class="mono">KALIMANTAN · 3D TERRAIN + 2D MODE</span>
+              <span class="mono">INDONESIA · DEMO AKTIF: KALIMANTAN</span>
               <span class="live-pill mono">● PUBLIK</span>
             </div>
             <div class="map-preview-metrics">
               <div>
-                <strong>5</strong>
-                <span class="mono">Provinsi</span>
+                <strong>38</strong>
+                <span class="mono">Cakupan Provinsi</span>
               </div>
               <div>
                 <strong>6</strong>
-                <span class="mono">Gudang BPBD</span>
+                <span class="mono">Gudang Demo</span>
               </div>
               <div>
                 <strong>14</strong>
-                <span class="mono">Posko Aktif</span>
+                <span class="mono">Posko Demo</span>
               </div>
             </div>
             <ul class="map-preview-list">
-              <li><span>01</span> Terrain 3D elevasi nyata + gedung OSM &amp; rute suplai animasi</li>
-              <li><span>02</span> Klik pin untuk melihat stok kritis, pengungsi, dan rekomendasi FEFO</li>
-              <li><span>03</span> Beralih mulus antara tampilan Peta 3D dan Peta 2D cakupan</li>
+              <li><span>01</span> Peta 3D seluruh Indonesia siap ekspansi nasional setelah tahap deploy</li>
+              <li><span>02</span> Demo aktif menampilkan Karhutla &amp; Banjir Kalimantan agar tetap ringan</li>
+              <li><span>03</span> Beralih mulus antara Peta 3D Terrain dan Peta 2D tanpa perlu login</li>
             </ul>
             <div class="map-preview-foot">
               <button type="button" class="mini-launch" @click="goMap('/peta?mode=3d')">
@@ -446,7 +447,7 @@ PETA 3D TERBUKA · AKSI WAJIB LOGIN</pre>
           <h2 class="rv" style="--d: 80ms">Kendali logistik presisi untuk tanggap darurat</h2>
           <div class="gcard rv" style="--d: 160ms">
             <h4>Tingkat pemenuhan<br />logistik posko</h4>
-            <span class="mono gnote">Kalimantan · 7 hari · data contoh</span>
+            <span class="mono gnote">Indonesia · Demo Kalimantan · 7 hari</span>
             <div class="gnum"><span class="cnt" data-to="84">0</span><small>% tersalur</small></div>
             <svg viewBox="0 0 220 70" aria-hidden="true">
               <polyline class="spark" pathLength="1" fill="none" stroke="#c6f35c" stroke-width="1.8" points="0,60 30,55 60,57 90,44 120,46 150,30 180,24 214,10" />
@@ -509,11 +510,11 @@ PETA 3D TERBUKA · AKSI WAJIB LOGIN</pre>
     <!-- CTA -->
     <section class="end">
       <div class="end-in rv">
-        <span class="chip">Peta 3D &amp; Donasi Warga</span>
-        <h2>Pantau logistik Kalimantan di Peta 3D atau daftar jadi donatur sekarang</h2>
+        <span class="chip">Peta 3D Nasional &amp; Donasi Warga</span>
+        <h2>Pantau logistik bencana Indonesia di Peta 3D atau daftar jadi donatur sekarang</h2>
         <div class="hero-cta">
           <button type="button" class="btn-primary" @click="goMap('/peta?mode=3d')">
-            <span>Masuk ke Peta 3D Kalimantan</span>
+            <span>Masuk ke Peta 3D Indonesia</span>
             <span class="btn-pill">Publik ›</span>
           </button>
           <button

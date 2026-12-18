@@ -159,7 +159,7 @@ function handleCreateDonation() {
           <div class="flex items-center gap-2">
             <span class="chip">{{ role.roleLabel }}</span>
             <span class="font-mono-num text-[10.5px] uppercase tracking-[0.14em] text-[#2c4434]/70">
-              SIGRA · Kalimantan
+              SIGRA · Indonesia (Demo Aktif: Kalimantan)
             </span>
           </div>
           <h2 class="font-display text-xl font-medium tracking-tight text-[#10291a] mt-1.5">
@@ -226,7 +226,7 @@ function handleCreateDonation() {
             <div class="px-5 py-3.5 border-b border-[#10291a]/10 flex flex-wrap items-center justify-between gap-2 bg-[#f6f7f4]/60">
               <div>
                 <h3 class="font-display font-semibold text-sm text-[#10291a]">
-                  Urutan Prioritas Wilayah Kalimantan
+                  Urutan Prioritas Wilayah (Demo Aktif: Kalimantan)
                 </h3>
                 <p class="text-[11px] text-[#2c4434]/70 mt-0.5">
                   Formula BR-39: 100 × (0.40 Kekurangan + 0.25 Pengungsi Relatif + 0.20 Rentan + 0.15 Lama Menunggu)

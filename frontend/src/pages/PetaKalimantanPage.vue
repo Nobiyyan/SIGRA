@@ -172,7 +172,7 @@ const currentRole = computed(() => {
     name: u.nama_lengkap,
     initials: getInitials(u.nama_lengkap),
     roleLabel: ROLE_LABELS[u.peran] || u.peran,
-    scope: u.nama_gudang || u.nama_posko || 'Kalimantan · Terautentikasi',
+    scope: u.nama_gudang || u.nama_posko || 'Indonesia · Terautentikasi',
     idAkun: u.id_akun,
     peran: u.peran,
   }
@@ -541,7 +541,7 @@ async function handleSubmitDonation(payload) {
             @click="mapMode = '2d'; selectedLocationId = null"
             class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full transition-colors"
             :class="mapMode === '2d' ? 'bg-[#10291a] text-[#c6f35c] font-semibold' : 'text-[#2c4434]/75 hover:text-[#10291a]'"
-            title="Peta 2D nyata (MapLibre Kalimantan)"
+            title="Peta 2D nyata (Indonesia · Demo Kalimantan)"
           >
             <MapIcon class="w-3 h-3" />
             2D
@@ -551,7 +551,7 @@ async function handleSubmitDonation(payload) {
             @click="mapMode = '3d'; selectedLocationId = null"
             class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full transition-colors"
             :class="mapMode === '3d' ? 'bg-[#10291a] text-[#c6f35c] font-semibold' : 'text-[#2c4434]/75 hover:text-[#10291a]'"
-            title="Diorama 3D"
+            title="Peta 3D Terrain (Indonesia · Demo Kalimantan)"
           >
             <Cuboid class="w-3 h-3" />
             3D
