@@ -13,6 +13,13 @@ export const demoLoginSchema = z.object({
   id_akun: z.string().min(3, 'ID akun wajib diisi'),
 });
 
+export const registerWargaSchema = z.object({
+  nama_lengkap: z.string().trim().min(2, 'Nama lengkap minimal 2 karakter').max(100),
+  email: z.string().trim().email('Format email tidak valid'),
+  password: z.string().min(6, 'Password minimal 6 karakter').max(100),
+  no_telepon: z.string().trim().max(25).optional().default(''),
+});
+
 export const incomingBatchSchema = z.object({
   id_komoditas: z.string().min(1, 'Komoditas wajib dipilih'),
   jumlah: z.coerce.number().int().positive('Jumlah harus bilangan bulat lebih dari 0'),

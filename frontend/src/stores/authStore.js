@@ -1,5 +1,5 @@
 import { ref, computed } from 'vue'
-import { demoLoginApi, fetchMeApi, loginApi } from '../api/authApi.js'
+import { demoLoginApi, fetchMeApi, loginApi, registerWargaApi } from '../api/authApi.js'
 import { TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from '../api/httpClient.js'
 
 const token = ref(localStorage.getItem(TOKEN_STORAGE_KEY) || '')
@@ -28,9 +28,16 @@ export function useAuthStore() {
   const isGudang = computed(() => user.value?.peran === 'petugas_gudang')
   const isPosko = computed(() => user.value?.peran === 'petugas_posko')
   const isAdmin = computed(() => user.value?.peran === 'admin')
+  const isWarga = computed(() => user.value?.peran === 'warga_donatur')
 
   async function login(email, password) {
     const res = await loginApi(email, password)
+    setSession(res.token, res.user)
+    return res.user
+  }
+
+  async function registerWarga(payload) {
+    const res = await registerWargaApi(payload)
     setSession(res.token, res.user)
     return res.user
   }
@@ -71,7 +78,9 @@ export function useAuthStore() {
     isGudang,
     isPosko,
     isAdmin,
+    isWarga,
     login,
+    registerWarga,
     demoLogin,
     refreshSession,
     logout,

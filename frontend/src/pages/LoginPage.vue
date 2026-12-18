@@ -1,7 +1,20 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, ArrowRight, KeyRound, Lock, ShieldCheck, Tent, Warehouse } from 'lucide-vue-next'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Heart,
+  KeyRound,
+  Lock,
+  Mail,
+  Phone,
+  ShieldCheck,
+  Tent,
+  User,
+  UserPlus,
+  Warehouse,
+} from 'lucide-vue-next'
 import { fetchDemoAccountsApi } from '../api/authApi.js'
 import { extractApiError } from '../api/httpClient.js'
 import { useAuthStore } from '../stores/authStore.js'
@@ -10,12 +23,37 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
+const authMode = ref(route.query.mode === 'register' ? 'register' : 'login')
 const email = ref(route.query.role === 'posko' ? 'posko@sigra.id' : 'gudang@sigra.id')
 const password = ref('password')
+
+// Register form (Warga / Donatur)
+const regForm = ref({
+  nama_lengkap: '',
+  email: '',
+  no_telepon: '',
+  password: '',
+  confirm_password: '',
+})
+
 const loading = ref(false)
 const errorMsg = ref('')
 const accounts = ref([])
-const activeRoleTab = ref(route.query.role === 'posko' ? 'petugas_posko' : 'petugas_gudang')
+const activeRoleTab = ref(
+  route.query.role === 'posko'
+    ? 'petugas_posko'
+    : route.query.role === 'warga'
+      ? 'warga_donatur'
+      : 'petugas_gudang'
+)
+
+watch(
+  () => route.query.mode,
+  (m) => {
+    authMode.value = m === 'register' ? 'register' : 'login'
+    errorMsg.value = ''
+  }
+)
 
 const filteredAccounts = computed(() =>
   accounts.value.filter((a) => a.peran === activeRoleTab.value)
@@ -29,15 +67,45 @@ onMounted(async () => {
   }
 })
 
+function resolvePostAuthDestination(u) {
+  if (route.query.redirect) return String(route.query.redirect)
+  return auth.defaultHomeForUser(u)
+}
+
 async function handleLogin() {
   errorMsg.value = ''
   loading.value = true
   try {
     const u = await auth.login(email.value, password.value)
-    const redirect = route.query.redirect ? String(route.query.redirect) : auth.defaultHomeForUser(u)
-    router.push(redirect)
+    router.push(resolvePostAuthDestination(u))
   } catch (err) {
     errorMsg.value = extractApiError(err, 'Gagal login')
+  } finally {
+    loading.value = false
+  }
+}
+
+async function handleRegister() {
+  errorMsg.value = ''
+  if (regForm.value.password.length < 6) {
+    errorMsg.value = 'Password minimal 6 karakter.'
+    return
+  }
+  if (regForm.value.password !== regForm.value.confirm_password) {
+    errorMsg.value = 'Konfirmasi password tidak cocok.'
+    return
+  }
+  loading.value = true
+  try {
+    const u = await auth.registerWarga({
+      nama_lengkap: regForm.value.nama_lengkap,
+      email: regForm.value.email,
+      no_telepon: regForm.value.no_telepon,
+      password: regForm.value.password,
+    })
+    router.push(resolvePostAuthDestination(u))
+  } catch (err) {
+    errorMsg.value = extractApiError(err, 'Gagal mendaftarkan akun warga/donatur')
   } finally {
     loading.value = false
   }
@@ -48,7 +116,7 @@ async function handleQuickLogin(acc) {
   loading.value = true
   try {
     const u = await auth.demoLogin(acc.id_akun)
-    router.push(auth.defaultHomeForUser(u))
+    router.push(resolvePostAuthDestination(u))
   } catch (err) {
     errorMsg.value = extractApiError(err, 'Gagal masuk dengan akun demo')
   } finally {
@@ -73,14 +141,14 @@ async function handleQuickLogin(acc) {
         <span class="font-display text-xl font-semibold tracking-tight">SIGRA</span>
       </button>
 
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2.5">
         <button
           type="button"
           @click="router.push('/peta')"
           class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full moss-glass text-xs font-mono-num uppercase tracking-wider text-[#2c4434] hover:text-[#10291a]"
         >
           <ArrowLeft class="w-3.5 h-3.5" />
-          Kembali ke Peta
+          Peta 3D Publik
         </button>
       </div>
     </header>
@@ -88,111 +156,261 @@ async function handleQuickLogin(acc) {
     <!-- Main Two-Column Auth & Actor Picker -->
     <main class="flex-1 flex items-center justify-center px-6 pb-12 pt-2">
       <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <!-- Left: Standard Credential Login -->
+        <!-- Left: Login & Register Warga/Donatur -->
         <section class="lg:col-span-5 rounded-[22px] bg-white border border-[#10291a]/12 p-7 shadow-[0_24px_60px_rgba(16,41,26,0.08)] flex flex-col justify-between">
           <div>
-            <span class="chip">Autentikasi RBAC · BR-01 &amp; BR-02</span>
-            <h1 class="font-display text-3xl font-medium tracking-[-0.03em] text-[#10291a] mt-4 leading-tight">
-              Masuk Portal Operasional SIGRA
-            </h1>
-            <p class="text-sm text-[#2c4434]/80 mt-2 leading-relaxed">
-              Setiap petugas terikat ketat ke tepat satu gudang atau satu posko. Data lintas lokasi
-              diisolasi di server melalui token JWT.
-            </p>
+            <!-- Mode Tabs -->
+            <div class="grid grid-cols-2 p-1 rounded-xl bg-[#e7ebe8] border border-[#10291a]/10 text-xs font-mono-num uppercase tracking-wider">
+              <button
+                type="button"
+                @click="authMode = 'login'; errorMsg = ''"
+                class="py-2 rounded-lg transition-colors font-semibold"
+                :class="authMode === 'login' ? 'bg-[#10291a] text-[#c6f35c]' : 'text-[#2c4434] hover:text-[#10291a]'"
+              >
+                Masuk
+              </button>
+              <button
+                type="button"
+                @click="authMode = 'register'; errorMsg = ''"
+                class="py-2 rounded-lg transition-colors font-semibold"
+                :class="authMode === 'register' ? 'bg-[#10291a] text-[#c6f35c]' : 'text-[#2c4434] hover:text-[#10291a]'"
+              >
+                Daftar Warga
+              </button>
+            </div>
 
-            <form class="mt-6 space-y-4" @submit.prevent="handleLogin">
-              <div>
-                <label class="block text-[11px] font-mono-num uppercase tracking-wider text-[#2c4434]/75 mb-1.5">
-                  Email Akun
-                </label>
-                <input
-                  v-model="email"
-                  type="email"
-                  required
-                  placeholder="gudang@sigra.id / posko@sigra.id"
-                  class="w-full px-3.5 py-2.5 rounded-xl bg-[#f6f7f4] border border-[#10291a]/15 text-sm text-[#10291a] focus:outline-none focus:border-[#10291a]"
-                />
-              </div>
-
-              <div>
-                <label class="block text-[11px] font-mono-num uppercase tracking-wider text-[#2c4434]/75 mb-1.5">
-                  Password
-                </label>
-                <div class="relative">
-                  <Lock class="w-4 h-4 text-[#2c4434]/45 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    v-model="password"
-                    type="password"
-                    required
-                    placeholder="••••••••"
-                    class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#f6f7f4] border border-[#10291a]/15 text-sm text-[#10291a] focus:outline-none focus:border-[#10291a]"
-                  />
-                </div>
-                <p class="text-[11px] text-[#2c4434]/65 mt-1.5">
-                  Akun utama: <code class="font-mono-num bg-[#e7ebe8] px-1.5 py-0.5 rounded">gudang@sigra.id</code> / <code class="font-mono-num bg-[#e7ebe8] px-1.5 py-0.5 rounded">posko@sigra.id</code> · Password: <code class="font-mono-num bg-[#e7ebe8] px-1.5 py-0.5 rounded">password</code>
+            <!-- LOGIN FORM -->
+            <template v-if="authMode === 'login'">
+              <div class="mt-5">
+                <span class="chip">Autentikasi RBAC · SIGRA</span>
+                <h1 class="font-display text-2xl sm:text-3xl font-medium tracking-[-0.03em] text-[#10291a] mt-3 leading-tight">
+                  Masuk ke Akun SIGRA
+                </h1>
+                <p class="text-xs sm:text-sm text-[#2c4434]/80 mt-2 leading-relaxed">
+                  Masuk sebagai <strong>Warga / Donatur</strong> untuk berdonasi, atau sebagai
+                  <strong>Petugas Gudang / Posko / Admin</strong> untuk mengelola logistik &amp; distribusi FEFO.
                 </p>
               </div>
 
-              <div
-                v-if="errorMsg"
-                class="rounded-xl bg-[#d93829]/10 border border-[#d93829]/30 px-3.5 py-2.5 text-xs text-[#d93829] font-medium"
-              >
-                {{ errorMsg }}
+              <form class="mt-5 space-y-4" @submit.prevent="handleLogin">
+                <div>
+                  <label class="block text-[11px] font-mono-num uppercase tracking-wider text-[#2c4434]/75 mb-1.5">
+                    Email Akun
+                  </label>
+                  <div class="relative">
+                    <Mail class="w-4 h-4 text-[#2c4434]/45 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      v-model="email"
+                      type="email"
+                      required
+                      placeholder="gudang@sigra.id / posko@sigra.id"
+                      class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#f6f7f4] border border-[#10291a]/15 text-sm text-[#10291a] focus:outline-none focus:border-[#10291a]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-mono-num uppercase tracking-wider text-[#2c4434]/75 mb-1.5">
+                    Password
+                  </label>
+                  <div class="relative">
+                    <Lock class="w-4 h-4 text-[#2c4434]/45 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      v-model="password"
+                      type="password"
+                      required
+                      placeholder="••••••••"
+                      class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#f6f7f4] border border-[#10291a]/15 text-sm text-[#10291a] focus:outline-none focus:border-[#10291a]"
+                    />
+                  </div>
+                  <p class="text-[11px] text-[#2c4434]/65 mt-1.5">
+                    Akun utama: <code class="font-mono-num bg-[#e7ebe8] px-1.5 py-0.5 rounded">gudang@sigra.id</code> /
+                    <code class="font-mono-num bg-[#e7ebe8] px-1.5 py-0.5 rounded">posko@sigra.id</code> · Password:
+                    <code class="font-mono-num bg-[#e7ebe8] px-1.5 py-0.5 rounded">password</code>
+                  </p>
+                </div>
+
+                <div
+                  v-if="errorMsg"
+                  class="rounded-xl bg-[#d93829]/10 border border-[#d93829]/30 px-3.5 py-2.5 text-xs text-[#d93829] font-medium"
+                >
+                  {{ errorMsg }}
+                </div>
+
+                <button
+                  type="submit"
+                  :disabled="loading"
+                  class="w-full py-3 rounded-lg bg-[#10291a] hover:bg-[#2c4434] disabled:opacity-50 text-white font-mono-num uppercase tracking-[0.14em] text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors"
+                >
+                  <KeyRound class="w-4 h-4 text-[#c6f35c]" />
+                  <span>{{ loading ? 'Memverifikasi...' : 'Masuk dengan Email' }}</span>
+                  <ArrowRight class="w-4 h-4 text-[#c6f35c]" />
+                </button>
+              </form>
+            </template>
+
+            <!-- REGISTER WARGA / DONATUR FORM -->
+            <template v-else>
+              <div class="mt-5">
+                <span class="chip">Registrasi Warga / Donatur</span>
+                <h1 class="font-display text-2xl sm:text-3xl font-medium tracking-[-0.03em] text-[#10291a] mt-3 leading-tight">
+                  Daftar Akun Donatur
+                </h1>
+                <p class="text-xs sm:text-sm text-[#2c4434]/80 mt-2 leading-relaxed">
+                  Buat akun warga/donatur untuk mengajukan donasi barang bencana dan melacak status penyaluran
+                  hingga diterima di posko.
+                </p>
               </div>
 
-              <button
-                type="submit"
-                :disabled="loading"
-                class="w-full py-3 rounded-lg bg-[#10291a] hover:bg-[#2c4434] disabled:opacity-50 text-white font-mono-num uppercase tracking-[0.14em] text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors"
-              >
-                <KeyRound class="w-4 h-4 text-[#c6f35c]" />
-                <span>{{ loading ? 'Memverifikasi...' : 'Masuk dengan Email' }}</span>
-                <ArrowRight class="w-4 h-4 text-[#c6f35c]" />
-              </button>
-            </form>
+              <form class="mt-5 space-y-3.5" @submit.prevent="handleRegister">
+                <div>
+                  <label class="block text-[11px] font-mono-num uppercase tracking-wider text-[#2c4434]/75 mb-1">
+                    Nama Lengkap
+                  </label>
+                  <div class="relative">
+                    <User class="w-4 h-4 text-[#2c4434]/45 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      v-model="regForm.nama_lengkap"
+                      type="text"
+                      required
+                      minlength="2"
+                      placeholder="Mis. Andi Pratama"
+                      class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#f6f7f4] border border-[#10291a]/15 text-sm text-[#10291a] focus:outline-none focus:border-[#10291a]"
+                    />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-[11px] font-mono-num uppercase tracking-wider text-[#2c4434]/75 mb-1">
+                      Email
+                    </label>
+                    <div class="relative">
+                      <Mail class="w-4 h-4 text-[#2c4434]/45 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        v-model="regForm.email"
+                        type="email"
+                        required
+                        placeholder="nama@email.com"
+                        class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#f6f7f4] border border-[#10291a]/15 text-sm text-[#10291a] focus:outline-none focus:border-[#10291a]"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-[11px] font-mono-num uppercase tracking-wider text-[#2c4434]/75 mb-1">
+                      No. Telepon (Opsional)
+                    </label>
+                    <div class="relative">
+                      <Phone class="w-4 h-4 text-[#2c4434]/45 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        v-model="regForm.no_telepon"
+                        type="tel"
+                        placeholder="0812xxxxxxxx"
+                        class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#f6f7f4] border border-[#10291a]/15 text-sm text-[#10291a] focus:outline-none focus:border-[#10291a]"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-[11px] font-mono-num uppercase tracking-wider text-[#2c4434]/75 mb-1">
+                      Password
+                    </label>
+                    <input
+                      v-model="regForm.password"
+                      type="password"
+                      required
+                      minlength="6"
+                      placeholder="Min. 6 karakter"
+                      class="w-full px-3.5 py-2.5 rounded-xl bg-[#f6f7f4] border border-[#10291a]/15 text-sm text-[#10291a] focus:outline-none focus:border-[#10291a]"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-mono-num uppercase tracking-wider text-[#2c4434]/75 mb-1">
+                      Ulangi Password
+                    </label>
+                    <input
+                      v-model="regForm.confirm_password"
+                      type="password"
+                      required
+                      minlength="6"
+                      placeholder="Ulangi password"
+                      class="w-full px-3.5 py-2.5 rounded-xl bg-[#f6f7f4] border border-[#10291a]/15 text-sm text-[#10291a] focus:outline-none focus:border-[#10291a]"
+                    />
+                  </div>
+                </div>
+
+                <div
+                  v-if="errorMsg"
+                  class="rounded-xl bg-[#d93829]/10 border border-[#d93829]/30 px-3.5 py-2.5 text-xs text-[#d93829] font-medium"
+                >
+                  {{ errorMsg }}
+                </div>
+
+                <button
+                  type="submit"
+                  :disabled="loading"
+                  class="w-full py-3 rounded-lg bg-[#10291a] hover:bg-[#2c4434] disabled:opacity-50 text-white font-mono-num uppercase tracking-[0.14em] text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors"
+                >
+                  <UserPlus class="w-4 h-4 text-[#c6f35c]" />
+                  <span>{{ loading ? 'Mendaftarkan...' : 'Daftar & Masuk sebagai Donatur' }}</span>
+                </button>
+              </form>
+            </template>
           </div>
 
           <div class="mt-6 pt-4 border-t border-[#10291a]/10 flex items-center gap-2 text-[11px] text-[#2c4434]/70">
             <ShieldCheck class="w-4 h-4 text-[#4f8a12] shrink-0" />
-            <span>Semua mutasi stok, distribusi, disposal &amp; konfirmasi otomatis dicatat ke <strong class="text-[#10291a]">audit_log</strong>.</span>
+            <span>Melihat peta 3D &amp; transparansi gratis tanpa login. Login diperlukan untuk berdonasi atau mengelola stok.</span>
           </div>
         </section>
 
-        <!-- Right: 1-Click Demo Account Selector by Role (Petugas Gudang / Petugas Posko) -->
+        <!-- Right: 1-Click Demo Account Selector by Role -->
         <section class="lg:col-span-7 rounded-[22px] moss-glass-strong p-6 flex flex-col">
           <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#10291a]/10">
             <div>
               <span class="font-mono-num text-[10.5px] uppercase tracking-[0.14em] text-[#4f8a12] font-semibold">
-                Uji Isolasi Data Per Lokasi
+                Akses Cepat Pengujian Database 3NF
               </span>
               <h2 class="font-display text-lg font-semibold text-[#10291a] mt-0.5">
-                Pilih Akun Aktif dari Database 3NF
+                Pilih Akun Aktif (Petugas / Warga)
               </h2>
             </div>
 
-            <div class="inline-flex p-1 rounded-lg bg-[#e7ebe8] border border-[#10291a]/10 text-[11px] font-mono-num uppercase tracking-wider">
+            <div class="inline-flex flex-wrap p-1 rounded-lg bg-[#e7ebe8] border border-[#10291a]/10 text-[11px] font-mono-num uppercase tracking-wider">
               <button
                 type="button"
                 @click="activeRoleTab = 'petugas_gudang'"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md transition-colors"
                 :class="activeRoleTab === 'petugas_gudang' ? 'bg-[#10291a] text-[#c6f35c] font-semibold' : 'text-[#2c4434]'"
               >
                 <Warehouse class="w-3.5 h-3.5" />
-                Petugas Gudang
+                Gudang
               </button>
               <button
                 type="button"
                 @click="activeRoleTab = 'petugas_posko'"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md transition-colors"
                 :class="activeRoleTab === 'petugas_posko' ? 'bg-[#10291a] text-[#c6f35c] font-semibold' : 'text-[#2c4434]'"
               >
                 <Tent class="w-3.5 h-3.5" />
-                Petugas Posko
+                Posko
+              </button>
+              <button
+                type="button"
+                @click="activeRoleTab = 'warga_donatur'"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md transition-colors"
+                :class="activeRoleTab === 'warga_donatur' ? 'bg-[#10291a] text-[#c6f35c] font-semibold' : 'text-[#2c4434]'"
+              >
+                <Heart class="w-3.5 h-3.5" />
+                Warga
               </button>
             </div>
           </div>
 
-          <div class="mt-4 flex-1 overflow-y-auto moss-scroll max-h-[380px] pr-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="mt-4 flex-1 overflow-y-auto moss-scroll max-h-[410px] pr-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button
               v-for="acc in filteredAccounts"
               :key="acc.id_akun"
@@ -203,14 +421,14 @@ async function handleQuickLogin(acc) {
             >
               <div class="flex items-center justify-between gap-2">
                 <span class="font-mono-num text-[10.5px] font-semibold px-2 py-0.5 rounded bg-[#c6f35c] text-[#10291a]">
-                  {{ acc.id_gudang || acc.id_posko }}
+                  {{ acc.id_gudang || acc.id_posko || 'DONATUR' }}
                 </span>
                 <span class="font-mono-num text-[10px] opacity-60">{{ acc.id_akun }}</span>
               </div>
               <div class="font-semibold text-sm mt-2 leading-snug">
-                {{ acc.nama_gudang || acc.nama_posko }}
+                {{ acc.nama_gudang || acc.nama_posko || acc.nama_lengkap }}
               </div>
-              <div class="text-xs opacity-70 mt-0.5">
+              <div class="text-xs opacity-70 mt-0.5 truncate">
                 {{ acc.nama_lengkap }} · {{ acc.email }}
               </div>
             </button>

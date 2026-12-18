@@ -7,11 +7,14 @@ import {
   Clock,
   FileText,
   Heart,
+  Lock,
+  LogIn,
   MapPin,
   Search,
   ShieldCheck,
   Sparkles,
   Truck,
+  UserPlus,
   Users,
   X,
 } from 'lucide-vue-next'
@@ -24,6 +27,10 @@ const props = defineProps({
   role: {
     type: Object,
     required: true,
+  },
+  isAuthenticated: {
+    type: Boolean,
+    default: false,
   },
   locations: {
     type: Array,
@@ -61,6 +68,7 @@ const emit = defineEmits([
   'approve-request',
   'dispatch-fefo',
   'submit-donation',
+  'require-auth',
 ])
 
 const batchFilter = ref('semua')
@@ -384,6 +392,31 @@ function handleCreateDonation() {
 
         <!-- ==================== 3. PERMINTAAN & DISTRIBUSI FEFO ==================== -->
         <template v-else-if="activeTab === 'distribution'">
+          <div
+            v-if="!isAuthenticated"
+            class="rounded-2xl bg-[#10291a] text-white p-4 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-full bg-[#c6f35c]/15 text-[#c6f35c] flex items-center justify-center shrink-0">
+                <Lock class="w-4 h-4" />
+              </div>
+              <div>
+                <div class="text-xs font-semibold">Aksi Distribusi FEFO &amp; Persetujuan Memerlukan Login</div>
+                <div class="text-[11px] text-white/70 mt-0.5">
+                  Anda dapat memantau daftar permintaan secara publik. Masuk sebagai Petugas Gudang atau Admin BPBD untuk memproses pengiriman.
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              @click="emit('require-auth', 'login')"
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#c6f35c] hover:bg-[#a9dd3a] text-[#10291a] text-[11px] font-mono-num uppercase tracking-wider font-semibold transition-colors"
+            >
+              <LogIn class="w-3.5 h-3.5" />
+              Masuk Sekarang
+            </button>
+          </div>
+
           <div class="space-y-3">
             <div
               v-for="req in requests"
@@ -443,21 +476,28 @@ function handleCreateDonation() {
                 <button
                   v-if="req.status === 'diajukan'"
                   type="button"
-                  @click="emit('approve-request', req.id)"
-                  class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#c6f35c] hover:bg-[#a9dd3a] text-[#10291a] text-[11px] font-mono-num uppercase tracking-wider font-semibold transition-colors"
+                  @click="isAuthenticated ? emit('approve-request', req.id) : emit('require-auth', 'login')"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-[11px] font-mono-num uppercase tracking-wider font-semibold transition-colors"
+                  :class="
+                    isAuthenticated
+                      ? 'bg-[#c6f35c] hover:bg-[#a9dd3a] text-[#10291a]'
+                      : 'bg-[#e7ebe8] hover:bg-[#10291a] hover:text-[#c6f35c] text-[#10291a]'
+                  "
                 >
-                  <CheckCircle2 class="w-3.5 h-3.5" />
-                  Setujui
+                  <CheckCircle2 v-if="isAuthenticated" class="w-3.5 h-3.5" />
+                  <Lock v-else class="w-3.5 h-3.5" />
+                  {{ isAuthenticated ? 'Setujui' : 'Login untuk Setujui' }}
                 </button>
 
                 <button
                   v-else-if="req.status !== 'dipenuhi'"
                   type="button"
-                  @click="emit('dispatch-fefo', req.id)"
+                  @click="isAuthenticated ? emit('dispatch-fefo', req.id) : emit('require-auth', 'login')"
                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#10291a] hover:bg-[#2c4434] text-white text-[11px] font-mono-num uppercase tracking-wider font-medium transition-colors"
                 >
-                  <Truck class="w-3.5 h-3.5 text-[#c6f35c]" />
-                  Kirim FEFO
+                  <Truck v-if="isAuthenticated" class="w-3.5 h-3.5 text-[#c6f35c]" />
+                  <Lock v-else class="w-3.5 h-3.5 text-[#c6f35c]" />
+                  {{ isAuthenticated ? 'Kirim FEFO' : 'Login untuk Kirim FEFO' }}
                 </button>
 
                 <span v-else class="inline-flex items-center gap-1 text-xs text-[#4f8a12] font-mono-num font-semibold">
@@ -550,7 +590,44 @@ function handleCreateDonation() {
                 Hanya donasi barang (BR-19). Sisa masa simpan &gt;30 hari agar lolos verifikasi otomatis (BR-20).
               </p>
 
-              <form class="space-y-2.5 text-xs" @submit.prevent="handleCreateDonation">
+              <!-- Guest Gate: Wajib Login / Register untuk Donasi -->
+              <div
+                v-if="!isAuthenticated"
+                class="rounded-2xl bg-[#f6f7f4] border border-[#10291a]/12 p-5 text-center space-y-3.5"
+              >
+                <div class="w-11 h-11 rounded-full bg-[#10291a] text-[#c6f35c] mx-auto flex items-center justify-center">
+                  <Lock class="w-5 h-5" />
+                </div>
+                <div>
+                  <div class="font-display text-sm font-semibold text-[#10291a]">
+                    Masuk untuk Mengajukan Donasi
+                  </div>
+                  <p class="text-xs text-[#2c4434]/75 mt-1 leading-relaxed">
+                    Untuk menjaga akuntabilitas dan pelacakan donasi barang, warga/donatur wajib masuk
+                    atau mendaftar akun terlebih dahulu.
+                  </p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                  <button
+                    type="button"
+                    @click="emit('require-auth', 'login')"
+                    class="py-2.5 px-3 rounded-lg bg-[#10291a] hover:bg-[#2c4434] text-white font-mono-num uppercase tracking-wider text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <LogIn class="w-3.5 h-3.5 text-[#c6f35c]" />
+                    Masuk
+                  </button>
+                  <button
+                    type="button"
+                    @click="emit('require-auth', 'register')"
+                    class="py-2.5 px-3 rounded-lg bg-[#c6f35c] hover:bg-[#a9dd3a] text-[#10291a] font-mono-num uppercase tracking-wider text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <UserPlus class="w-3.5 h-3.5" />
+                    Daftar Warga
+                  </button>
+                </div>
+              </div>
+
+              <form v-else class="space-y-2.5 text-xs" @submit.prevent="handleCreateDonation">
                 <div>
                   <label class="text-[#2c4434] font-medium block mb-1">Komoditas (Master 3NF)</label>
                   <select

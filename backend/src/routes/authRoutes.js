@@ -3,9 +3,15 @@ import {
   demoLoginByAccountId,
   listActiveAccountsForDemo,
   loginWithCredentials,
+  registerWargaAccount,
 } from '../services/authService.js';
 import { requireAuth } from '../middlewares/authMiddleware.js';
-import { demoLoginSchema, loginSchema, parseOrThrow } from '../validators/sigraValidators.js';
+import {
+  demoLoginSchema,
+  loginSchema,
+  parseOrThrow,
+  registerWargaSchema,
+} from '../validators/sigraValidators.js';
 
 const router = Router();
 
@@ -14,6 +20,16 @@ router.post('/login', async (req, res) => {
     const { email, password } = parseOrThrow(loginSchema, req.body || {});
     const data = await loginWithCredentials(email, password);
     res.json({ status: 'ok', data });
+  } catch (err) {
+    res.status(err.statusCode || 400).json({ status: 'error', message: err.message });
+  }
+});
+
+router.post('/register', async (req, res) => {
+  try {
+    const payload = parseOrThrow(registerWargaSchema, req.body || {});
+    const data = await registerWargaAccount(payload);
+    res.status(201).json({ status: 'ok', data });
   } catch (err) {
     res.status(err.statusCode || 400).json({ status: 'error', message: err.message });
   }

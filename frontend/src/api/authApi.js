@@ -5,6 +5,11 @@ export async function loginApi(email, password) {
   return data.data
 }
 
+export async function registerWargaApi(payload) {
+  const { data } = await httpClient.post('/auth/register', payload)
+  return data.data
+}
+
 export async function demoLoginApi(id_akun) {
   const { data } = await httpClient.post('/auth/demo-login', { id_akun })
   return data.data

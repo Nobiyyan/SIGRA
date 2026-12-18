@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { queryAll, queryOne } from '../config/db.js';
+import { queryAll, queryOne, withTransaction } from '../config/db.js';
+import { nextPrefixedId, writeAuditLog } from './auditHelper.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'sigra-local-dev-secret';
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
@@ -88,6 +89,68 @@ export async function demoLoginByAccountId(idAkun) {
       peran: user.peran,
       id_gudang: user.id_gudang,
       id_posko: user.id_posko,
+    },
+    JWT_SECRET,
+    { expiresIn: JWT_EXPIRES_IN }
+  );
+
+  return { token, user };
+}
+
+export async function registerWargaAccount({ nama_lengkap, email, password, no_telepon = '' }) {
+  const normalizedEmail = email.trim().toLowerCase();
+  const passwordHash = await bcrypt.hash(password, 10);
+
+  const created = await withTransaction(async (tx) => {
+    const existing = await tx.queryOne(
+      `SELECT id_akun FROM akun WHERE LOWER(email) = LOWER(?)`,
+      [normalizedEmail]
+    );
+    if (existing) {
+      const err = new Error('Email sudah terdaftar. Silakan masuk atau gunakan email lain.');
+      err.statusCode = 409;
+      throw err;
+    }
+
+    const idAkun = await nextPrefixedId(tx, 'akun', 'id_akun', 'USR-', 2);
+    const phoneVal = no_telepon && no_telepon.trim() ? no_telepon.trim() : null;
+
+    await tx.executeSql(
+      `INSERT INTO akun (id_akun, nama_lengkap, email, password_hash, no_telepon, peran, id_gudang, id_posko, is_aktif)
+       VALUES (?, ?, ?, ?, ?, 'warga_donatur', NULL, NULL, 1)`,
+      [idAkun, nama_lengkap.trim(), normalizedEmail, passwordHash, phoneVal]
+    );
+
+    await writeAuditLog(tx, {
+      idAkun,
+      namaTabel: 'akun',
+      idRecord: idAkun,
+      aksi: 'INSERT',
+      nilaiLama: null,
+      nilaiBaru: JSON.stringify({ email: normalizedEmail, peran: 'warga_donatur' }),
+    });
+
+    return {
+      id_akun: idAkun,
+      nama_lengkap: nama_lengkap.trim(),
+      email: normalizedEmail,
+      no_telepon: phoneVal,
+      peran: 'warga_donatur',
+      id_gudang: null,
+      nama_gudang: null,
+      id_posko: null,
+      nama_posko: null,
+      is_aktif: 1,
+    };
+  });
+
+  const user = sanitizeAccount(created);
+  const token = jwt.sign(
+    {
+      sub: user.id_akun,
+      peran: user.peran,
+      id_gudang: null,
+      id_posko: null,
     },
     JWT_SECRET,
     { expiresIn: JWT_EXPIRES_IN }

@@ -1,14 +1,24 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
+import { useAuthStore } from '../stores/authStore.js'
 
 const router = useRouter()
+const auth = useAuthStore()
 const goMap = (path = '/peta') => router.push(path)
 const root = ref(null)
 const ready = ref(false)
 const activePin = ref(1)
 
 const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
+function handleLogout() {
+  auth.logout()
+}
+
+function goPortal() {
+  router.push(auth.defaultHomeForUser())
+}
 
 /* ================= DATA ================= */
 const steps = [
@@ -44,10 +54,10 @@ const features = [
 ]
 
 const actors = [
-  { role: 'Admin / Koordinator BPBD', d: 'Mengelola master data, menyetujui permintaan, menetapkan prioritas, dan mengawasi seluruh data.' },
-  { role: 'Petugas Gudang', d: 'Mencatat stok masuk, memproses distribusi, dan mencatat disposal di gudangnya sendiri.' },
-  { role: 'Petugas Posko', d: 'Mengajukan permintaan, mengonfirmasi penerimaan, dan memperbarui data pengungsi.' },
-  { role: 'Warga / Donatur', d: 'Memantau transparansi, mengajukan donasi, melacak kodenya, dan membuat laporan warga.' },
+  { role: 'Warga / Donatur', d: 'Memantau peta 3D secara publik, mendaftar akun untuk mengajukan donasi barang, dan melacak kode penyalurannya.', cta: 'Daftar Donatur', path: '/login?mode=register' },
+  { role: 'Petugas Gudang', d: 'Mencatat stok masuk per batch, memproses distribusi FEFO, dan mencatat disposal di gudangnya sendiri.', cta: 'Masuk Gudang', path: '/login?role=gudang' },
+  { role: 'Petugas Posko', d: 'Mengajukan permintaan kebutuhan, mengonfirmasi penerimaan barang, dan memperbarui data pengungsi.', cta: 'Masuk Posko', path: '/login?role=posko' },
+  { role: 'Admin / Koordinator BPBD', d: 'Mengelola master data, menyetujui permintaan posko, menetapkan prioritas, dan mengawasi seluruh wilayah.', cta: 'Masuk Admin', path: '/login' },
 ]
 
 const stats = [
@@ -170,35 +180,62 @@ onBeforeUnmount(() => {
         <span>SIGRA</span>
       </a>
       <div class="menu">
+        <a href="#peta3d" @click.prevent="jump('peta3d')">Peta 3D</a>
         <a href="#alur" @click.prevent="jump('alur')">Alur FEFO</a>
         <a href="#prioritas" @click.prevent="jump('prioritas')">Prioritas</a>
         <a href="#fitur" @click.prevent="jump('fitur')">Fitur</a>
         <a href="#peran" @click.prevent="jump('peran')">Peran</a>
-        <a href="/login" @click.prevent="goMap('/login')">Portal Petugas</a>
       </div>
-      <a class="cta" href="/peta" @click.prevent="goMap('/peta')">
-        <span>Buka peta 3D</span><span class="cta-box">›</span>
-      </a>
+      <div class="nav-auth">
+        <template v-if="!auth.isAuthenticated.value">
+          <button type="button" class="nav-btn ghost" @click="goMap('/login')">Masuk</button>
+          <button type="button" class="nav-btn solid" @click="goMap('/login?mode=register')">
+            <span>Daftar</span>
+            <span class="nav-dot" aria-hidden="true">›</span>
+          </button>
+        </template>
+        <template v-else>
+          <button type="button" class="nav-btn ghost" @click="goPortal">
+            {{ auth.user.value?.nama_lengkap }}
+          </button>
+          <button type="button" class="nav-btn solid" @click="handleLogout">Keluar</button>
+        </template>
+      </div>
     </nav>
 
     <!-- HERO -->
     <header id="top" class="hero">
       <div class="hero-copy">
-        <span class="chip rv">Siaga Segera · Kalimantan</span>
+        <span class="chip rv">Siaga Segera · Kalimantan · Peta 3D Publik</span>
         <h1 class="rv" style="--d: 80ms">Siaga Logistik Kalimantan</h1>
         <p class="lead rv" style="--d: 160ms">
-          Sistem basis data untuk mengelola stok, distribusi, dan penerimaan logistik bencana oleh BPBD, gudang, posko, dan warga.
+          Pantau sebaran posko, gudang BPBD, dan rute distribusi bencana di <strong>Peta 3D Kalimantan</strong> secara terbuka tanpa login. Masuk atau daftar sebagai donatur untuk berdonasi dan mengelola pengiriman FEFO.
         </p>
         <div class="hero-cta rv" style="--d: 240ms">
-          <button type="button" class="cta" @click="goMap('/peta')">
-            <span>Masuk peta 3D</span><span class="cta-box">›</span>
+          <button type="button" class="btn-primary" @click="goMap('/peta?mode=3d')">
+            <span>Jelajahi Peta 3D</span>
+            <span class="btn-pill">Tanpa Login ›</span>
           </button>
-          <button type="button" class="cta quiet" @click="jump('alur')">Lihat alur FEFO</button>
+          <button
+            v-if="!auth.isAuthenticated.value"
+            type="button"
+            class="btn-secondary"
+            @click="goMap('/login?mode=register')"
+          >
+            Daftar Warga / Donatur
+          </button>
+          <button
+            v-else
+            type="button"
+            class="btn-secondary"
+            @click="goPortal"
+          >
+            Buka Portal Saya
+          </button>
         </div>
         <div class="hud rv" style="--d: 320ms">
-          <pre class="mono">LAT  0.5170° S
-LON 117.145° E
-DATA CONTOH</pre>
+          <pre class="mono">LAT  0.5170° S · LON 117.145° E
+PETA 3D TERBUKA · AKSI WAJIB LOGIN</pre>
         </div>
       </div>
 
@@ -239,6 +276,10 @@ DATA CONTOH</pre>
             <span class="dot">+</span>
             <span class="tip"><b>{{ p.label }}</b><em class="mono">{{ p.value }}</em></span>
           </button>
+          <button type="button" class="island-launch" @click="goMap('/peta?mode=3d')">
+            <span class="mono">Buka Peta 3D Real-Time</span>
+            <span class="cta-box">›</span>
+          </button>
         </div>
         <svg class="fern" viewBox="0 0 640 420" aria-hidden="true">
           <g v-for="(f, i) in fronds" :key="i" :transform="`translate(${f.x} 430) rotate(${f.r})`">
@@ -257,6 +298,92 @@ DATA CONTOH</pre>
       <div v-for="(s, i) in stats" :key="s.label" class="strip-i rv" :style="{ '--d': i * 90 + 'ms' }">
         <div class="strip-n"><span class="cnt" :data-to="s.to">0</span></div>
         <div class="strip-l">{{ s.label }}</div>
+      </div>
+    </section>
+
+    <!-- HIGHLIGHT FITUR UTAMA: PETA 3D KALIMANTAN -->
+    <section id="peta3d" class="map-spot">
+      <div class="map-spot-in rv">
+        <div class="map-spot-l">
+          <span class="chip">Fitur Utama · Peta 3D Interaktif</span>
+          <h2>Lihat kondisi logistik Kalimantan secara langsung di Peta 3D</h2>
+          <p class="map-spot-p">
+            Peta 3D SIGRA memvisualisasikan elevasi nyata Kalimantan, titik posko kritis, stok gudang BPBD, dan jalur distribusi logistik.
+            Siapa pun bisa membuka dan memantau peta tanpa akun — sementara aksi operasional dan donasi dilindungi login.
+          </p>
+
+          <div class="access-grid">
+            <div class="access-card open">
+              <span class="mono access-tag">Terbuka · Tanpa Login</span>
+              <h3>Eksplorasi Peta 3D &amp; Transparansi</h3>
+              <p>Lihat peta 3D/2D Kalimantan, klik pin posko &amp; gudang, cek skor prioritas, dan lacak kode donasi.</p>
+            </div>
+            <div class="access-card gated">
+              <span class="mono access-tag">Wajib Masuk / Daftar</span>
+              <h3>Donasi Warga &amp; Distribusi FEFO</h3>
+              <p>Daftar sebagai Warga/Donatur untuk berdonasi barang, atau masuk sebagai Petugas untuk kirim FEFO &amp; kelola stok.</p>
+            </div>
+          </div>
+
+          <div class="map-spot-actions">
+            <button type="button" class="btn-lime" @click="goMap('/peta?mode=3d')">
+              <span>Buka Peta 3D Sekarang</span>
+              <span class="mono">→</span>
+            </button>
+            <button
+              v-if="!auth.isAuthenticated.value"
+              type="button"
+              class="btn-outline-light"
+              @click="goMap('/login?mode=register')"
+            >
+              Daftar Akun Donatur
+            </button>
+            <button
+              v-if="!auth.isAuthenticated.value"
+              type="button"
+              class="btn-outline-light"
+              @click="goMap('/login')"
+            >
+              Masuk Petugas / Admin
+            </button>
+          </div>
+        </div>
+
+        <div class="map-spot-r">
+          <div class="map-preview">
+            <div class="map-preview-top">
+              <span class="mono">KALIMANTAN · 3D TERRAIN + 2D MODE</span>
+              <span class="live-pill mono">● PUBLIK</span>
+            </div>
+            <div class="map-preview-metrics">
+              <div>
+                <strong>5</strong>
+                <span class="mono">Provinsi</span>
+              </div>
+              <div>
+                <strong>6</strong>
+                <span class="mono">Gudang BPBD</span>
+              </div>
+              <div>
+                <strong>14</strong>
+                <span class="mono">Posko Aktif</span>
+              </div>
+            </div>
+            <ul class="map-preview-list">
+              <li><span>01</span> Terrain 3D elevasi nyata + gedung OSM &amp; rute suplai animasi</li>
+              <li><span>02</span> Klik pin untuk melihat stok kritis, pengungsi, dan rekomendasi FEFO</li>
+              <li><span>03</span> Beralih mulus antara tampilan Peta 3D dan Peta 2D cakupan</li>
+            </ul>
+            <div class="map-preview-foot">
+              <button type="button" class="mini-launch" @click="goMap('/peta?mode=3d')">
+                Mulai Mode 3D ›
+              </button>
+              <button type="button" class="mini-launch alt" @click="goMap('/peta?mode=2d')">
+                Mulai Mode 2D ›
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -372,6 +499,9 @@ DATA CONTOH</pre>
         <div v-for="(a, i) in actors" :key="a.role" class="actor rv" :style="{ '--d': i * 100 + 'ms' }">
           <h3>{{ a.role }}</h3>
           <p>{{ a.d }}</p>
+          <button type="button" class="actor-link mono" @click="goMap(a.path)">
+            {{ a.cta }} →
+          </button>
         </div>
       </div>
     </section>
@@ -379,11 +509,22 @@ DATA CONTOH</pre>
     <!-- CTA -->
     <section class="end">
       <div class="end-in rv">
-        <span class="chip">Peta diorama 3D</span>
-        <h2>Lihat posko, gudang, dan rute distribusi Kalimantan dalam satu peta</h2>
-        <button type="button" class="cta" @click="goMap('/peta')">
-          <span>Masuk ke peta 3D Kalimantan</span><span class="cta-box">›</span>
-        </button>
+        <span class="chip">Peta 3D &amp; Donasi Warga</span>
+        <h2>Pantau logistik Kalimantan di Peta 3D atau daftar jadi donatur sekarang</h2>
+        <div class="hero-cta">
+          <button type="button" class="btn-primary" @click="goMap('/peta?mode=3d')">
+            <span>Masuk ke Peta 3D Kalimantan</span>
+            <span class="btn-pill">Publik ›</span>
+          </button>
+          <button
+            v-if="!auth.isAuthenticated.value"
+            type="button"
+            class="btn-secondary"
+            @click="goMap('/login?mode=register')"
+          >
+            Daftar Warga / Donatur
+          </button>
+        </div>
       </div>
       <footer class="foot mono">SIGRA · Siaga Segera · Proyek UAS Basis Data</footer>
     </section>
@@ -429,6 +570,115 @@ h1, h2, h3, h4, p { margin: 0; }
 .cta-box { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 3px; background: var(--lime); color: var(--ink); font-size: 15px; line-height: 1; transition: transform 0.2s; }
 .cta:hover .cta-box { transform: translateX(3px); }
 .cta.quiet { color: var(--ink2); text-decoration: underline; text-underline-offset: 5px; text-decoration-color: var(--lime2); text-decoration-thickness: 2px; }
+
+/* NAV AUTH BUTTONS */
+.nav-auth { display: flex; align-items: center; gap: 10px; }
+.nav-btn {
+  display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 15px;
+  border-radius: 999px; cursor: pointer; font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; transition: all 0.2s;
+}
+.nav-btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); }
+.nav-btn.ghost:hover { background: var(--paper); border-color: var(--ink); }
+.nav-btn.solid { background: var(--ink); border: 1px solid var(--ink); color: #fff; font-weight: 500; }
+.nav-btn.solid:hover { background: var(--ink2); }
+.nav-dot { color: var(--lime); font-size: 14px; line-height: 1; }
+
+/* PROMINENT HERO & CTA BUTTONS */
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 12px; padding: 12px 14px 12px 20px;
+  border: 0; border-radius: 999px; background: var(--ink); color: #fff; cursor: pointer;
+  font-family: 'Inter Tight', system-ui, sans-serif; font-size: 15px; font-weight: 500;
+  box-shadow: 0 14px 32px rgba(16, 41, 26, 0.2); transition: transform 0.2s, background 0.2s;
+}
+.btn-primary:hover { background: var(--ink2); transform: translateY(-1px); }
+.btn-pill {
+  padding: 5px 11px; border-radius: 999px; background: var(--lime); color: var(--ink);
+  font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10.5px; font-weight: 500;
+  text-transform: uppercase; letter-spacing: 0.1em;
+}
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 8px; padding: 13px 20px;
+  border: 1px solid rgba(16, 41, 26, 0.24); border-radius: 999px; background: rgba(255, 255, 255, 0.72);
+  color: var(--ink); cursor: pointer; font-family: 'Inter Tight', system-ui, sans-serif;
+  font-size: 14.5px; font-weight: 500; transition: all 0.2s;
+}
+.btn-secondary:hover { background: #fff; border-color: var(--ink); }
+
+.island-launch {
+  position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); z-index: 6;
+  display: inline-flex; align-items: center; gap: 10px; padding: 9px 12px 9px 16px;
+  border-radius: 999px; border: 1px solid rgba(16, 41, 26, 0.16);
+  background: rgba(246, 248, 245, 0.9); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  color: var(--ink); cursor: pointer; font-size: 10.5px;
+  box-shadow: 0 12px 28px rgba(16, 41, 26, 0.16); transition: transform 0.2s, background 0.2s;
+}
+.island-launch:hover { background: #fff; transform: translateX(-50%) translateY(-2px); }
+
+/* HIGHLIGHT PETA 3D SECTION */
+.map-spot { padding: clamp(28px, 4vw, 56px) clamp(12px, 2vw, 32px) 0; }
+.map-spot-in {
+  display: grid; grid-template-columns: 1.2fr 0.95fr; gap: clamp(24px, 4vw, 56px); align-items: center;
+  padding: clamp(32px, 5vw, 68px) clamp(20px, 4vw, 56px); border-radius: 22px; color: #fff;
+  background: radial-gradient(65% 70% at 88% 12%, rgba(198, 243, 92, 0.22), transparent 65%),
+              radial-gradient(60% 60% at 12% 100%, #2c4434, transparent 70%), var(--ink);
+}
+.map-spot-l { display: grid; gap: 20px; justify-items: start; }
+.map-spot-l h2 { font-weight: 500; font-size: clamp(28px, 3.6vw, 52px); line-height: 1.02; letter-spacing: -0.04em; color: #fff; max-width: 18ch; }
+.map-spot-p { font-size: 15px; line-height: 1.5; color: rgba(255, 255, 255, 0.8); max-width: 54ch; }
+.access-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+.access-card {
+  padding: 16px; border-radius: 16px; display: grid; gap: 6px;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.access-card.open { border-color: rgba(198, 243, 92, 0.45); background: rgba(198, 243, 92, 0.08); }
+.access-tag { font-size: 10px; color: var(--lime); }
+.access-card.gated .access-tag { color: rgba(255, 255, 255, 0.7); }
+.access-card h3 { font-size: 15px; font-weight: 500; color: #fff; }
+.access-card p { font-size: 12.5px; line-height: 1.45; color: rgba(255, 255, 255, 0.72); }
+
+.map-spot-actions { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 4px; }
+.btn-lime {
+  display: inline-flex; align-items: center; gap: 10px; padding: 13px 20px; border: 0; border-radius: 999px;
+  background: var(--lime); color: var(--ink); cursor: pointer; font-weight: 600; font-size: 14px;
+  transition: transform 0.2s, background 0.2s;
+}
+.btn-lime:hover { background: var(--lime2); transform: translateY(-1px); }
+.btn-outline-light {
+  display: inline-flex; align-items: center; padding: 12px 18px; border-radius: 999px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #fff; font-size: 13.5px; font-weight: 500; transition: all 0.2s;
+}
+.btn-outline-light:hover { background: rgba(255, 255, 255, 0.16); border-color: var(--lime); }
+
+.map-preview {
+  padding: 22px; border-radius: 20px; display: grid; gap: 18px;
+  background: rgba(246, 248, 245, 0.08); border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+}
+.map-preview-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 10px; color: rgba(255, 255, 255, 0.72); }
+.live-pill { padding: 3px 9px; border-radius: 999px; background: rgba(198, 243, 92, 0.18); color: var(--lime); font-size: 10px; }
+.map-preview-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px 0; border-top: 1px solid rgba(255, 255, 255, 0.14); border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+.map-preview-metrics strong { display: block; font-size: 32px; font-weight: 500; line-height: 1; color: var(--lime); letter-spacing: -0.04em; }
+.map-preview-metrics span { display: block; margin-top: 5px; font-size: 9.5px; color: rgba(255, 255, 255, 0.68); }
+.map-preview-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 13px; color: rgba(255, 255, 255, 0.85); }
+.map-preview-list li { display: flex; gap: 10px; line-height: 1.4; }
+.map-preview-list li span { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--lime); flex-shrink: 0; }
+.map-preview-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mini-launch {
+  padding: 10px 12px; border-radius: 10px; border: 0; background: var(--lime); color: var(--ink);
+  font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.1em; cursor: pointer; transition: background 0.2s;
+}
+.mini-launch:hover { background: var(--lime2); }
+.mini-launch.alt { background: rgba(255, 255, 255, 0.12); color: #fff; }
+.mini-launch.alt:hover { background: rgba(255, 255, 255, 0.2); }
+
+.actor-link {
+  margin-top: 8px; padding: 0; border: 0; background: none; cursor: pointer; width: fit-content;
+  color: var(--lime-ink); font-size: 10.5px; font-weight: 600; transition: transform 0.2s;
+}
+.actor-link:hover { transform: translateX(3px); }
 
 /* HERO */
 .hero {
@@ -564,7 +814,7 @@ h1, h2, h3, h4, p { margin: 0; }
   .steps { grid-template-columns: 1fr; border-top: 0; border-left: 1px solid var(--line); gap: 14px; }
   .step { grid-template-columns: 34px 1fr; padding: 0 0 0 16px; }
   .step::before { top: 5px; left: -4px; }
-  .fefo, .tele-in, .feats, .actors { grid-template-columns: 1fr; }
+  .fefo, .tele-in, .feats, .actors, .map-spot-in, .access-grid { grid-template-columns: 1fr; }
   .actor, .actor + .actor { padding: 18px 0 8px; border-left: 0; border-top: 1px solid var(--line); }
 }
 @media (prefers-reduced-motion: reduce) {

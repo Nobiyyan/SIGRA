@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { verifyAccessToken } from '../services/authService.js';
+import { requireAuth, requireRole } from '../middlewares/authMiddleware.js';
 import {
   getSigraOverview,
   approveRequestInDb,
@@ -9,6 +9,7 @@ import {
 
 const router = Router();
 
+// Publik — boleh diakses tanpa login untuk melihat peta 3D/2D & transparansi
 router.get('/overview', async (_req, res) => {
   try {
     const data = await getSigraOverview();
@@ -18,37 +19,38 @@ router.get('/overview', async (_req, res) => {
   }
 });
 
-router.post('/requests/:id/approve', async (req, res) => {
+// Wajib login sebagai Admin BPBD
+router.post('/requests/:id/approve', requireAuth, requireRole('admin'), async (req, res) => {
   try {
-    const authHeader = req.headers.authorization || '';
-    if (authHeader.startsWith('Bearer ')) {
-      const decoded = verifyAccessToken(authHeader.slice(7).trim());
-      if (decoded.peran !== 'admin') {
-        return res.status(403).json({
-          status: 'error',
-          message: 'Hanya Admin BPBD yang dapat menyetujui permintaan posko (BR-28)',
-        });
-      }
+    const result = await approveRequestInDb(req.params.id, req.user.id_akun);
+    res.json({ status: 'ok', data: result });
+  } catch (err) {
+    res.status(400).json({ status: 'error', message: err.message });
+  }
+});
+
+// Wajib login sebagai Petugas Gudang atau Admin BPBD
+router.post(
+  '/requests/:id/dispatch',
+  requireAuth,
+  requireRole('petugas_gudang', 'admin'),
+  async (req, res) => {
+    try {
+      const result = await dispatchFefoInDb(req.params.id, req.user.id_akun);
+      res.json({ status: 'ok', data: result });
+    } catch (err) {
+      res.status(400).json({ status: 'error', message: err.message });
     }
-    const result = await approveRequestInDb(req.params.id, req.body?.idAdmin || 'USR-01');
-    res.json({ status: 'ok', data: result });
-  } catch (err) {
-    res.status(400).json({ status: 'error', message: err.message });
   }
-});
+);
 
-router.post('/requests/:id/dispatch', async (req, res) => {
+// Wajib login (Warga/Donatur atau akun terautentikasi) untuk mengajukan donasi barang
+router.post('/donations', requireAuth, async (req, res) => {
   try {
-    const result = await dispatchFefoInDb(req.params.id, req.body?.idPetugasGudang || 'USR-04');
-    res.json({ status: 'ok', data: result });
-  } catch (err) {
-    res.status(400).json({ status: 'error', message: err.message });
-  }
-});
-
-router.post('/donations', async (req, res) => {
-  try {
-    const result = await createDonationInDb(req.body || {});
+    const result = await createDonationInDb({
+      ...(req.body || {}),
+      idDonatur: req.user.id_akun,
+    });
     res.status(201).json({ status: 'ok', data: result });
   } catch (err) {
     res.status(400).json({ status: 'error', message: err.message });
