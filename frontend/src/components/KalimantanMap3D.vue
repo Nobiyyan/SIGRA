@@ -51,6 +51,10 @@ const props = defineProps({
     type: String,
     default: 'admin',
   },
+  embedded: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const emit = defineEmits(['select', 'open-action'])
@@ -943,7 +947,10 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Bottom-Left Real 3D Terrain Telemetry Callout -->
-    <div class="pointer-events-none absolute bottom-6 left-20 z-40 hidden lg:block px-3.5 py-2 rounded-xl moss-glass border-l-4 border-l-[#c6f35c]">
+    <div
+      class="pointer-events-none absolute z-40 hidden lg:block px-3.5 py-2 rounded-xl moss-glass border-l-4 border-l-[#c6f35c]"
+      :class="embedded ? 'bottom-4 left-4' : 'bottom-6 left-20'"
+    >
       <div class="font-mono-num text-[10.5px] uppercase tracking-[0.14em] text-[#10291a] font-semibold">
         Peta 3D Indonesia · Demo Aktif: Kalimantan (Karhutla &amp; Banjir)
       </div>

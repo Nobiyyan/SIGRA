@@ -44,6 +44,11 @@ export async function dispatchFefoApi(idPermintaan) {
   return data.data
 }
 
+export async function fetchMyDonationsApi() {
+  const { data } = await httpClient.get('/donations/mine')
+  return data.data
+}
+
 export async function createDonationApi(payload) {
   const { data } = await httpClient.post('/donations', payload)
   return data.data

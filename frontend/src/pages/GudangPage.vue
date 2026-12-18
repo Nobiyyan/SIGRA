@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Clock,
   FileText,
+  LayoutDashboard,
   LogOut,
   Map as MapIcon,
   PackagePlus,
@@ -33,6 +34,8 @@ import {
   recordIncomingBatchApi,
   recordStockAdjustmentApi,
 } from '../api/gudangApi.js'
+import DashboardMapHighlight from '../components/DashboardMapHighlight.vue'
+import { fetchSigraOverview } from '../api/sigraApi.js'
 import { extractApiError } from '../api/httpClient.js'
 import { useAuthStore } from '../stores/authStore.js'
 
@@ -43,6 +46,8 @@ const activeTab = ref('dashboard') // 'dashboard' | 'incoming' | 'distribution' 
 const loading = ref(false)
 const submitting = ref(false)
 const toast = ref({ type: 'ok', text: '' })
+const mapLocations = ref([])
+const mapRoutes = ref([])
 const showNotif = ref(false)
 
 // Live warehouse state
@@ -169,14 +174,17 @@ async function loadAll() {
   if (!auth.isGudang.value) return
   loading.value = true
   try {
-    const [dash, reqs, dists] = await Promise.all([
+    const [dash, reqs, dists, overview] = await Promise.all([
       fetchGudangDashboardApi(),
       fetchGudangApprovedRequestsApi(),
       fetchGudangDistributionsApi(),
+      fetchSigraOverview().catch(() => ({ locations: [], routes: [] })),
     ])
     dashboard.value = dash
     approvedRequests.value = reqs
     distributions.value = dists
+    mapLocations.value = overview.locations || []
+    mapRoutes.value = overview.routes || []
 
     if (!incomingForm.value.id_komoditas && dash.commodities?.length > 0) {
       incomingForm.value.id_komoditas = dash.commodities[0].id_komoditas
@@ -450,9 +458,14 @@ function printSuratJalan() {
   window.print()
 }
 
+function handleMapAction(actionTab) {
+  if (actionTab === 'distribution') activeTab.value = 'distribution'
+  else if (actionTab === 'warehouse') activeTab.value = 'dashboard'
+}
+
 function handleLogout() {
   auth.logout()
-  router.push('/login?role=gudang')
+  router.push('/')
 }
 </script>
 
@@ -501,7 +514,7 @@ function handleLogout() {
       <header class="print:hidden sticky top-0 z-40 bg-[#e7ebe8]/90 backdrop-blur-xl border-b border-[#10291a]/10">
         <div class="max-w-7xl mx-auto px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">
-            <button type="button" @click="router.push('/')" class="inline-flex items-center gap-2">
+            <button type="button" @click="activeTab = 'dashboard'" class="inline-flex items-center gap-2">
               <svg viewBox="0 0 32 32" width="24" height="24" class="text-[#10291a]">
                 <path d="M16 2l12 7v14l-12 7-12-7V9z" fill="currentColor" />
                 <path d="M16 8c-4 4-5 9-1 16 1-5 4-9 8-11-3 0-5 1-7 3 0-3 0-5 0-8z" fill="#c6f35c" />
@@ -562,7 +575,7 @@ function handleLogout() {
               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#10291a] text-white text-[11px] font-mono-num uppercase tracking-wider hover:bg-[#2c4434]"
             >
               <LogOut class="w-3.5 h-3.5 text-[#c6f35c]" />
-              Ganti Akun
+              Keluar
             </button>
 
             <!-- Notifications Dropdown -->
@@ -600,7 +613,7 @@ function handleLogout() {
         <div class="max-w-7xl mx-auto px-5 pb-3 flex flex-wrap gap-1.5">
           <button
             v-for="tab in [
-              { id: 'dashboard', label: 'Dashboard & Stok Batch', icon: Boxes },
+              { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
               { id: 'incoming', label: 'Catat Stok Masuk', icon: PackagePlus },
               { id: 'distribution', label: `Penyaluran (${approvedRequests.length})`, icon: Truck },
               { id: 'shipments', label: `Surat Jalan & Transfer (${distributions.incomingTransfers.filter((t) => t.status === 'dikirim').length})`, icon: FileText },
@@ -643,6 +656,19 @@ function handleLogout() {
 
         <!-- ==================== TAB 1: DASHBOARD & STOK BATCH ==================== -->
         <template v-if="activeTab === 'dashboard' && dashboard">
+          <!-- Map Highlight (Primary Visual Centerpiece) -->
+          <DashboardMapHighlight
+            :badge="`Peta Cakupan Gudang · ${dashboard.gudang.id_gudang}`"
+            :title="`Peta 3D Penyaluran — ${dashboard.gudang.nama_gudang}`"
+            subtitle="Pantau posisi gudang Anda, titik posko penerima bantuan, serta jalur pengiriman aktif secara langsung."
+            :locations="mapLocations"
+            :routes="mapRoutes"
+            :focus-id="dashboard.gudang.id_gudang"
+            role-id="gudang"
+            default-mode="3d"
+            @open-action="handleMapAction"
+          />
+
           <!-- KPI Grid -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="rounded-2xl bg-white border border-[#10291a]/10 p-5">

@@ -9,6 +9,7 @@ import {
   ClipboardList,
   Clock,
   Edit3,
+  LayoutDashboard,
   Lock,
   LogOut,
   Map as MapIcon,
@@ -29,6 +30,8 @@ import {
   recordRefugeeUpdateApi,
   updatePoskoRequestApi,
 } from '../api/poskoApi.js'
+import DashboardMapHighlight from '../components/DashboardMapHighlight.vue'
+import { fetchSigraOverview } from '../api/sigraApi.js'
 import { extractApiError } from '../api/httpClient.js'
 import { useAuthStore } from '../stores/authStore.js'
 
@@ -42,6 +45,8 @@ const showNotif = ref(false)
 const toast = ref({ type: 'ok', text: '' })
 
 const dashboard = ref(null)
+const mapLocations = ref([])
+const mapRoutes = ref([])
 
 // Tab 2: Needs Request form & inline edit state
 const reqForm = ref({
@@ -105,8 +110,13 @@ async function loadAll() {
   if (!auth.isPosko.value) return
   loading.value = true
   try {
-    const data = await fetchPoskoDashboardApi()
+    const [data, overview] = await Promise.all([
+      fetchPoskoDashboardApi(),
+      fetchSigraOverview().catch(() => ({ locations: [], routes: [] })),
+    ])
     dashboard.value = data
+    mapLocations.value = overview.locations || []
+    mapRoutes.value = overview.routes || []
 
     // Pre-select first commodity that does NOT already have an active request (BR-27)
     const activeSet = new Set(data.activeCommodityIds || [])
@@ -256,9 +266,15 @@ async function submitRefugeeUpdate() {
   }
 }
 
+function handleMapAction(actionTab) {
+  if (actionTab === 'distribution' || actionTab === 'warehouse') {
+    activeTab.value = 'requests'
+  }
+}
+
 function handleLogout() {
   auth.logout()
-  router.push('/login?role=posko')
+  router.push('/')
 }
 </script>
 
@@ -306,7 +322,7 @@ function handleLogout() {
       <header class="sticky top-0 z-40 bg-[#e7ebe8]/90 backdrop-blur-xl border-b border-[#10291a]/10">
         <div class="max-w-7xl mx-auto px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">
-            <button type="button" @click="router.push('/')" class="inline-flex items-center gap-2">
+            <button type="button" @click="activeTab = 'dashboard'" class="inline-flex items-center gap-2">
               <svg viewBox="0 0 32 32" width="24" height="24" class="text-[#10291a]">
                 <path d="M16 2l12 7v14l-12 7-12-7V9z" fill="currentColor" />
                 <path d="M16 8c-4 4-5 9-1 16 1-5 4-9 8-11-3 0-5 1-7 3 0-3 0-5 0-8z" fill="#c6f35c" />
@@ -365,7 +381,7 @@ function handleLogout() {
               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#10291a] text-white text-[11px] font-mono-num uppercase tracking-wider hover:bg-[#2c4434]"
             >
               <LogOut class="w-3.5 h-3.5 text-[#c6f35c]" />
-              Ganti Akun
+              Keluar
             </button>
 
             <!-- Notifications Popover -->
@@ -401,7 +417,7 @@ function handleLogout() {
         <div class="max-w-7xl mx-auto px-5 pb-3 flex flex-wrap gap-1.5">
           <button
             v-for="tab in [
-              { id: 'dashboard', label: 'Dashboard Posko', icon: Tent },
+              { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
               { id: 'requests', label: `Permintaan Kebutuhan (${dashboard?.metrics?.active_requests_count || 0})`, icon: ClipboardList },
               { id: 'confirmations', label: `Konfirmasi Penerimaan (${dashboard?.metrics?.in_transit_count || 0})`, icon: ClipboardCheck },
               { id: 'refugees', label: 'Pendataan Pengungsi', icon: Users },
@@ -442,6 +458,19 @@ function handleLogout() {
 
         <!-- ==================== TAB 1: DASHBOARD POSKO ==================== -->
         <template v-if="activeTab === 'dashboard' && dashboard">
+          <!-- Map Highlight (Primary Visual Centerpiece) -->
+          <DashboardMapHighlight
+            :badge="`Peta Lokasi Posko · ${dashboard.posko.id_posko}`"
+            :title="`Peta 3D Posko — ${dashboard.posko.nama_posko}`"
+            subtitle="Pantau posisi posko Anda, gudang penyuplai terdekat, dan status jalur pengiriman bantuan yang sedang menuju posko."
+            :locations="mapLocations"
+            :routes="mapRoutes"
+            :focus-id="dashboard.posko.id_posko"
+            role-id="posko"
+            default-mode="3d"
+            @open-action="handleMapAction"
+          />
+
           <!-- Context Banner -->
           <div class="rounded-2xl bg-white border border-[#10291a]/10 p-5 flex flex-wrap items-center justify-between gap-4">
             <div>

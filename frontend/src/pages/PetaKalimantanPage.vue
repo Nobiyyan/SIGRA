@@ -12,6 +12,7 @@ import {
   Database,
   Heart,
   Home,
+  LayoutDashboard,
   LogIn,
   LogOut,
   Map as MapIcon,
@@ -332,13 +333,13 @@ async function handleSubmitDonation(payload) {
 
     <!-- ==================== TOP FLOATING CHROME (MOSSLINE FROSTED GLASS) ==================== -->
     <header class="pointer-events-none fixed top-0 inset-x-0 z-40 px-5 py-4 flex items-center justify-between gap-4">
-      <!-- Top-Left: SIGRA Brand Pill + Landing Link + Live DB Driver Badge -->
+      <!-- Top-Left: SIGRA Brand Pill + Dashboard/Landing Link + Live Status Badge -->
       <div class="pointer-events-auto flex items-center gap-2">
         <button
           type="button"
-          @click.stop="router.push('/')"
+          @click.stop="router.push(auth.isAuthenticated.value ? auth.defaultHomeForUser() : '/')"
           class="flex items-center gap-2 px-3 py-1.5 rounded-full moss-glass group focus:outline-none hover:bg-white transition-colors"
-          title="Kembali ke Landing Page SIGRA"
+          :title="auth.isAuthenticated.value ? 'Kembali ke Dashboard Anda' : 'Kembali ke Landing Page SIGRA'"
         >
           <svg viewBox="0 0 32 32" width="24" height="24" class="text-[#10291a] group-hover:scale-105 transition-transform">
             <path d="M16 2l12 7v14l-12 7-12-7V9z" fill="currentColor" />
@@ -349,11 +350,12 @@ async function handleSubmitDonation(payload) {
 
         <button
           type="button"
-          @click.stop="router.push('/')"
+          @click.stop="router.push(auth.isAuthenticated.value ? auth.defaultHomeForUser() : '/')"
           class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full moss-glass text-[10px] font-mono-num uppercase tracking-[0.14em] text-[#2c4434] hover:text-[#10291a] transition-colors"
         >
-          <ArrowLeft class="w-3 h-3" />
-          Landing
+          <LayoutDashboard v-if="auth.isAuthenticated.value" class="w-3 h-3 text-[#4f8a12]" />
+          <ArrowLeft v-else class="w-3 h-3" />
+          {{ auth.isAuthenticated.value ? 'Dashboard' : 'Landing' }}
         </button>
 
         <span
@@ -653,23 +655,12 @@ async function handleSubmitDonation(payload) {
 
           <div class="space-y-1.5">
             <button
-              v-if="auth.isGudang.value"
               type="button"
-              @click="openMenu = null; router.push('/gudang')"
+              @click="openMenu = null; router.push(auth.defaultHomeForUser())"
               class="w-full px-3 py-2 rounded-xl bg-[#10291a] hover:bg-[#2c4434] text-[#c6f35c] text-[11px] font-mono-num uppercase tracking-wider font-semibold flex items-center justify-center gap-2 transition-colors"
             >
-              <Warehouse class="w-3.5 h-3.5" />
-              Buka Portal Gudang
-            </button>
-
-            <button
-              v-if="auth.isPosko.value"
-              type="button"
-              @click="openMenu = null; router.push('/posko')"
-              class="w-full px-3 py-2 rounded-xl bg-[#10291a] hover:bg-[#2c4434] text-[#c6f35c] text-[11px] font-mono-num uppercase tracking-wider font-semibold flex items-center justify-center gap-2 transition-colors"
-            >
-              <Tent class="w-3.5 h-3.5" />
-              Buka Portal Posko
+              <LayoutDashboard class="w-3.5 h-3.5" />
+              Dashboard Utama
             </button>
 
             <button

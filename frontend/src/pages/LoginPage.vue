@@ -44,7 +44,9 @@ const activeRoleTab = ref(
     ? 'petugas_posko'
     : route.query.role === 'warga'
       ? 'warga_donatur'
-      : 'petugas_gudang'
+      : route.query.role === 'admin'
+        ? 'admin'
+        : 'petugas_gudang'
 )
 
 watch(
@@ -68,7 +70,6 @@ onMounted(async () => {
 })
 
 function resolvePostAuthDestination(u) {
-  if (route.query.redirect) return String(route.query.redirect)
   return auth.defaultHomeForUser(u)
 }
 
@@ -382,6 +383,15 @@ async function handleQuickLogin(acc) {
             <div class="inline-flex flex-wrap p-1 rounded-lg bg-[#e7ebe8] border border-[#10291a]/10 text-[11px] font-mono-num uppercase tracking-wider">
               <button
                 type="button"
+                @click="activeRoleTab = 'admin'"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md transition-colors"
+                :class="activeRoleTab === 'admin' ? 'bg-[#10291a] text-[#c6f35c] font-semibold' : 'text-[#2c4434]'"
+              >
+                <ShieldCheck class="w-3.5 h-3.5" />
+                Admin
+              </button>
+              <button
+                type="button"
                 @click="activeRoleTab = 'petugas_gudang'"
                 class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md transition-colors"
                 :class="activeRoleTab === 'petugas_gudang' ? 'bg-[#10291a] text-[#c6f35c] font-semibold' : 'text-[#2c4434]'"
@@ -421,7 +431,7 @@ async function handleQuickLogin(acc) {
             >
               <div class="flex items-center justify-between gap-2">
                 <span class="font-mono-num text-[10.5px] font-semibold px-2 py-0.5 rounded bg-[#c6f35c] text-[#10291a]">
-                  {{ acc.id_gudang || acc.id_posko || 'DONATUR' }}
+                  {{ acc.id_gudang || acc.id_posko || (acc.peran === 'admin' ? 'ADMIN BPBD' : 'DONATUR') }}
                 </span>
                 <span class="font-mono-num text-[10px] opacity-60">{{ acc.id_akun }}</span>
               </div>

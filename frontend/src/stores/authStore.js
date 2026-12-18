@@ -66,8 +66,10 @@ export function useAuthStore() {
 
   function defaultHomeForUser(u = user.value) {
     if (!u) return '/login'
+    if (u.peran === 'admin') return '/admin'
     if (u.peran === 'petugas_gudang') return '/gudang'
     if (u.peran === 'petugas_posko') return '/posko'
+    if (u.peran === 'warga_donatur') return '/warga'
     return '/peta'
   }
 

@@ -627,6 +627,48 @@ export async function dispatchFefoInDb(idPermintaan, idPetugasGudang = 'USR-04')
   return { noSuratJalan, batchCode: batch.id_batch, qtySend, newReqStatus, auditId: nextAud };
 }
 
+export async function getDonationsByDonor(idDonatur) {
+  const rows = await queryAll(
+    `SELECT d.kode_donasi, d.jumlah, d.status, d.is_anonim,
+            d.tgl_pengajuan, d.tgl_verifikasi, d.jadwal_antar, d.perkiraan_kedaluwarsa,
+            k.nama_komoditas, s.nama_satuan,
+            b.nama_bencana,
+            COALESCE(p.nama_posko, 'Umum (Prioritas BPBD)') AS posko_tujuan
+     FROM donasi d
+     JOIN komoditas k ON k.id_komoditas = d.id_komoditas
+     JOIN satuan s ON s.id_satuan = k.id_satuan
+     JOIN bencana b ON b.id_bencana = d.id_bencana
+     LEFT JOIN posko p ON p.id_posko = d.id_posko_preferensi
+     WHERE d.id_donatur = ?
+     ORDER BY d.tgl_pengajuan DESC, d.kode_donasi DESC`,
+    [idDonatur]
+  );
+
+  const stageLookup = {
+    diajukan: 0,
+    diverifikasi: 1,
+    'masuk gudang': 2,
+    didistribusikan: 3,
+    'diterima posko': 4,
+    ditolak: 0,
+    dibatalkan: 0,
+  };
+
+  return rows.map((d) => ({
+    code: d.kode_donasi,
+    anonymous: Number(d.is_anonim) === 1,
+    commodity: d.nama_komoditas,
+    qty: Number(d.jumlah),
+    unit: d.nama_satuan,
+    target: d.posko_tujuan,
+    expiryEst: d.perkiraan_kedaluwarsa || d.jadwal_antar,
+    stageIndex: stageLookup[d.status] ?? 0,
+    status: d.status,
+    updatedAt: d.tgl_verifikasi || d.tgl_pengajuan,
+    note: `Bencana: ${d.nama_bencana} · Jadwal antar: ${d.jadwal_antar || '-'}`,
+  }));
+}
+
 export async function createDonationInDb({
   idDonatur = 'USR-24',
   idBencana = 'BNC-01',

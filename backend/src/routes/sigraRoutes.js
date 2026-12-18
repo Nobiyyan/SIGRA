@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireAuth, requireRole } from '../middlewares/authMiddleware.js';
 import {
   getSigraOverview,
+  getDonationsByDonor,
   approveRequestInDb,
   dispatchFefoInDb,
   createDonationInDb,
@@ -43,6 +44,16 @@ router.post(
     }
   }
 );
+
+// Daftar donasi milik akun yang sedang login (termasuk donasi anonim miliknya)
+router.get('/donations/mine', requireAuth, async (req, res) => {
+  try {
+    const data = await getDonationsByDonor(req.user.id_akun);
+    res.json({ status: 'ok', data });
+  } catch (err) {
+    res.status(500).json({ status: 'error', message: err.message });
+  }
+});
 
 // Wajib login (Warga/Donatur atau akun terautentikasi) untuk mengajukan donasi barang
 router.post('/donations', requireAuth, async (req, res) => {
