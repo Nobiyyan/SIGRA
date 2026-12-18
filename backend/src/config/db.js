@@ -69,3 +69,68 @@ export async function executeSql(sql, params = []) {
   const stmt = sqliteDb.prepare(sql);
   return stmt.run(...params);
 }
+
+/**
+ * Menjalankan seluruh query di dalam satu transaksi ACID (kompatibel MySQL & SQLite).
+ */
+export async function withTransaction(fn) {
+  const driver = await ensureDriver();
+  if (driver === 'mysql') {
+    const conn = await pool.getConnection();
+    await conn.beginTransaction();
+    const tx = {
+      async queryAll(sql, params = []) {
+        const [rows] = await conn.execute(sql, params);
+        return rows;
+      },
+      async queryOne(sql, params = []) {
+        const [rows] = await conn.execute(sql, params);
+        return rows[0] || null;
+      },
+      async executeSql(sql, params = []) {
+        const [res] = await conn.execute(sql, params);
+        return res;
+      },
+    };
+    try {
+      const result = await fn(tx);
+      await conn.commit();
+      return result;
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+  }
+
+  // SQLite synchronous transaction wrapper
+  sqliteDb.exec('BEGIN IMMEDIATE;');
+  const tx = {
+    async queryAll(sql, params = []) {
+      const stmt = sqliteDb.prepare(sql);
+      return stmt.all(...params).map((r) => ({ ...r }));
+    },
+    async queryOne(sql, params = []) {
+      const stmt = sqliteDb.prepare(sql);
+      const row = stmt.get(...params);
+      return row ? { ...row } : null;
+    },
+    async executeSql(sql, params = []) {
+      const stmt = sqliteDb.prepare(sql);
+      return stmt.run(...params);
+    },
+  };
+  try {
+    const result = await fn(tx);
+    sqliteDb.exec('COMMIT;');
+    return result;
+  } catch (err) {
+    try {
+      sqliteDb.exec('ROLLBACK;');
+    } catch {
+      // ignore if already rolled back
+    }
+    throw err;
+  }
+}

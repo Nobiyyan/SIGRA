@@ -1,6 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import LandingPage from '../pages/LandingPage.vue'
 import PetaKalimantanPage from '../pages/PetaKalimantanPage.vue'
+import LoginPage from '../pages/LoginPage.vue'
+import GudangPage from '../pages/GudangPage.vue'
+import PoskoPage from '../pages/PoskoPage.vue'
 
 const routes = [
   {
@@ -12,6 +15,21 @@ const routes = [
     path: '/peta',
     name: 'peta',
     component: PetaKalimantanPage,
+  },
+  {
+    path: '/login',
+    name: 'login',
+    component: LoginPage,
+  },
+  {
+    path: '/gudang',
+    name: 'gudang',
+    component: GudangPage,
+  },
+  {
+    path: '/posko',
+    name: 'posko',
+    component: PoskoPage,
   },
 ]
 

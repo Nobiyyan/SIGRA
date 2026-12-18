@@ -573,6 +573,23 @@ async function handleSubmitDonation(payload) {
               <div class="text-[10px] opacity-65 truncate">{{ r.name }} · {{ r.scope }}</div>
             </div>
           </button>
+
+          <div class="pt-1.5 mt-1.5 border-t border-[#10291a]/10 grid grid-cols-2 gap-1.5 px-1 pb-1">
+            <button
+              type="button"
+              @click="openMenu = null; router.push('/gudang')"
+              class="px-2.5 py-2 rounded-lg bg-[#e7ebe8] hover:bg-[#10291a] hover:text-[#c6f35c] text-[10px] font-mono-num uppercase font-semibold transition-colors"
+            >
+              Portal Gudang
+            </button>
+            <button
+              type="button"
+              @click="openMenu = null; router.push('/posko')"
+              class="px-2.5 py-2 rounded-lg bg-[#e7ebe8] hover:bg-[#10291a] hover:text-[#c6f35c] text-[10px] font-mono-num uppercase font-semibold transition-colors"
+            >
+              Portal Posko
+            </button>
+          </div>
         </div>
       </div>
     </header>

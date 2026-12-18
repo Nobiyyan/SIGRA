@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { verifyAccessToken } from '../services/authService.js';
 import {
   getSigraOverview,
   approveRequestInDb,
@@ -19,6 +20,16 @@ router.get('/overview', async (_req, res) => {
 
 router.post('/requests/:id/approve', async (req, res) => {
   try {
+    const authHeader = req.headers.authorization || '';
+    if (authHeader.startsWith('Bearer ')) {
+      const decoded = verifyAccessToken(authHeader.slice(7).trim());
+      if (decoded.peran !== 'admin') {
+        return res.status(403).json({
+          status: 'error',
+          message: 'Hanya Admin BPBD yang dapat menyetujui permintaan posko (BR-28)',
+        });
+      }
+    }
     const result = await approveRequestInDb(req.params.id, req.body?.idAdmin || 'USR-01');
     res.json({ status: 'ok', data: result });
   } catch (err) {

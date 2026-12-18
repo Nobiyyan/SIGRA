@@ -174,6 +174,7 @@ onBeforeUnmount(() => {
         <a href="#prioritas" @click.prevent="jump('prioritas')">Prioritas</a>
         <a href="#fitur" @click.prevent="jump('fitur')">Fitur</a>
         <a href="#peran" @click.prevent="jump('peran')">Peran</a>
+        <a href="/login" @click.prevent="goMap('/login')">Portal Petugas</a>
       </div>
       <a class="cta" href="/peta" @click.prevent="goMap('/peta')">
         <span>Buka peta 3D</span><span class="cta-box">›</span>
