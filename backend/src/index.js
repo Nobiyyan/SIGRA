@@ -3,6 +3,7 @@ import cors from 'cors';
 import 'dotenv/config';
 import { getDriver, queryOne } from './config/db.js';
 import sigraRoutes from './routes/sigraRoutes.js';
+import authRoutes from './routes/authRoutes.js';
 
 const app = express();
 app.use(cors());
@@ -18,6 +19,7 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
+app.use('/api/auth', authRoutes);
 app.use('/api', sigraRoutes);
 
 const port = process.env.PORT || 3000;

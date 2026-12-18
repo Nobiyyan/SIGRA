@@ -1,9 +1,11 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, RouterLink } from 'vue-router'
+import { useAuthStore } from '../stores/auth'
 
 const router = useRouter()
 const goMap = (path = '/peta') => router.push(path)
+const auth = useAuthStore()
 const root = ref(null)
 const ready = ref(false)
 const activePin = ref(1)
@@ -175,9 +177,13 @@ onBeforeUnmount(() => {
         <a href="#fitur" @click.prevent="jump('fitur')">Fitur</a>
         <a href="#peran" @click.prevent="jump('peran')">Peran</a>
       </div>
-      <a class="cta" href="/peta" @click.prevent="goMap('/peta')">
-        <span>Buka peta 3D</span><span class="cta-box">›</span>
-      </a>
+      <div class="nav-actions">
+        <RouterLink v-if="auth.isLoggedIn" to="/dashboard" class="login-btn">Dashboard</RouterLink>
+        <RouterLink v-else to="/login" class="login-btn">Masuk</RouterLink>
+        <a class="cta" href="/peta" @click.prevent="goMap('/peta')">
+          <span>Buka peta 3D</span><span class="cta-box">›</span>
+        </a>
+      </div>
     </nav>
 
     <!-- HERO -->
@@ -194,6 +200,18 @@ onBeforeUnmount(() => {
           </button>
           <button type="button" class="cta quiet" @click="jump('alur')">Lihat alur FEFO</button>
         </div>
+        <p class="hero-auth rv" style="--d: 280ms">
+          <template v-if="auth.isLoggedIn">
+            Masuk sebagai {{ auth.firstName }} ·
+            <RouterLink to="/dashboard" class="cta quiet">Buka dashboard</RouterLink>
+          </template>
+          <template v-else>
+            Petugas atau donatur?
+            <RouterLink to="/login" class="cta quiet">Masuk</RouterLink>
+            <span aria-hidden="true">·</span>
+            <RouterLink to="/daftar" class="cta quiet">Daftar donatur</RouterLink>
+          </template>
+        </p>
         <div class="hud rv" style="--d: 320ms">
           <pre class="mono">LAT  0.5170° S
 LON 117.145° E
@@ -439,6 +457,11 @@ h1, h2, h3, h4, p { margin: 0; }
 .hero h1 { font-weight: 500; font-size: clamp(48px, 7vw, 104px); line-height: 0.92; letter-spacing: -0.045em; }
 .lead { max-width: 44ch; font-size: clamp(16px, 1.5vw, 21px); line-height: 1.3; letter-spacing: -0.01em; color: var(--ink2); }
 .hero-cta { display: flex; align-items: center; gap: 26px; flex-wrap: wrap; }
+.hero-auth { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0; font-size: 13px; color: var(--muted); }
+.nav-actions { display: flex; align-items: center; gap: 18px; }
+.login-btn { display: inline-flex; align-items: center; height: 30px; padding: 0 14px; border: 1px solid var(--ink); border-radius: 4px; color: var(--ink); text-decoration: none; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; transition: background 0.2s, color 0.2s; }
+.login-btn:hover { background: var(--ink); color: #fff; }
+.login-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .hud { padding: 10px 14px; border-left: 2px solid var(--lime2); border-top: 2px solid var(--lime2); }
 .hud pre { margin: 0; font-size: 10.5px; line-height: 1.7; color: var(--ink2); }
 
