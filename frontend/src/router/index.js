@@ -3,6 +3,12 @@ import LandingPage from '../pages/LandingPage.vue'
 import PetaKalimantanPage from '../pages/PetaKalimantanPage.vue'
 import { useAuthStore } from '../stores/auth'
 
+function dashboardForRole(peran) {
+  if (peran === 'petugas_gudang') return '/gudang'
+  if (peran === 'petugas_posko') return '/posko'
+  return '/dashboard'
+}
+
 const routes = [
   {
     path: '/',
@@ -32,6 +38,18 @@ const routes = [
     component: () => import('../pages/DashboardPage.vue'),
     meta: { requiresAuth: true },
   },
+  {
+    path: '/gudang',
+    name: 'gudang',
+    component: () => import('../pages/GudangPage.vue'),
+    meta: { requiresAuth: true, role: 'petugas_gudang' },
+  },
+  {
+    path: '/posko',
+    name: 'posko',
+    component: () => import('../pages/PoskoPage.vue'),
+    meta: { requiresAuth: true, role: 'petugas_posko' },
+  },
 ]
 
 export const router = createRouter({
@@ -48,6 +66,15 @@ router.beforeEach((to) => {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
   if (to.meta.guestOnly && auth.isLoggedIn) {
-    return { name: 'dashboard' }
+    return dashboardForRole(auth.user?.peran)
+  }
+  // Redirect petugas_gudang & petugas_posko from generic /dashboard to their dedicated dashboard
+  if (to.path === '/dashboard' && auth.isLoggedIn) {
+    const target = dashboardForRole(auth.user?.peran)
+    if (target !== '/dashboard') return target
+  }
+  // Role guard for /gudang and /posko
+  if (to.meta.role && auth.isLoggedIn && auth.user?.peran !== to.meta.role) {
+    return dashboardForRole(auth.user?.peran)
   }
 })

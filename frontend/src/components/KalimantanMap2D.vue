@@ -44,6 +44,10 @@ const props = defineProps({
     type: String,
     default: 'admin',
   },
+  embedded: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const emit = defineEmits(['select', 'open-action'])
@@ -142,15 +146,8 @@ function renderScopeAndBoundary() {
 
   const isDark = mapTheme.value === 'dark'
 
-  // 1. Inverted World Mask: greys out everything OUTSIDE Indonesian Kalimantan (real BAKOSURTANAL coastline!)
-  L.polygon([WORLD_OUTER_LATLNG, ...KALIMANTAN_HOLES_LATLNG], {
-    stroke: false,
-    fillColor: isDark ? '#3a3e3c' : '#cdd4cf',
-    fillOpacity: isDark ? 0.65 : 0.7,
-    interactive: false,
-  }).addTo(scopeLayerGroup)
-
-  // 2. Subtle highlight tint + glowing mint-lime borders on real Kalimantan provinces & islands
+  // Highlight tint + glowing mint-lime borders on active demo region (Kalimantan)
+  // Rest of Indonesia stays fully visible and explorable (national scope)
   for (const ringLatLng of KALIMANTAN_HOLES_LATLNG) {
     L.polygon(ringLatLng, {
       stroke: false,
@@ -268,15 +265,15 @@ function initMap() {
   map = L.map(mapContainer.value, {
     center: [-0.45, 114.2],
     zoom: 6,
-    minZoom: 5,
+    minZoom: 4,
     maxZoom: 13,
     zoomControl: false,
     attributionControl: false,
     maxBounds: [
-      [-6.5, 104.5],
-      [7.2, 123.0],
+      [-13.0, 92.0],
+      [9.0, 144.0],
     ],
-    maxBoundsViscosity: 0.75,
+    maxBoundsViscosity: 0.7,
   })
 
   renderBasemap()
@@ -455,7 +452,7 @@ onBeforeUnmount(() => {
             >
               <Truck v-if="roleId !== 'warga'" class="w-3.5 h-3.5 text-[#c6f35c]" />
               <Heart v-else class="w-3.5 h-3.5 text-[#c6f35c]" />
-              {{ roleId === 'warga' ? 'Donasi' : 'Kirim FEFO' }}
+              {{ roleId === 'warga' ? 'Donasi' : 'Kirim Bantuan' }}
             </button>
           </div>
         </template>
@@ -481,7 +478,7 @@ onBeforeUnmount(() => {
               @click="emit('open-action', 'warehouse', selectedLocation)"
               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-[#c6f35c] hover:bg-[#a9dd3a] text-[#10291a] text-[11px] font-mono-num uppercase tracking-wider font-semibold transition-colors"
             >
-              Stok FEFO
+              Lihat Stok
               <ArrowUpRight class="w-3.5 h-3.5" />
             </button>
           </div>
@@ -489,60 +486,63 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <!-- Bottom-Left Scope Callout -->
-    <div class="pointer-events-none absolute bottom-6 left-20 z-[400] hidden lg:block px-3.5 py-2 rounded-xl moss-glass border-l-4 border-l-[#c6f35c]">
-      <div class="font-mono-num text-[10.5px] uppercase tracking-[0.14em] text-[#10291a] font-semibold">
-        Cakupan 2D: Pulau Kalimantan (5 Provinsi)
-      </div>
-      <div class="font-mono-num text-[10px] uppercase tracking-[0.1em] text-[#2c4434]/80 mt-0.5">
-        Area luar digelapkan · Leaflet + ArcGIS Canvas
-      </div>
-    </div>
-
-    <!-- Bottom-Right Legend + Dark/Light Basemap Switch -->
-    <div class="absolute bottom-6 right-6 z-[400] flex items-center gap-2">
-      <div class="hidden md:flex items-center gap-3 px-3.5 py-2 rounded-full moss-glass text-[11px] text-[#10291a]">
-        <span class="inline-flex items-center gap-1.5">
-          <span class="w-2.5 h-2.5 rounded-full bg-[#dc2626]" /> Kritis
-        </span>
-        <span class="inline-flex items-center gap-1.5">
-          <span class="w-2.5 h-2.5 rounded-full bg-[#2563eb]" /> Menipis
-        </span>
-        <span class="inline-flex items-center gap-1.5">
-          <span class="w-2.5 h-2.5 rounded-full bg-[#0ea5e9] ring-2 ring-white" /> Gudang
-        </span>
-        <span class="inline-flex items-center gap-1.5">
-          <span class="w-3 h-0.5 bg-[#b8f28b]" /> Batas Cakupan
-        </span>
+    <!-- Unified Bottom Overlay Bar (prevents overlap at all widths) -->
+    <div
+      class="pointer-events-none absolute inset-x-0 bottom-0 z-[400] flex flex-wrap items-end justify-between gap-2.5"
+      :class="embedded ? 'p-3.5' : 'p-4 sm:p-6 lg:pl-20'"
+    >
+      <!-- Left: Unified Indonesia Map Banner -->
+      <div class="pointer-events-auto hidden sm:block px-3.5 py-2 rounded-xl moss-glass border-l-4 border-l-[#c6f35c] max-w-full">
+        <div class="font-mono-num text-[10.5px] uppercase tracking-[0.14em] text-[#10291a] font-semibold">
+          Peta 2D Indonesia
+        </div>
+        <div class="font-mono-num text-[10px] uppercase tracking-[0.1em] text-[#2c4434]/80 mt-0.5">
+          Geser &amp; perbesar bebas di seluruh Indonesia
+        </div>
       </div>
 
-      <button
-        type="button"
-        @click="toggleMapTheme"
-        class="w-9 h-9 rounded-full moss-glass flex items-center justify-center text-[#10291a] hover:bg-white transition-colors"
-        :title="mapTheme === 'dark' ? 'Ganti basemap terang' : 'Ganti basemap gelap (referensi)'"
-      >
-        <Sun v-if="mapTheme === 'dark'" class="w-4 h-4" />
-        <Moon v-else class="w-4 h-4" />
-      </button>
-    </div>
+      <!-- Right: Reset / Close Card + Legend + Dark/Light Basemap Switch -->
+      <div class="pointer-events-auto ml-auto flex flex-wrap items-center justify-end gap-2">
+        <button
+          type="button"
+          @click="selectedId ? emit('select', null) : resetView()"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#10291a] hover:bg-[#2c4434] text-white font-mono-num uppercase tracking-[0.12em] text-[10.5px] font-medium shadow-[0_10px_26px_rgba(16,41,26,0.3)] transition-all active:scale-95"
+        >
+          <template v-if="selectedId">
+            <span class="text-[#c6f35c] text-xs leading-none">✕</span>
+            <span>Tutup kartu</span>
+          </template>
+          <template v-else>
+            <RotateCcw class="w-3.5 h-3.5 text-[#c6f35c]" />
+            <span>Reset peta</span>
+          </template>
+        </button>
 
-    <!-- Bottom-Center Reset Pill -->
-    <div class="absolute bottom-6 left-1/2 -translate-x-1/2 z-[400]">
-      <button
-        type="button"
-        @click="selectedId ? emit('select', null) : resetView()"
-        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#10291a] hover:bg-[#2c4434] text-white font-mono-num uppercase tracking-[0.12em] text-[11px] font-medium shadow-[0_14px_34px_rgba(16,41,26,0.35)] transition-all active:scale-95"
-      >
-        <template v-if="selectedId">
-          <span class="text-[#c6f35c] text-xs leading-none">✕</span>
-          <span>Tutup kartu</span>
-        </template>
-        <template v-else>
-          <RotateCcw class="w-3.5 h-3.5 text-[#c6f35c]" />
-          <span>Fokus Kalimantan</span>
-        </template>
-      </button>
+        <div class="hidden md:flex items-center gap-3 px-3.5 py-2 rounded-full moss-glass text-[11px] text-[#10291a]">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#dc2626]" /> Kritis
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#2563eb]" /> Menipis
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#0ea5e9] ring-2 ring-white" /> Gudang
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3 h-0.5 bg-[#b8f28b]" /> Wilayah Aktif
+          </span>
+        </div>
+
+        <button
+          type="button"
+          @click="toggleMapTheme"
+          class="w-9 h-9 rounded-full moss-glass flex items-center justify-center text-[#10291a] hover:bg-white transition-colors"
+          :title="mapTheme === 'dark' ? 'Ganti basemap terang' : 'Ganti basemap gelap (referensi)'"
+        >
+          <Sun v-if="mapTheme === 'dark'" class="w-4 h-4" />
+          <Moon v-else class="w-4 h-4" />
+        </button>
+      </div>
     </div>
   </div>
 </template>

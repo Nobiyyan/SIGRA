@@ -51,6 +51,10 @@ const props = defineProps({
     type: String,
     default: 'admin',
   },
+  embedded: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const emit = defineEmits(['select', 'open-action'])
@@ -496,17 +500,8 @@ function build3DStyle(mode) {
           'hillshade-accent-color': '#10291a',
         },
       },
-      // Real BAKOSURTANAL Inverted Mask: greys out areas OUTSIDE Indonesian Kalimantan
-      {
-        id: 'outside-mask-fill',
-        type: 'fill',
-        source: 'outside-mask',
-        paint: {
-          'fill-color': '#262b29',
-          'fill-opacity': isSat ? 0.72 : 0.68,
-        },
-      },
-      // Glowing mint-lime BAKOSURTANAL real Kalimantan coastlines & province borders
+      // Glowing mint-lime BAKOSURTANAL border marking active demo zone (Kalimantan)
+      // Rest of Indonesia remains fully visible and navigable in 3D!
       {
         id: 'kalimantan-border-glow',
         type: 'line',
@@ -669,12 +664,12 @@ function initMap() {
     zoom: DEFAULT_VIEW.zoom,
     pitch: DEFAULT_VIEW.pitch,
     bearing: DEFAULT_VIEW.bearing,
-    minZoom: 4.8,
+    minZoom: 3.8,
     maxZoom: 16.5,
     maxPitch: 75,
     maxBounds: [
-      [104.5, -6.5],
-      [123.0, 7.2],
+      [92.0, -13.0],
+      [144.0, 9.0],
     ],
     attributionControl: false,
   })
@@ -886,7 +881,7 @@ onBeforeUnmount(() => {
               type="button"
               @click="zoomCityBuildings"
               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#e7ebe8] hover:bg-[#dce2de] text-[#10291a] text-[10.5px] font-mono-num uppercase tracking-wider font-semibold transition-colors"
-              title="Zoom dekat untuk melihat gedung 3D OSM asli di sekitar posko"
+              title="Zoom dekat untuk melihat tampilan bangunan 3D di sekitar posko"
             >
               <Building2 class="w-3 h-3 text-[#4f8a12]" />
               Gedung 3D
@@ -898,7 +893,7 @@ onBeforeUnmount(() => {
             >
               <Truck v-if="roleId !== 'warga'" class="w-3.5 h-3.5 text-[#c6f35c]" />
               <Heart v-else class="w-3.5 h-3.5 text-[#c6f35c]" />
-              {{ roleId === 'warga' ? 'Donasi' : 'Kirim FEFO' }}
+              {{ roleId === 'warga' ? 'Donasi' : 'Kirim Bantuan' }}
             </button>
           </div>
         </template>
@@ -931,7 +926,7 @@ onBeforeUnmount(() => {
               @click="emit('open-action', 'warehouse', selectedLocation)"
               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-[#c6f35c] hover:bg-[#a9dd3a] text-[#10291a] text-[11px] font-mono-num uppercase tracking-wider font-semibold transition-colors"
             >
-              Stok FEFO
+              Lihat Stok
               <ArrowUpRight class="w-3.5 h-3.5" />
             </button>
           </div>
@@ -939,65 +934,68 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <!-- Bottom-Left Real 3D Terrain Telemetry Callout -->
-    <div class="pointer-events-none absolute bottom-6 left-20 z-40 hidden lg:block px-3.5 py-2 rounded-xl moss-glass border-l-4 border-l-[#c6f35c]">
-      <div class="font-mono-num text-[10.5px] uppercase tracking-[0.14em] text-[#10291a] font-semibold">
-        3D Kalimantan: DEM 6.5× · Model 3D · Gedung OSM
+    <!-- Unified Bottom Overlay Bar (prevents overlap at all widths) -->
+    <div
+      class="pointer-events-none absolute inset-x-0 bottom-0 z-40 flex flex-wrap items-end justify-between gap-2.5"
+      :class="embedded ? 'p-3.5' : 'p-4 sm:p-6 lg:pl-20'"
+    >
+      <!-- Left: Unified Indonesia 3D Map Banner -->
+      <div class="pointer-events-auto hidden sm:block px-3.5 py-2 rounded-xl moss-glass border-l-4 border-l-[#c6f35c] max-w-full">
+        <div class="font-mono-num text-[10.5px] uppercase tracking-[0.14em] text-[#10291a] font-semibold">
+          Peta 3D Indonesia
+        </div>
+        <div class="font-mono-num text-[10px] uppercase tracking-[0.1em] text-[#2c4434]/80 mt-0.5">
+          Geser &amp; putar bebas di seluruh Indonesia
+        </div>
       </div>
-      <div class="font-mono-num text-[10px] uppercase tracking-[0.1em] text-[#2c4434]/80 mt-0.5">
-        BAKOSURTANAL Coastline · AWS Terrarium · Three.js + OpenFreeMap
+
+      <!-- Right: Reset / Close Card + 3D Map Controls -->
+      <div class="pointer-events-auto ml-auto flex flex-wrap items-center justify-end gap-2">
+        <button
+          type="button"
+          @click="selectedId ? emit('select', null) : resetCamera()"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#10291a] hover:bg-[#2c4434] text-white font-mono-num uppercase tracking-[0.12em] text-[10.5px] font-medium shadow-[0_10px_26px_rgba(16,41,26,0.32)] transition-all active:scale-95"
+        >
+          <template v-if="selectedId">
+            <span class="text-[#c6f35c] text-xs leading-none">✕</span>
+            <span>Tutup kartu</span>
+          </template>
+          <template v-else>
+            <RotateCcw class="w-3.5 h-3.5 text-[#c6f35c]" />
+            <span>Reset kamera</span>
+          </template>
+        </button>
+
+        <button
+          type="button"
+          @click="zoomCityBuildings"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full moss-glass text-[10.5px] font-mono-num uppercase tracking-wider text-[#10291a] hover:bg-white transition-colors"
+          title="Zoom ke kota untuk melihat tampilan bangunan 3D"
+        >
+          <Building2 class="w-3.5 h-3.5 text-[#4f8a12]" />
+          <span class="hidden sm:inline">Gedung 3D</span>
+        </button>
+
+        <button
+          type="button"
+          @click="rotate3DBearing"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full moss-glass text-[10.5px] font-mono-num uppercase tracking-wider text-[#10291a] hover:bg-white transition-colors"
+          title="Putar sudut kamera 3D"
+        >
+          <Compass class="w-3.5 h-3.5 text-[#4f8a12]" />
+          <span class="hidden sm:inline">Putar 3D</span>
+        </button>
+
+        <button
+          type="button"
+          @click="toggleBasemap"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full moss-glass text-[10.5px] font-mono-num uppercase tracking-wider text-[#10291a] hover:bg-white transition-colors"
+          title="Ganti tekstur Satelit 3D / Dark Terrain 3D"
+        >
+          <Layers class="w-3.5 h-3.5 text-[#4f8a12]" />
+          <span>{{ basemapMode === 'satellite' ? 'Satelit 3D' : 'Dark 3D' }}</span>
+        </button>
       </div>
-    </div>
-
-    <!-- Bottom-Right Controls: Zoom City 3D Buildings, Rotate 3D, Satellite/Dark -->
-    <div class="absolute bottom-6 right-6 z-40 flex items-center gap-2">
-      <button
-        type="button"
-        @click="zoomCityBuildings"
-        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full moss-glass text-[11px] font-mono-num uppercase tracking-wider text-[#10291a] hover:bg-white transition-colors"
-        title="Zoom ke kota untuk melihat bangunan 3D OSM nyata"
-      >
-        <Building2 class="w-3.5 h-3.5 text-[#4f8a12]" />
-        Gedung 3D
-      </button>
-
-      <button
-        type="button"
-        @click="rotate3DBearing"
-        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full moss-glass text-[11px] font-mono-num uppercase tracking-wider text-[#10291a] hover:bg-white transition-colors"
-        title="Putar sudut kamera 3D"
-      >
-        <Compass class="w-3.5 h-3.5 text-[#4f8a12]" />
-        Putar 3D
-      </button>
-
-      <button
-        type="button"
-        @click="toggleBasemap"
-        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full moss-glass text-[11px] font-mono-num uppercase tracking-wider text-[#10291a] hover:bg-white transition-colors"
-        title="Ganti tekstur Satelit 3D / Dark Terrain 3D"
-      >
-        <Layers class="w-3.5 h-3.5 text-[#4f8a12]" />
-        {{ basemapMode === 'satellite' ? 'Satelit 3D' : 'Dark 3D' }}
-      </button>
-    </div>
-
-    <!-- Bottom-Center Reset 3D Camera Pill -->
-    <div class="absolute bottom-6 left-1/2 -translate-x-1/2 z-40">
-      <button
-        type="button"
-        @click="selectedId ? emit('select', null) : resetCamera()"
-        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#10291a] hover:bg-[#2c4434] text-white font-mono-num uppercase tracking-[0.12em] text-[11px] font-medium shadow-[0_14px_34px_rgba(16,41,26,0.38)] transition-all active:scale-95"
-      >
-        <template v-if="selectedId">
-          <span class="text-[#c6f35c] text-xs leading-none">✕</span>
-          <span>Tutup kartu</span>
-        </template>
-        <template v-else>
-          <RotateCcw class="w-3.5 h-3.5 text-[#c6f35c]" />
-          <span>Reset kamera 3D</span>
-        </template>
-      </button>
     </div>
   </div>
 </template>
