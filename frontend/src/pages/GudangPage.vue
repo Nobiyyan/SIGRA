@@ -226,20 +226,20 @@ async function submitIncomingBatch() {
   const comm = selectedIncomingCommodity.value
   const sisaCap = dashboard.value?.gudang?.kapasitas_tersisa ?? 0
   if (Number(incomingForm.value.jumlah) > sisaCap) {
-    notifyToast(`Jumlah melebihi sisa kapasitas gudang (${sisaCap} unit) — BR-07`, 'err')
+    notifyToast(`Jumlah melebihi sisa kapasitas gudang (${sisaCap} unit).`, 'err')
     return
   }
   if (comm && Number(comm.punya_kedaluwarsa) === 1) {
     if (!incomingForm.value.tgl_kedaluwarsa) {
-      notifyToast(`Tanggal kedaluwarsa wajib diisi untuk ${comm.nama_komoditas} (BR-12)`, 'err')
+      notifyToast(`Tanggal kedaluwarsa wajib diisi untuk ${comm.nama_komoditas}.`, 'err')
       return
     }
     if (incomingForm.value.tgl_kedaluwarsa < incomingForm.value.tgl_masuk) {
-      notifyToast('Tanggal kedaluwarsa tidak boleh lebih awal dari tanggal masuk (BR-12)', 'err')
+      notifyToast('Tanggal kedaluwarsa tidak boleh lebih awal dari tanggal masuk.', 'err')
       return
     }
     if (incomingForm.value.tgl_kedaluwarsa < todayStr) {
-      notifyToast('Barang yang sudah kedaluwarsa tidak boleh dicatat masuk (BR-12)', 'err')
+      notifyToast('Barang yang sudah kedaluwarsa tidak boleh dicatat masuk.', 'err')
       return
     }
   }
@@ -287,7 +287,7 @@ async function refreshFefoPreview() {
     distModal.value.manualMap = nextMap
   } catch (err) {
     distModal.value.fefoData = null
-    notifyToast(extractApiError(err, 'Gagal menghitung preview FEFO'), 'err')
+    notifyToast(extractApiError(err, 'Gagal menghitung saran urutan stok'), 'err')
   } finally {
     distModal.value.fefoLoading = false
   }
@@ -362,7 +362,7 @@ async function submitDistribution() {
       return
     }
     if (!m.alasan_override || m.alasan_override.trim().length < 5) {
-      notifyToast('Override batch FEFO wajib mencantumkan alasan minimal 5 karakter (BR-32)', 'err')
+      notifyToast('Pemilihan stok manual wajib mencantumkan alasan minimal 5 karakter.', 'err')
       return
     }
     payload.allocations = allocs
@@ -464,7 +464,7 @@ function handleLogout() {
         <div class="w-12 h-12 rounded-2xl bg-[#10291a] text-[#c6f35c] flex items-center justify-center mx-auto">
           <ShieldAlert class="w-6 h-6" />
         </div>
-        <span class="chip">RBAC · Khusus Petugas Gudang (BR-01 &amp; BR-02)</span>
+        <span class="chip">Khusus Petugas Gudang</span>
         <h1 class="font-display text-2xl font-medium text-[#10291a]">Akses Portal Gudang Terbatas</h1>
         <p class="text-sm text-[#2c4434]/80">
           <template v-if="auth.isAuthenticated.value">
@@ -472,7 +472,7 @@ function handleLogout() {
             Halaman ini hanya dapat diakses oleh <strong>Petugas Gudang</strong>.
           </template>
           <template v-else>
-            Silakan login menggunakan akun <strong>Petugas Gudang</strong> untuk mengelola stok batch, alokasi FEFO, Surat Jalan, dan disposal gudang Anda.
+            Silakan masuk menggunakan akun <strong>Petugas Gudang</strong> untuk mengelola stok masuk, pengiriman bantuan, Surat Jalan, dan pencatatan barang rusak/kedaluwarsa.
           </template>
         </p>
         <div class="flex flex-wrap justify-center gap-2 pt-2">
@@ -602,9 +602,9 @@ function handleLogout() {
             v-for="tab in [
               { id: 'dashboard', label: 'Dashboard & Stok Batch', icon: Boxes },
               { id: 'incoming', label: 'Catat Stok Masuk', icon: PackagePlus },
-              { id: 'distribution', label: `Distribusi FEFO (${approvedRequests.length})`, icon: Truck },
+              { id: 'distribution', label: `Penyaluran (${approvedRequests.length})`, icon: Truck },
               { id: 'shipments', label: `Surat Jalan & Transfer (${distributions.incomingTransfers.filter((t) => t.status === 'dikirim').length})`, icon: FileText },
-              { id: 'disposal', label: `Disposal & Koreksi (${dashboard?.alerts?.expiredPendingDisposal?.length || 0})`, icon: Trash2 },
+              { id: 'disposal', label: `Barang Rusak / Kedaluwarsa (${dashboard?.alerts?.expiredPendingDisposal?.length || 0})`, icon: Trash2 },
             ]"
             :key="tab.id"
             type="button"
@@ -655,7 +655,7 @@ function handleLogout() {
 
             <div class="rounded-2xl bg-white border border-[#10291a]/10 p-5">
               <div class="flex items-center justify-between font-mono-num text-[10.5px] uppercase tracking-wider text-[#2c4434]/70">
-                <span>Sisa Kapasitas (BR-07)</span>
+                <span>Sisa Kapasitas Gudang</span>
                 <span class="text-[#10291a] font-semibold">{{ dashboard.gudang.kapasitas_persen }}%</span>
               </div>
               <div class="font-mono-num text-3xl font-semibold text-[#10291a] mt-2">
@@ -681,7 +681,7 @@ function handleLogout() {
               <div class="font-mono-num text-3xl font-semibold text-[#d97706] mt-2">
                 {{ dashboard.alerts.nearExpiry.length }}
               </div>
-              <div class="text-xs text-[#2c4434]/70 mt-1">Prioritas keluar pertama (FEFO)</div>
+              <div class="text-xs text-[#2c4434]/70 mt-1">Diprioritaskan dikirim lebih dulu</div>
             </div>
 
             <div class="rounded-2xl bg-[#10291a] text-white p-5">
@@ -692,7 +692,7 @@ function handleLogout() {
               <div class="font-mono-num text-3xl font-semibold text-[#c6f35c] mt-2">
                 {{ dashboard.alerts.lowStock.length }} / {{ dashboard.alerts.expiredPendingDisposal.length }}
               </div>
-              <div class="text-xs text-white/70 mt-1">Komoditas menipis / batch wajib disposal</div>
+              <div class="text-xs text-white/70 mt-1">Stok menipis / perlu dikeluarkan</div>
             </div>
           </div>
 
@@ -707,7 +707,7 @@ function handleLogout() {
           >
             <div v-if="dashboard.alerts.lowStock.length > 0" class="rounded-2xl bg-amber-50 border border-amber-300/80 p-4">
               <div class="font-mono-num text-[10.5px] uppercase tracking-wider font-semibold text-[#b45309] flex items-center gap-1.5">
-                <AlertTriangle class="w-3.5 h-3.5" /> Peringatan Stok Menipis (BR-17)
+                <AlertTriangle class="w-3.5 h-3.5" /> Peringatan Stok Menipis
               </div>
               <div class="mt-2 space-y-1 text-xs">
                 <div v-for="ls in dashboard.alerts.lowStock" :key="ls.id_komoditas" class="flex justify-between">
@@ -733,7 +733,7 @@ function handleLogout() {
 
             <div v-if="dashboard.alerts.expiredPendingDisposal.length > 0" class="rounded-2xl bg-[#d93829]/10 border border-[#d93829]/35 p-4">
               <div class="font-mono-num text-[10.5px] uppercase tracking-wider font-semibold text-[#d93829] flex items-center gap-1.5">
-                <Trash2 class="w-3.5 h-3.5" /> Batch Kedaluwarsa — Wajib Disposal (BR-15)
+                <Trash2 class="w-3.5 h-3.5" /> Stok Kedaluwarsa — Perlu Dikeluarkan
               </div>
               <div class="mt-2 space-y-1.5 text-xs">
                 <div
@@ -782,7 +782,7 @@ function handleLogout() {
                   <option value="habis">Habis</option>
                 </select>
                 <select v-model="batchSortBy" class="px-3 py-2 rounded-xl bg-white border border-[#10291a]/15">
-                  <option value="fefo">Urutkan: FEFO</option>
+                  <option value="fefo">Urutkan: Kedaluwarsa Terdekat</option>
                   <option value="stok">Urutkan: Sisa Stok</option>
                   <option value="nama">Urutkan: Nama Komoditas</option>
                   <option value="tgl_masuk">Urutkan: Tgl Masuk</option>
@@ -805,7 +805,7 @@ function handleLogout() {
                     <th class="py-3 px-4">Komoditas</th>
                     <th class="py-3 px-4">Sisa / Awal</th>
                     <th class="py-3 px-4">Tgl Masuk</th>
-                    <th class="py-3 px-4">Kedaluwarsa (FEFO)</th>
+                    <th class="py-3 px-4">Tanggal Kedaluwarsa</th>
                     <th class="py-3 px-4">Asal</th>
                     <th class="py-3 px-4">Status</th>
                     <th class="py-3 px-4 text-right">Aksi</th>
@@ -833,7 +833,7 @@ function handleLogout() {
                           {{ b.is_expired ? 'Sudah kedaluwarsa' : `Sisa ${b.days_left} hari` }}
                         </div>
                       </template>
-                      <span v-else class="text-[#4f8a12]">Non-exp (FIFO)</span>
+                      <span v-else class="text-[#4f8a12]">Tanpa Kedaluwarsa</span>
                     </td>
                     <td class="py-3 px-4">
                       <span class="capitalize">{{ b.asal_stok }}</span>
@@ -859,7 +859,7 @@ function handleLogout() {
                         @click="prefillDisposal(b)"
                         class="px-2.5 py-1 rounded bg-[#e7ebe8] hover:bg-[#10291a] hover:text-white font-mono-num text-[10px] uppercase transition-colors"
                       >
-                        Disposal / Koreksi
+                        Keluarkan / Koreksi
                       </button>
                     </td>
                   </tr>
@@ -873,7 +873,7 @@ function handleLogout() {
         <template v-else-if="activeTab === 'incoming' && dashboard">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <section class="lg:col-span-7 rounded-2xl bg-white border border-[#10291a]/10 p-6">
-              <span class="chip">BR-07 · BR-10 s.d. BR-13 · BR-21</span>
+              <span class="chip">Pencatatan Stok Masuk</span>
               <h2 class="font-display text-xl font-semibold mt-3">Catat Barang Masuk per Batch</h2>
               <p class="text-xs text-[#2c4434]/75 mt-1">
                 Stok hanya berubah lewat transaksi (tidak bisa diedit langsung). Sisa kapasitas gudang Anda saat ini:
@@ -883,7 +883,7 @@ function handleLogout() {
               <form class="mt-5 space-y-4 text-xs" @submit.prevent="submitIncomingBatch">
                 <div>
                   <label class="block font-mono-num uppercase tracking-wider text-[10.5px] text-[#2c4434]/75 mb-1.5">
-                    Asal Stok (BR-11)
+                    Sumber Barang
                   </label>
                   <div class="grid grid-cols-2 gap-2.5">
                     <button
@@ -970,7 +970,7 @@ function handleLogout() {
                     <label class="block font-mono-num uppercase tracking-wider text-[10.5px] text-[#2c4434]/75 mb-1.5">
                       Tanggal Kedaluwarsa
                       <span v-if="selectedIncomingCommodity && Number(selectedIncomingCommodity.punya_kedaluwarsa) === 1" class="text-[#d93829]">*Wajib</span>
-                      <span v-else class="text-[#4f8a12]">(Non-Exp / FIFO)</span>
+                      <span v-else class="text-[#4f8a12]">(Tanpa Kedaluwarsa)</span>
                     </label>
                     <input
                       v-model="incomingForm.tgl_kedaluwarsa"
@@ -1034,7 +1034,7 @@ function handleLogout() {
             <div>
               <h2 class="font-display text-xl font-semibold">Permintaan Posko Disetujui (Urutan Prioritas Admin)</h2>
               <p class="text-xs text-[#2c4434]/75 mt-0.5">
-                BR-32 &amp; BR-40: Sistem memilih batch kedaluwarsa terdekat (FEFO) / FIFO otomatis dari gudang Anda. Pengiriman sebagian diperbolehkan.
+                Sistem otomatis memilih stok dengan tanggal kedaluwarsa terdekat dari gudang Anda. Pengiriman sebagian tetap diperbolehkan.
               </p>
             </div>
             <button
@@ -1078,7 +1078,7 @@ function handleLogout() {
                     <Sparkles class="w-3.5 h-3.5" /> Stok Gudang Anda: {{ req.stok_gudang_sendiri }} {{ req.nama_satuan }}
                   </span>
                   <span v-if="req.fefo_preview.length > 0" class="font-mono-num text-[#2c4434]/80">
-                    · Auto {{ req.fefo_method }}:
+                    · Saran stok otomatis:
                     {{ req.fefo_preview.map((a) => `${a.id_batch}(${a.jumlah_dikirim})`).join(' + ') }}
                   </span>
                   <span v-else class="text-[#d93829]">· Stok komoditas ini di gudang Anda kosong</span>
@@ -1092,7 +1092,7 @@ function handleLogout() {
                 class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#c6f35c] hover:bg-[#a9dd3a] disabled:opacity-40 text-[#10291a] font-mono-num uppercase tracking-wider text-xs font-semibold transition-colors"
               >
                 <Send class="w-3.5 h-3.5" />
-                Proses Distribusi FEFO
+                Proses Pengiriman Bantuan
               </button>
             </div>
             <div v-if="approvedRequests.length === 0" class="rounded-2xl bg-white border border-[#10291a]/10 p-10 text-center text-xs text-[#2c4434]/65">
@@ -1107,7 +1107,7 @@ function handleLogout() {
           <section v-if="distributions.incomingTransfers.length > 0" class="rounded-2xl bg-white border border-[#10291a]/10 p-5 space-y-3">
             <div class="flex items-center justify-between">
               <h2 class="font-display text-base font-semibold">Transfer Masuk Menuju Gudang Anda</h2>
-              <span class="chip">Konfirmasi Gudang Tujuan (BR-35)</span>
+              <span class="chip">Konfirmasi Gudang Tujuan</span>
             </div>
             <div class="space-y-2.5">
               <div
@@ -1149,7 +1149,7 @@ function handleLogout() {
           <!-- Outgoing Shipments & Printable Surat Jalan -->
           <section class="rounded-2xl bg-white border border-[#10291a]/10 overflow-hidden">
             <div class="px-5 py-4 border-b border-[#10291a]/10 bg-[#f6f7f4]/70 flex items-center justify-between">
-              <h2 class="font-display text-base font-semibold">Riwayat Pengiriman Keluar &amp; Surat Jalan (BR-34)</h2>
+              <h2 class="font-display text-base font-semibold">Riwayat Pengiriman Keluar &amp; Surat Jalan</h2>
               <span class="font-mono-num text-[11px] text-[#2c4434]/70">{{ distributions.outgoing.length }} surat jalan</span>
             </div>
             <div class="overflow-x-auto">
@@ -1216,10 +1216,10 @@ function handleLogout() {
         <template v-else-if="activeTab === 'disposal' && dashboard">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <section class="lg:col-span-5 rounded-2xl bg-white border border-[#10291a]/10 p-6">
-              <span class="chip">BR-15 &amp; BR-16 · Wajib Alasan</span>
-              <h2 class="font-display text-xl font-semibold mt-3">Catat Disposal / Koreksi Stok</h2>
+              <span class="chip">Penyesuaian Stok · Wajib Alasan</span>
+              <h2 class="font-display text-xl font-semibold mt-3">Catat Barang Rusak, Kedaluwarsa, atau Koreksi</h2>
               <p class="text-xs text-[#2c4434]/75 mt-1">
-                Keluarkan stok rusak, hilang, atau kedaluwarsa dari batch gudang Anda. Seluruh penyesuaian tercatat otomatis di <code class="font-mono-num">audit_log</code>.
+                Keluarkan stok yang rusak, hilang, atau sudah melewati masa simpan dari gudang Anda. Seluruh perubahan otomatis tersimpan dalam riwayat aktivitas.
               </p>
 
               <form class="mt-5 space-y-4 text-xs" @submit.prevent="submitAdjustment">
@@ -1248,7 +1248,7 @@ function handleLogout() {
                       v-model="adjustForm.jenis_penyesuaian"
                       class="w-full px-3.5 py-2.5 rounded-xl bg-[#f6f7f4] border border-[#10291a]/15"
                     >
-                      <option value="disposal">Disposal (Rusak / Kedaluwarsa)</option>
+                      <option value="disposal">Keluarkan Barang Rusak / Kedaluwarsa</option>
                       <option value="koreksi">Koreksi (Susut / Hilang)</option>
                     </select>
                   </div>
@@ -1288,13 +1288,13 @@ function handleLogout() {
                   class="w-full py-3 rounded-lg bg-[#d93829] hover:bg-[#b91c1c] disabled:opacity-50 text-white font-mono-num uppercase tracking-wider text-xs font-semibold inline-flex items-center justify-center gap-2"
                 >
                   <Trash2 class="w-4 h-4" />
-                  {{ submitting ? 'Memproses...' : 'Simpan Disposal / Koreksi' }}
+                  {{ submitting ? 'Memproses...' : 'Simpan Perubahan Stok' }}
                 </button>
               </form>
             </section>
 
             <section class="lg:col-span-7 rounded-2xl bg-white border border-[#10291a]/10 p-6 space-y-3">
-              <h3 class="font-display font-semibold text-base">Riwayat Disposal &amp; Koreksi Gudang</h3>
+              <h3 class="font-display font-semibold text-base">Riwayat Penyesuaian &amp; Pengeluaran Stok</h3>
               <div class="space-y-2.5 max-h-[420px] overflow-y-auto moss-scroll">
                 <div
                   v-for="adj in dashboard.adjustments"
@@ -1317,7 +1317,7 @@ function handleLogout() {
                   <p class="text-[#2c4434]/80 mt-1">Alasan: {{ adj.alasan }}</p>
                 </div>
                 <p v-if="dashboard.adjustments.length === 0" class="text-xs text-[#2c4434]/60 py-8 text-center">
-                  Belum ada catatan disposal/koreksi di gudang ini.
+                  Belum ada catatan pengeluaran barang rusak atau koreksi di gudang ini.
                 </p>
               </div>
             </section>
@@ -1334,7 +1334,7 @@ function handleLogout() {
         <div class="w-full max-w-2xl max-h-[90vh] overflow-y-auto moss-scroll rounded-[22px] bg-white border border-[#10291a]/15 p-6 shadow-2xl space-y-4 text-xs">
           <div class="flex items-start justify-between gap-3 pb-3 border-b border-[#10291a]/10">
             <div>
-              <span class="chip">{{ distModal.mode === 'transfer_gudang' ? 'Transfer Antar Gudang (BR-30)' : `Distribusi FEFO · ${distModal.req?.id_permintaan}` }}</span>
+              <span class="chip">{{ distModal.mode === 'transfer_gudang' ? 'Transfer Antar Gudang' : `Pengiriman Bantuan · ${distModal.req?.id_permintaan}` }}</span>
               <h3 class="font-display text-lg font-semibold mt-2">
                 {{ distModal.mode === 'transfer_gudang' ? 'Proses Transfer Stok Antar Gudang' : `Kirim ke ${distModal.req?.nama_posko}` }}
               </h3>
@@ -1355,7 +1355,7 @@ function handleLogout() {
               </select>
             </div>
             <div>
-              <label class="block font-mono-num uppercase text-[10px] text-[#2c4434]/75 mb-1">Persetujuan Admin (Wajib BR-30)</label>
+              <label class="block font-mono-num uppercase text-[10px] text-[#2c4434]/75 mb-1">Persetujuan Koordinator</label>
               <select v-model="distModal.id_admin_persetujuan" class="w-full px-3 py-2 rounded-xl bg-[#f6f7f4] border border-[#10291a]/15">
                 <option v-for="a in dashboard?.admins || []" :key="a.id_akun" :value="a.id_akun">
                   {{ a.nama_lengkap }} ({{ a.id_akun }})
@@ -1397,7 +1397,7 @@ function handleLogout() {
               @click="refreshFefoPreview"
               class="py-2 px-3 rounded-xl bg-[#e7ebe8] hover:bg-[#dce3de] font-mono-num uppercase text-[11px] font-semibold"
             >
-              Hitung Ulang FEFO
+              Hitung Ulang Stok
             </button>
           </div>
 
@@ -1405,11 +1405,11 @@ function handleLogout() {
           <div v-if="distModal.fefoData" class="rounded-xl bg-[#f6f7f4] border border-[#10291a]/10 p-4 space-y-2.5">
             <div class="flex items-center justify-between">
               <span class="font-mono-num text-[10.5px] uppercase font-semibold text-[#4f8a12]">
-                Alokasi Otomatis {{ distModal.fefoData.method }} (Stok Tersedia: {{ distModal.fefoData.totalAvailable }})
+                Pilihan Stok Otomatis — Kedaluwarsa Terdekat (Tersedia: {{ distModal.fefoData.totalAvailable }})
               </span>
               <label class="inline-flex items-center gap-1.5 cursor-pointer text-[#10291a] font-medium">
                 <input v-model="distModal.manualOverride" type="checkbox" class="accent-[#10291a]" />
-                <span>Override Manual Batch</span>
+                <span>Pilih Stok Secara Manual</span>
               </label>
             </div>
 
@@ -1422,13 +1422,13 @@ function handleLogout() {
                 <div>
                   <span class="font-mono-num font-semibold">{{ a.id_batch }}</span>
                   <span class="text-[#2c4434]/70 ml-2">
-                    {{ a.tgl_kedaluwarsa ? `Exp ${a.tgl_kedaluwarsa}` : `Masuk ${a.tgl_masuk} (FIFO)` }}
+                    {{ a.tgl_kedaluwarsa ? `Exp ${a.tgl_kedaluwarsa}` : `Masuk ${a.tgl_masuk}` }}
                   </span>
                 </div>
                 <span class="font-mono-num font-bold text-[#10291a]">{{ a.jumlah_dikirim }} / sisa {{ a.jumlah_sisa_batch }}</span>
               </div>
               <p v-if="distModal.fefoData.shortfall > 0" class="text-[#d93829] font-medium">
-                Stok gudang kurang {{ distModal.fefoData.shortfall }} unit — turunkan jumlah kirim untuk pengiriman sebagian (BR-31).
+                Stok gudang kurang {{ distModal.fefoData.shortfall }} unit — turunkan jumlah kirim untuk pengiriman sebagian.
               </p>
             </div>
 
@@ -1461,7 +1461,7 @@ function handleLogout() {
               </div>
               <div>
                 <label class="block font-mono-num uppercase text-[10px] text-[#d93829] font-semibold mb-1">
-                  Alasan Override FEFO (Wajib Dicatat di Audit Log — BR-32)
+                  Alasan Pemilihan Manual (Wajib Diisi untuk Catatan Riwayat)
                 </label>
                 <input
                   v-model="distModal.alasan_override"
@@ -1503,7 +1503,7 @@ function handleLogout() {
           </div>
           <p class="text-[#2c4434]/80">
             Jumlah dikirim: <strong class="font-mono-num text-[#10291a]">{{ transferConfirmModal.shipment?.total_dikirim }} {{ transferConfirmModal.shipment?.satuan_nama }}</strong>.
-            Sekali disimpan, konfirmasi bersifat permanen (BR-38).
+            Sekali disimpan, konfirmasi bersifat permanen.
           </p>
           <div class="grid grid-cols-2 gap-3">
             <div>
@@ -1585,18 +1585,18 @@ function handleLogout() {
                 <th class="py-2.5 px-3">Komoditas</th>
                 <th class="py-2.5 px-3">Kedaluwarsa</th>
                 <th class="py-2.5 px-3 text-right">Jumlah</th>
-                <th class="py-2.5 px-3">Catatan FEFO</th>
+                <th class="py-2.5 px-3">Metode Pemilihan</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-[#10291a]/10">
               <tr v-for="item in suratJalanModal.items" :key="item.id_batch">
                 <td class="py-2.5 px-3 font-mono-num font-semibold">{{ item.id_batch }}</td>
                 <td class="py-2.5 px-3">{{ item.nama_komoditas }}</td>
-                <td class="py-2.5 px-3 font-mono-num">{{ item.tgl_kedaluwarsa || 'Non-Exp (FIFO)' }}</td>
+                <td class="py-2.5 px-3 font-mono-num">{{ item.tgl_kedaluwarsa || 'Tanpa Kedaluwarsa' }}</td>
                 <td class="py-2.5 px-3 text-right font-mono-num font-semibold">{{ item.jumlah_dikirim }} {{ item.nama_satuan }}</td>
                 <td class="py-2.5 px-3 text-[11px]">
-                  <span v-if="item.is_override_fefo" class="text-[#d97706] font-medium">Override: {{ item.alasan_override }}</span>
-                  <span v-else class="text-[#4f8a12]">Otomatis FEFO/FIFO</span>
+                  <span v-if="item.is_override_fefo" class="text-[#d97706] font-medium">Manual: {{ item.alasan_override }}</span>
+                  <span v-else class="text-[#4f8a12]">Otomatis (Kedaluwarsa Terdekat)</span>
                 </td>
               </tr>
             </tbody>

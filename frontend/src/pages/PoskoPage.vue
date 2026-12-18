@@ -140,11 +140,11 @@ onMounted(async () => {
 
 async function submitCreateRequest() {
   if (!dashboard.value?.posko?.can_create_request) {
-    notifyToast('Bencana sudah selesai — tidak dapat mengajukan permintaan baru (BR-09)', 'err')
+    notifyToast('Masa tanggap bencana sudah selesai, tidak dapat mengajukan permintaan baru.', 'err')
     return
   }
   if (!reqForm.value.id_komoditas) {
-    notifyToast('Pilih komoditas yang belum memiliki permintaan aktif (BR-27)', 'err')
+    notifyToast('Pilih jenis barang yang belum memiliki permintaan aktif.', 'err')
     return
   }
   submitting.value = true
@@ -270,7 +270,7 @@ function handleLogout() {
         <div class="w-12 h-12 rounded-2xl bg-[#10291a] text-[#c6f35c] flex items-center justify-center mx-auto">
           <ShieldAlert class="w-6 h-6" />
         </div>
-        <span class="chip">RBAC · Khusus Petugas Posko (BR-01 &amp; BR-02)</span>
+        <span class="chip">Khusus Petugas Posko</span>
         <h1 class="font-display text-2xl font-medium text-[#10291a]">Akses Portal Posko Terbatas</h1>
         <p class="text-sm text-[#2c4434]/80">
           <template v-if="auth.isAuthenticated.value">
@@ -456,7 +456,7 @@ function handleLogout() {
             </div>
             <div v-if="dashboard.refugees.is_stale" class="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-[#b45309] flex items-center gap-2">
               <Clock class="w-4 h-4 shrink-0" />
-              <span>Data pengungsi belum diperbarui &gt;{{ dashboard.refugees.stale_limit_hours }} jam (BR-42)</span>
+              <span>Data pengungsi belum diperbarui lebih dari {{ dashboard.refugees.stale_limit_hours }} jam</span>
               <button type="button" @click="activeTab = 'refugees'" class="underline font-semibold ml-1">Perbarui</button>
             </div>
           </div>
@@ -465,7 +465,7 @@ function handleLogout() {
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="rounded-2xl bg-[#10291a] text-white p-5">
               <div class="flex items-center justify-between font-mono-num text-[10.5px] uppercase tracking-wider text-white/70">
-                <span>Tingkat Pemenuhan (BR-41)</span>
+                <span>Tingkat Pemenuhan Bantuan</span>
                 <span
                   class="px-2 py-0.5 rounded text-[10px] font-bold"
                   :class="{
@@ -586,7 +586,7 @@ function handleLogout() {
         <template v-else-if="activeTab === 'requests' && dashboard">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <section class="lg:col-span-4 rounded-2xl bg-white border border-[#10291a]/10 p-6 h-fit">
-              <span class="chip">BR-09 · BR-26 · BR-27</span>
+              <span class="chip">Pengajuan Kebutuhan Posko</span>
               <h2 class="font-display text-lg font-semibold mt-3">Ajukan Permintaan Kebutuhan</h2>
               <p class="text-xs text-[#2c4434]/75 mt-1">
                 Maksimal 1 permintaan aktif per komoditas per posko. Permintaan dapat diubah/dibatalkan selama status masih <strong>diajukan</strong>.
@@ -596,7 +596,7 @@ function handleLogout() {
                 v-if="!dashboard.posko.can_create_request"
                 class="mt-4 rounded-xl bg-[#d93829]/10 border border-[#d93829]/30 p-3 text-xs text-[#d93829] font-medium"
               >
-                Bencana berstatus <strong>selesai</strong> — pengajuan permintaan baru dinonaktifkan (BR-09).
+                Status bencana sudah <strong>selesai</strong> — pengajuan permintaan baru dinonaktifkan.
               </div>
 
               <form v-else class="mt-5 space-y-4 text-xs" @submit.prevent="submitCreateRequest">
@@ -699,7 +699,7 @@ function handleLogout() {
                       </button>
                     </template>
                     <span v-else class="inline-flex items-center gap-1 text-[10.5px] font-mono-num text-[#2c4434]/50">
-                      <Lock class="w-3 h-3" /> Terkunci (BR-29)
+                      <Lock class="w-3 h-3" /> Sudah Diproses
                     </span>
                   </div>
                 </div>
@@ -715,7 +715,7 @@ function handleLogout() {
               <div>
                 <h2 class="font-display text-base font-semibold">Pengiriman Menuju {{ dashboard.posko.nama_posko }}</h2>
                 <p class="text-xs text-[#2c4434]/75">
-                  BR-35, BR-36, BR-38: Konfirmasi sekali simpan (immutable). Selisih atau barang rusak otomatis dilaporkan ke Admin &amp; Audit Log.
+                  Konfirmasi penerimaan hanya dapat disimpan satu kali. Jika jumlah berbeda atau ada barang rusak, laporan otomatis diteruskan ke Koordinator BPBD.
                 </p>
               </div>
               <span class="chip">{{ dashboard.shipments.length }} kiriman</span>
@@ -788,10 +788,10 @@ function handleLogout() {
         <template v-else-if="activeTab === 'refugees' && dashboard">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <section class="lg:col-span-5 rounded-2xl bg-white border border-[#10291a]/10 p-6 h-fit">
-              <span class="chip">BR-42 · Data Agregat Tanpa NIK</span>
+              <span class="chip">Privasi Terjaga · Tanpa NIK</span>
               <h2 class="font-display text-lg font-semibold mt-3">Perbarui Data Pengungsi Posko</h2>
               <p class="text-xs text-[#2c4434]/75 mt-1">
-                Masukkan jumlah agregat terbaru per kategori (bilangan bulat &ge; 0). Setiap pembaruan menyimpan riwayat bertanggal baru.
+                Masukkan jumlah terbaru pengungsi per kategori usia. Setiap pembaruan otomatis tersimpan dalam riwayat harian.
               </p>
 
               <form class="mt-5 space-y-3.5 text-xs" @submit.prevent="submitRefugeeUpdate">
@@ -924,7 +924,7 @@ function handleLogout() {
         <div class="w-full max-w-lg rounded-[22px] bg-white border border-[#10291a]/15 p-6 shadow-2xl space-y-4 text-xs">
           <div class="flex items-start justify-between pb-3 border-b border-[#10291a]/10">
             <div>
-              <span class="chip">Konfirmasi Penerimaan · Immutable (BR-35 &amp; BR-38)</span>
+              <span class="chip">Konfirmasi Penerimaan Bantuan</span>
               <h3 class="font-display text-lg font-semibold mt-2">{{ confirmModal.shipment?.no_surat_jalan }}</h3>
               <p class="text-[#2c4434]/75">
                 {{ confirmModal.shipment?.komoditas_nama }} · Dikirim:
@@ -964,8 +964,8 @@ function handleLogout() {
             <AlertTriangle class="w-4 h-4 shrink-0 mt-0.5" />
             <span>
               Terdeteksi <strong>selisih / barang rusak</strong>. Status pengiriman akan otomatis menjadi <strong>selisih</strong>,
-              tercatat di <code>audit_log</code>, dan Admin BPBD akan diberi notifikasi. Hanya jumlah kondisi <strong>baik</strong>
-              yang menambah pemenuhan posko (BR-36).
+              tercatat di riwayat aktivitas, dan Koordinator BPBD akan diberi pemberitahuan. Hanya barang dalam kondisi <strong>baik</strong>
+              yang dihitung sebagai bantuan terpenuhi.
             </span>
           </div>
 

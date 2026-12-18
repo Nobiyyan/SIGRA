@@ -889,7 +889,7 @@ onBeforeUnmount(() => {
               type="button"
               @click="zoomCityBuildings"
               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#e7ebe8] hover:bg-[#dce2de] text-[#10291a] text-[10.5px] font-mono-num uppercase tracking-wider font-semibold transition-colors"
-              title="Zoom dekat untuk melihat gedung 3D OSM asli di sekitar posko"
+              title="Zoom dekat untuk melihat tampilan bangunan 3D di sekitar posko"
             >
               <Building2 class="w-3 h-3 text-[#4f8a12]" />
               Gedung 3D
@@ -901,7 +901,7 @@ onBeforeUnmount(() => {
             >
               <Truck v-if="roleId !== 'warga'" class="w-3.5 h-3.5 text-[#c6f35c]" />
               <Heart v-else class="w-3.5 h-3.5 text-[#c6f35c]" />
-              {{ roleId === 'warga' ? 'Donasi' : 'Kirim FEFO' }}
+              {{ roleId === 'warga' ? 'Donasi' : 'Kirim Bantuan' }}
             </button>
           </div>
         </template>
@@ -934,7 +934,7 @@ onBeforeUnmount(() => {
               @click="emit('open-action', 'warehouse', selectedLocation)"
               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-[#c6f35c] hover:bg-[#a9dd3a] text-[#10291a] text-[11px] font-mono-num uppercase tracking-wider font-semibold transition-colors"
             >
-              Stok FEFO
+              Lihat Stok
               <ArrowUpRight class="w-3.5 h-3.5" />
             </button>
           </div>
@@ -948,7 +948,7 @@ onBeforeUnmount(() => {
         Peta 3D Indonesia · Demo Aktif: Kalimantan (Karhutla &amp; Banjir)
       </div>
       <div class="font-mono-num text-[10px] uppercase tracking-[0.1em] text-[#2c4434]/80 mt-0.5">
-        Terrain DEM 6.5× · Model 3D · Gedung OSM · AWS Terrarium + Three.js
+        Tampilan Wilayah Nyata 3D · Geser &amp; Putar Bebas di Seluruh Indonesia
       </div>
     </div>
 
@@ -958,7 +958,7 @@ onBeforeUnmount(() => {
         type="button"
         @click="zoomCityBuildings"
         class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full moss-glass text-[11px] font-mono-num uppercase tracking-wider text-[#10291a] hover:bg-white transition-colors"
-        title="Zoom ke kota untuk melihat bangunan 3D OSM nyata"
+        title="Zoom ke kota untuk melihat tampilan bangunan 3D"
       >
         <Building2 class="w-3.5 h-3.5 text-[#4f8a12]" />
         Gedung 3D

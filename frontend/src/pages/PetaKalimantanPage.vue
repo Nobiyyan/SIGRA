@@ -227,11 +227,11 @@ const filteredLocations = computed(() => {
 
 const navItems = [
   { id: 'map', label: 'Peta 3D Persebaran', icon: Home },
-  { id: 'dashboard', label: 'Dashboard & Prioritas', icon: Compass },
-  { id: 'warehouse', label: 'Gudang & Stok FEFO', icon: Boxes },
-  { id: 'distribution', label: 'Permintaan & Distribusi', icon: Truck },
+  { id: 'dashboard', label: 'Ringkasan & Prioritas', icon: Compass },
+  { id: 'warehouse', label: 'Stok Gudang', icon: Boxes },
+  { id: 'distribution', label: 'Permintaan & Pengiriman', icon: Truck },
   { id: 'donations', label: 'Donasi & Lacak Kode', icon: Heart },
-  { id: 'transparency', label: 'Transparansi & Audit Log', icon: ShieldCheck },
+  { id: 'transparency', label: 'Transparansi & Riwayat', icon: ShieldCheck },
 ]
 
 function toggleMenu(name) {
@@ -261,14 +261,14 @@ function handleFocusLocation(locId) {
 
 async function handleApproveRequest(reqId) {
   if (!auth.isAuthenticated.value) {
-    showToast('Silakan masuk sebagai Admin BPBD untuk menyetujui permintaan.')
+    showToast('Silakan masuk sebagai Koordinator BPBD untuk menyetujui permintaan.')
     goToLogin('login', 'distribution')
     return
   }
   try {
-    const res = await approveRequestApi(reqId)
+    await approveRequestApi(reqId)
     await loadFromDatabase()
-    showToast(`Permintaan ${reqId} disetujui di DB · Audit ${res.auditId}`)
+    showToast(`Permintaan ${reqId} berhasil disetujui.`)
   } catch (err) {
     showToast(`Gagal menyetujui: ${err.response?.data?.message || err.message}`)
   }
@@ -276,16 +276,16 @@ async function handleApproveRequest(reqId) {
 
 async function handleDispatchFefo(reqId) {
   if (!auth.isAuthenticated.value) {
-    showToast('Silakan masuk sebagai Petugas Gudang / Admin untuk mengirim FEFO.')
+    showToast('Silakan masuk sebagai Petugas Gudang atau Koordinator untuk mengirim bantuan.')
     goToLogin('login', 'distribution')
     return
   }
   try {
     const res = await dispatchFefoApi(reqId)
     await loadFromDatabase()
-    showToast(`FEFO ${res.batchCode} (${res.qtySend} unit) terkirim · ${res.noSuratJalan}`)
+    showToast(`Bantuan ${res.batchCode} (${res.qtySend} unit) dikirim · Surat Jalan ${res.noSuratJalan}`)
   } catch (err) {
-    showToast(`Gagal kirim FEFO: ${err.response?.data?.message || err.message}`)
+    showToast(`Gagal mengirim bantuan: ${err.response?.data?.message || err.message}`)
   }
 }
 
@@ -299,9 +299,9 @@ async function handleSubmitDonation(payload) {
     const res = await createDonationApi(payload)
     await loadFromDatabase()
     if (typeof payload.onSuccess === 'function') payload.onSuccess(res.kodeDonasi)
-    showToast(`Donasi ${res.kodeDonasi} tersimpan di DB · Audit ${res.auditId}`)
+    showToast(`Donasi berhasil diajukan · Kode lacak: ${res.kodeDonasi}`)
   } catch (err) {
-    showToast(`Gagal simpan donasi: ${err.response?.data?.message || err.message}`)
+    showToast(`Gagal menyimpan donasi: ${err.response?.data?.message || err.message}`)
   }
 }
 </script>
@@ -365,7 +365,7 @@ async function handleSubmitDonation(payload) {
           "
         >
           <Database class="w-3 h-3" />
-          {{ dbStatus.connected ? `3NF · ${dbStatus.driver.toUpperCase()}` : 'Offline' }}
+          {{ dbStatus.connected ? 'Data Live' : 'Offline' }}
         </span>
       </div>
 
@@ -426,7 +426,7 @@ async function handleSubmitDonation(payload) {
           class="absolute top-14 left-0 w-76 rounded-2xl moss-glass-strong p-2 space-y-1 z-50"
         >
           <div class="px-3 py-1.5 text-[10px] font-mono-num font-semibold uppercase tracking-wider text-[#2c4434]/60">
-            Data Bencana (Tabel 3NF)
+            Pilih Wilayah Bencana
           </div>
           <button
             v-for="d in disasters"
@@ -455,7 +455,7 @@ async function handleSubmitDonation(payload) {
           class="absolute top-14 left-44 w-52 rounded-2xl moss-glass-strong p-2 space-y-1 z-50"
         >
           <div class="px-3 py-1.5 text-[10px] font-mono-num font-semibold uppercase tracking-wider text-[#2c4434]/60">
-            Filter Status Stok (BR-41)
+            Filter Kondisi Persediaan
           </div>
           <button
             v-for="st in [
@@ -573,7 +573,7 @@ async function handleSubmitDonation(payload) {
           type="button"
           @click="toggleMenu('notifications')"
           class="relative w-10 h-10 rounded-full moss-glass flex items-center justify-center text-[#10291a] hover:bg-white transition-colors"
-          title="Notifikasi SIGRA (BR-47)"
+          title="Notifikasi Terbaru"
         >
           <Bell class="w-4 h-4" />
           <span class="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-[#d93829] ring-2 ring-[#f6f7f4]" />
@@ -621,7 +621,7 @@ async function handleSubmitDonation(payload) {
           class="absolute top-13 right-12 w-80 sm:w-96 rounded-2xl moss-glass-strong p-3 space-y-2 z-50"
         >
           <div class="flex items-center justify-between px-1.5 pb-1.5 border-b border-[#10291a]/10">
-            <span class="font-display text-xs font-semibold text-[#10291a]">Notifikasi Sistem (BR-47)</span>
+            <span class="font-display text-xs font-semibold text-[#10291a]">Pemberitahuan Terbaru</span>
             <span class="chip">{{ notifications.length }} terbaru</span>
           </div>
           <div class="space-y-1.5 max-h-80 overflow-y-auto moss-scroll">

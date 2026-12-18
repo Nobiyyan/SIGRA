@@ -182,13 +182,13 @@ async function handleQuickLogin(acc) {
             <!-- LOGIN FORM -->
             <template v-if="authMode === 'login'">
               <div class="mt-5">
-                <span class="chip">Autentikasi RBAC · SIGRA</span>
+                <span class="chip">Masuk Akun SIGRA</span>
                 <h1 class="font-display text-2xl sm:text-3xl font-medium tracking-[-0.03em] text-[#10291a] mt-3 leading-tight">
-                  Masuk ke Akun SIGRA
+                  Selamat Datang Kembali
                 </h1>
                 <p class="text-xs sm:text-sm text-[#2c4434]/80 mt-2 leading-relaxed">
-                  Masuk sebagai <strong>Warga / Donatur</strong> untuk berdonasi, atau sebagai
-                  <strong>Petugas Gudang / Posko / Admin</strong> untuk mengelola logistik &amp; distribusi FEFO.
+                  Masuk sebagai <strong>Warga / Donatur</strong> untuk menyalurkan bantuan, atau sebagai
+                  <strong>Petugas Gudang / Posko / Koordinator</strong> untuk mengelola pengiriman.
                 </p>
               </div>
 
@@ -372,10 +372,10 @@ async function handleQuickLogin(acc) {
           <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#10291a]/10">
             <div>
               <span class="font-mono-num text-[10.5px] uppercase tracking-[0.14em] text-[#4f8a12] font-semibold">
-                Akses Cepat Pengujian Database 3NF
+                Coba Masuk Cepat
               </span>
               <h2 class="font-display text-lg font-semibold text-[#10291a] mt-0.5">
-                Pilih Akun Aktif (Petugas / Warga)
+                Pilih Akun Demo (Petugas / Warga)
               </h2>
             </div>
 
@@ -438,7 +438,7 @@ async function handleQuickLogin(acc) {
             v-if="filteredAccounts.length === 0"
             class="py-12 text-center text-xs text-[#2c4434]/70"
           >
-            Memuat daftar akun dari backend (`http://localhost:3000/api/auth/accounts`)...
+            Memuat daftar akun demo...
           </div>
         </section>
       </div>

@@ -163,11 +163,11 @@ function handleCreateDonation() {
             </span>
           </div>
           <h2 class="font-display text-xl font-medium tracking-tight text-[#10291a] mt-1.5">
-            <template v-if="activeTab === 'dashboard'">Dashboard &amp; Skor Prioritas Wilayah (BR-39)</template>
-            <template v-else-if="activeTab === 'warehouse'">Gudang &amp; Stok Batch FEFO (BR-10 s.d. BR-18)</template>
-            <template v-else-if="activeTab === 'distribution'">Permintaan Posko &amp; Distribusi FEFO (BR-26 s.d. BR-38)</template>
-            <template v-else-if="activeTab === 'donations'">Donasi Barang &amp; Lacak Kode (BR-19 s.d. BR-25)</template>
-            <template v-else-if="activeTab === 'transparency'">Laporan Transparansi &amp; Audit Log (BR-43 s.d. BR-46)</template>
+            <template v-if="activeTab === 'dashboard'">Ringkasan &amp; Urutan Prioritas Wilayah</template>
+            <template v-else-if="activeTab === 'warehouse'">Persediaan Gudang &amp; Masa Kedaluwarsa</template>
+            <template v-else-if="activeTab === 'distribution'">Permintaan Posko &amp; Pengiriman Bantuan</template>
+            <template v-else-if="activeTab === 'donations'">Donasi Barang &amp; Lacak Kode</template>
+            <template v-else-if="activeTab === 'transparency'">Laporan Transparansi &amp; Riwayat Aktivitas</template>
           </h2>
         </div>
 
@@ -196,21 +196,21 @@ function handleCreateDonation() {
             </div>
             <div class="rounded-2xl bg-white border border-[#10291a]/10 p-4">
               <div class="text-[11px] font-mono-num uppercase tracking-wider text-[#2c4434]/70 flex items-center justify-between">
-                <span>Pengungsi Agregat</span>
+                <span>Total Pengungsi</span>
                 <Users class="w-4 h-4 text-[#4f8a12]" />
               </div>
               <div class="font-mono-num text-2xl font-semibold text-[#10291a] mt-2">
                 {{ totalRefugees.toLocaleString('id-ID') }}
               </div>
-              <div class="text-[11px] text-[#2c4434]/65 mt-1">Tanpa data NIK (BR-42)</div>
+              <div class="text-[11px] text-[#2c4434]/65 mt-1">Privasi terjaga tanpa NIK</div>
             </div>
             <div class="rounded-2xl bg-white border border-[#10291a]/10 p-4">
               <div class="text-[11px] font-mono-num uppercase tracking-wider text-[#2c4434]/70 flex items-center justify-between">
-                <span>Batch &le; 30 Hari</span>
+                <span>Stok &le; 30 Hari</span>
                 <Clock class="w-4 h-4 text-[#d97706]" />
               </div>
-              <div class="font-mono-num text-2xl font-semibold text-[#10291a] mt-2">{{ expiringCount }} Batch</div>
-              <div class="text-[11px] text-[#d97706] mt-1">Prioritas keluar FEFO (BR-17)</div>
+              <div class="font-mono-num text-2xl font-semibold text-[#10291a] mt-2">{{ expiringCount }} Kelompok</div>
+              <div class="text-[11px] text-[#d97706] mt-1">Diprioritaskan dikirim duluan</div>
             </div>
             <div class="rounded-2xl bg-[#10291a] text-white p-4">
               <div class="text-[11px] font-mono-num uppercase tracking-wider text-white/65 flex items-center justify-between">
@@ -229,7 +229,7 @@ function handleCreateDonation() {
                   Urutan Prioritas Wilayah (Demo Aktif: Kalimantan)
                 </h3>
                 <p class="text-[11px] text-[#2c4434]/70 mt-0.5">
-                  Formula BR-39: 100 × (0.40 Kekurangan + 0.25 Pengungsi Relatif + 0.20 Rentan + 0.15 Lama Menunggu)
+                  Dihitung otomatis dari tingkat kekurangan stok, jumlah pengungsi, kelompok rentan, dan lama menunggu.
                 </p>
               </div>
               <span class="chip">≥70 Kritis · 40–69 Tinggi · &lt;40 Normal</span>
@@ -326,11 +326,11 @@ function handleCreateDonation() {
                 class="px-3.5 py-1.5 rounded-md text-xs font-mono-num uppercase tracking-wider transition-colors"
                 :class="batchFilter === 'peringatan' ? 'bg-[#d93829] text-white' : 'bg-white border border-[#10291a]/12 text-[#2c4434] hover:bg-[#e7ebe8]'"
               >
-                Peringatan Menipis / FEFO &le;30h
+                Peringatan Menipis / Hampir Kedaluwarsa
               </button>
             </div>
             <div class="text-xs text-[#2c4434]">
-              Urutan otomatis <strong class="text-[#10291a]">FEFO</strong> · Non-kedaluwarsa memakai <strong class="text-[#10291a]">FIFO</strong>
+              Otomatis mendahulukan <strong class="text-[#10291a]">kedaluwarsa terdekat</strong> · Barang tanpa kedaluwarsa dikirim sesuai <strong class="text-[#10291a]">urutan masuk</strong>
             </div>
           </div>
 
@@ -338,12 +338,12 @@ function handleCreateDonation() {
             <table class="w-full text-left border-collapse text-xs">
               <thead>
                 <tr class="border-b border-[#10291a]/10 bg-[#f6f7f4] text-[#2c4434]/70 font-mono-num uppercase tracking-wider text-[10px]">
-                  <th class="py-3 px-4">Kode Batch</th>
-                  <th class="py-3 px-4">Komoditas</th>
+                  <th class="py-3 px-4">Kode Stok</th>
+                  <th class="py-3 px-4">Jenis Barang</th>
                   <th class="py-3 px-4">Gudang</th>
                   <th class="py-3 px-4">Sisa Stok</th>
-                  <th class="py-3 px-4">Kedaluwarsa (FEFO)</th>
-                  <th class="py-3 px-4">Asal (BR-11)</th>
+                  <th class="py-3 px-4">Tanggal Kedaluwarsa</th>
+                  <th class="py-3 px-4">Sumber Barang</th>
                   <th class="py-3 px-4">Status</th>
                 </tr>
               </thead>
@@ -368,7 +368,7 @@ function handleCreateDonation() {
                       </div>
                     </template>
                     <template v-else>
-                      <span class="text-[#4f8a12] font-medium">Tanpa Exp (FIFO)</span>
+                      <span class="text-[#4f8a12] font-medium">Tanpa Kedaluwarsa</span>
                     </template>
                   </td>
                   <td class="py-3 px-4 text-[#2c4434]">{{ b.origin }}</td>
@@ -401,9 +401,9 @@ function handleCreateDonation() {
                 <Lock class="w-4 h-4" />
               </div>
               <div>
-                <div class="text-xs font-semibold">Aksi Distribusi FEFO &amp; Persetujuan Memerlukan Login</div>
+                <div class="text-xs font-semibold">Pengiriman &amp; Persetujuan Bantuan Memerlukan Login</div>
                 <div class="text-[11px] text-white/70 mt-0.5">
-                  Anda dapat memantau daftar permintaan secara publik. Masuk sebagai Petugas Gudang atau Admin BPBD untuk memproses pengiriman.
+                  Anda dapat memantau daftar permintaan secara publik. Masuk sebagai Petugas Gudang atau Koordinator BPBD untuk memproses pengiriman.
                 </div>
               </div>
             </div>
@@ -439,7 +439,7 @@ function handleCreateDonation() {
                     v-if="req.overdue24h"
                     class="px-2 py-0.5 rounded font-mono-num text-[10px] font-semibold bg-amber-100 text-[#b45309]"
                   >
-                    Tertunda &gt;24 jam (BR-28)
+                    Menunggu &gt;24 jam
                   </span>
                 </div>
                 <div class="text-sm font-semibold text-[#10291a]">
@@ -456,7 +456,7 @@ function handleCreateDonation() {
                 </div>
                 <div class="text-[11px] text-[#4f8a12] font-medium flex items-center gap-1.5 pt-0.5">
                   <Sparkles class="w-3.5 h-3.5" />
-                  Rekomendasi FEFO: <span class="font-mono-num text-[#10291a]">{{ req.recommendedBatch }}</span>
+                  Saran stok terdekat: <span class="font-mono-num text-[#10291a]">{{ req.recommendedBatch }}</span>
                 </div>
               </div>
 
@@ -497,7 +497,7 @@ function handleCreateDonation() {
                 >
                   <Truck v-if="isAuthenticated" class="w-3.5 h-3.5 text-[#c6f35c]" />
                   <Lock v-else class="w-3.5 h-3.5 text-[#c6f35c]" />
-                  {{ isAuthenticated ? 'Kirim FEFO' : 'Login untuk Kirim FEFO' }}
+                  {{ isAuthenticated ? 'Kirim Bantuan' : 'Login untuk Kirim' }}
                 </button>
 
                 <span v-else class="inline-flex items-center gap-1 text-xs text-[#4f8a12] font-mono-num font-semibold">
@@ -515,7 +515,7 @@ function handleCreateDonation() {
               <div class="rounded-2xl bg-white border border-[#10291a]/10 p-5 space-y-4">
                 <div class="flex items-center justify-between">
                   <h3 class="font-display text-sm font-semibold text-[#10291a]">Lacak Donasi via Kode Unik</h3>
-                  <span class="font-mono-num text-[10.5px] uppercase tracking-wider text-[#2c4434]/60">BR-23 · Tanpa data pribadi</span>
+                  <span class="font-mono-num text-[10.5px] uppercase tracking-wider text-[#2c4434]/60">Publik · Privasi donatur terjaga</span>
                 </div>
 
                 <div class="relative">
@@ -587,7 +587,7 @@ function handleCreateDonation() {
                 <h3 class="font-display text-sm font-semibold text-[#10291a]">Ajukan Donasi Barang</h3>
               </div>
               <p class="text-[11px] text-[#2c4434]/70">
-                Hanya donasi barang (BR-19). Sisa masa simpan &gt;30 hari agar lolos verifikasi otomatis (BR-20).
+                Khusus donasi dalam bentuk barang. Pastikan sisa masa simpan lebih dari 30 hari agar langsung terverifikasi.
               </p>
 
               <!-- Guest Gate: Wajib Login / Register untuk Donasi -->
@@ -629,7 +629,7 @@ function handleCreateDonation() {
 
               <form v-else class="space-y-2.5 text-xs" @submit.prevent="handleCreateDonation">
                 <div>
-                  <label class="text-[#2c4434] font-medium block mb-1">Komoditas (Master 3NF)</label>
+                  <label class="text-[#2c4434] font-medium block mb-1">Jenis Barang Bantuan</label>
                   <select
                     v-model="donationForm.idKomoditas"
                     class="w-full px-3 py-2 rounded-xl bg-[#f6f7f4] border border-[#10291a]/15 text-[#10291a] focus:outline-none focus:border-[#10291a]"
@@ -664,7 +664,7 @@ function handleCreateDonation() {
                 </div>
 
                 <div>
-                  <label class="text-[#2c4434] font-medium block mb-1">Tujuan Preferensi (BR-22)</label>
+                  <label class="text-[#2c4434] font-medium block mb-1">Posko Tujuan (Opsional)</label>
                   <select
                     v-model="donationForm.idPoskoPreferensi"
                     class="w-full px-3 py-2 rounded-xl bg-[#f6f7f4] border border-[#10291a]/15 text-[#10291a] focus:outline-none focus:border-[#10291a]"
@@ -721,7 +721,7 @@ function handleCreateDonation() {
                 class="px-3.5 py-1.5 rounded-md text-xs font-mono-num uppercase tracking-wider transition-colors"
                 :class="subTabTransparency === 'transparansi' ? 'bg-[#10291a] text-[#c6f35c]' : 'bg-white border border-[#10291a]/12 text-[#2c4434]'"
               >
-                Transparansi Publik (BR-44)
+                Transparansi Publik
               </button>
               <button
                 type="button"
@@ -729,11 +729,11 @@ function handleCreateDonation() {
                 class="px-3.5 py-1.5 rounded-md text-xs font-mono-num uppercase tracking-wider transition-colors"
                 :class="subTabTransparency === 'audit' ? 'bg-[#10291a] text-[#c6f35c]' : 'bg-white border border-[#10291a]/12 text-[#2c4434]'"
               >
-                Audit Log Otomatis (BR-46)
+                Riwayat Aktivitas
               </button>
             </div>
             <span class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono-num uppercase tracking-wider text-[#4f8a12]">
-              <ShieldCheck class="w-3.5 h-3.5" /> Read-only · Dihitung dari transaksi
+              <ShieldCheck class="w-3.5 h-3.5" /> Terbuka &amp; tercatat otomatis
             </span>
           </div>
 

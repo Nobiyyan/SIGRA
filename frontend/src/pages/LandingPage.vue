@@ -23,12 +23,12 @@ function goPortal() {
 /* ================= DATA ================= */
 const steps = [
   'Barang masuk',
-  'Stok per batch',
+  'Catat kedaluwarsa',
   'Permintaan posko',
   'Persetujuan',
-  'Distribusi FEFO',
+  'Penyaluran bantuan',
   'Konfirmasi terima',
-  'Laporan',
+  'Laporan publik',
 ]
 
 const batches = [
@@ -45,24 +45,24 @@ const poskos = [
 ]
 
 const features = [
-  { t: 'Manajemen stok komoditas', d: 'Setiap barang masuk membentuk batch sendiri lengkap dengan tanggal kedaluwarsa, jadi bisa dilacak satu per satu.', br: 'BR-10 – 18' },
-  { t: 'Permintaan kebutuhan posko', d: 'Posko mengajukan komoditas dan jumlah. Admin menyetujui atau menolak dengan alasan.', br: 'BR-26 – 29' },
-  { t: 'Distribusi & transfer stok', d: 'Pindahkan stok gudang ke posko atau antar lokasi dalam satu transaksi, lengkap dengan surat jalan.', br: 'BR-30 – 34' },
-  { t: 'Alokasi otomatis FEFO', d: 'Sistem mengambil batch yang paling cepat kedaluwarsa lebih dulu. Stok tidak pernah negatif.', br: 'BR-32' },
-  { t: 'Peringatan stok', d: 'Petugas gudang dan admin diberi tahu saat stok menipis atau batch mendekati kedaluwarsa.', br: 'BR-17, 18' },
-  { t: 'Pengiriman menurut prioritas', d: 'Skor 0–100 per posko menentukan wilayah mana yang menerima kiriman lebih dulu.', br: 'BR-39 – 41' },
+  { t: 'Pencatatan stok & kedaluwarsa', d: 'Setiap barang masuk dicatat lengkap dengan tanggal kedaluwarsanya agar mudah dipantau dan tidak ada bantuan yang terbuang.', tag: 'Stok Gudang' },
+  { t: 'Permintaan kebutuhan posko', d: 'Posko dapat mengajukan jenis dan jumlah bantuan yang dibutuhkan, lalu diverifikasi dengan cepat oleh koordinator.', tag: 'Kebutuhan Posko' },
+  { t: 'Pengiriman & surat jalan', d: 'Penyaluran bantuan dari gudang ke posko atau antar gudang tercatat rapi lengkap dengan nomor surat jalan.', tag: 'Penyaluran' },
+  { t: 'Prioritas kedaluwarsa terdekat', d: 'Sistem otomatis memilih stok yang paling cepat kedaluwarsa untuk dikirim lebih dulu agar bantuan selalu layak pakai.', tag: 'Kualitas Terjaga' },
+  { t: 'Peringatan stok & kedaluwarsa', d: 'Petugas langsung mendapat pemberitahuan saat persediaan menipis atau mendekati batas masa simpan.', tag: 'Peringatan Dini' },
+  { t: 'Pengiriman sesuai tingkat darurat', d: 'Skor urgensi membantu menentukan posko mana yang paling membutuhkan pengiriman bantuan lebih dulu.', tag: 'Tepat Sasaran' },
 ]
 
 const actors = [
-  { role: 'Warga / Donatur', d: 'Memantau peta 3D secara publik, mendaftar akun untuk mengajukan donasi barang, dan melacak kode penyalurannya.', cta: 'Daftar Donatur', path: '/login?mode=register' },
-  { role: 'Petugas Gudang', d: 'Mencatat stok masuk per batch, memproses distribusi FEFO, dan mencatat disposal di gudangnya sendiri.', cta: 'Masuk Gudang', path: '/login?role=gudang' },
-  { role: 'Petugas Posko', d: 'Mengajukan permintaan kebutuhan, mengonfirmasi penerimaan barang, dan memperbarui data pengungsi.', cta: 'Masuk Posko', path: '/login?role=posko' },
-  { role: 'Admin / Koordinator BPBD', d: 'Mengelola master data, menyetujui permintaan posko, menetapkan prioritas, dan mengawasi seluruh wilayah.', cta: 'Masuk Admin', path: '/login' },
+  { role: 'Warga / Donatur', d: 'Memantau peta 3D secara terbuka, mendaftar untuk menyalurkan donasi barang, dan melacak perjalanan bantuannya.', cta: 'Daftar Donatur', path: '/login?mode=register' },
+  { role: 'Petugas Gudang', d: 'Mencatat barang masuk, menyiapkan pengiriman bantuan sesuai urutan kedaluwarsa, dan menandai barang rusak.', cta: 'Masuk Gudang', path: '/login?role=gudang' },
+  { role: 'Petugas Posko', d: 'Mengajukan kebutuhan posko, mengonfirmasi penerimaan bantuan, dan memperbarui jumlah pengungsi.', cta: 'Masuk Posko', path: '/login?role=posko' },
+  { role: 'Koordinator BPBD', d: 'Mengatur daftar bantuan, menyetujui permintaan posko, menentukan urutan prioritas, dan memantau seluruh wilayah.', cta: 'Masuk Koordinator', path: '/login' },
 ]
 
 const stats = [
-  { to: 47, label: 'Aturan bisnis' },
-  { to: 16, label: 'Fitur sistem' },
+  { to: 38, label: 'Provinsi cakupan' },
+  { to: 16, label: 'Layanan terpadu' },
   { to: 4, label: 'Peran pengguna' },
   { to: 5, label: 'Tahap lacak donasi' },
 ]
@@ -181,7 +181,7 @@ onBeforeUnmount(() => {
       </a>
       <div class="menu">
         <a href="#peta3d" @click.prevent="jump('peta3d')">Peta 3D</a>
-        <a href="#alur" @click.prevent="jump('alur')">Alur FEFO</a>
+        <a href="#alur" @click.prevent="jump('alur')">Cara Kerja</a>
         <a href="#prioritas" @click.prevent="jump('prioritas')">Prioritas</a>
         <a href="#fitur" @click.prevent="jump('fitur')">Fitur</a>
         <a href="#peran" @click.prevent="jump('peran')">Peran</a>
@@ -209,7 +209,7 @@ onBeforeUnmount(() => {
         <span class="chip rv">Siaga Segera · Indonesia · Peta 3D Publik</span>
         <h1 class="rv" style="--d: 80ms">Siaga Logistik Indonesia</h1>
         <p class="lead rv" style="--d: 160ms">
-          Platform basis data nasional untuk mengelola stok, distribusi FEFO, dan donasi logistik bencana di <strong>seluruh Indonesia</strong>. Saat ini menampilkan <strong>Kalimantan (Karhutla &amp; Banjir)</strong> sebagai wilayah demonstrasi aktif di Peta 3D.
+          Platform terpadu untuk memantau persediaan, penyaluran bantuan, dan donasi bencana di <strong>seluruh Indonesia</strong>. Saat ini menampilkan <strong>Kalimantan (Karhutla &amp; Banjir)</strong> sebagai wilayah demonstrasi aktif di Peta 3D.
         </p>
         <div class="hero-cta rv" style="--d: 240ms">
           <button type="button" class="btn-primary" @click="goMap('/peta?mode=3d')">
@@ -321,8 +321,8 @@ DEMO AKTIF: KALIMANTAN (KARHUTLA &amp; BANJIR)</pre>
             </div>
             <div class="access-card gated">
               <span class="mono access-tag">Wajib Masuk / Daftar</span>
-              <h3>Donasi Warga &amp; Distribusi FEFO</h3>
-              <p>Daftar sebagai Warga/Donatur untuk berdonasi barang, atau masuk sebagai Petugas untuk kirim FEFO &amp; kelola stok.</p>
+              <h3>Donasi Warga &amp; Penyaluran Bantuan</h3>
+              <p>Daftar sebagai Warga/Donatur untuk berdonasi barang, atau masuk sebagai Petugas untuk menyalurkan bantuan &amp; mengelola stok.</p>
             </div>
           </div>
 
@@ -395,16 +395,16 @@ DEMO AKTIF: KALIMANTAN (KARHUTLA &amp; BANJIR)</pre>
         <span v-for="(w, i) in statement" :key="i" class="word rv" :style="{ '--d': i * 55 + 'ms' }">{{ w }}&nbsp;</span>
       </h2>
       <p class="rv" style="--d: 700ms">
-        Dokumentasi logistik yang tidak tertata, distribusi yang tidak merata, dan tidak ada bukti penerimaan
-        adalah masalah yang dijawab SIGRA lewat satu basis data relasional.
+        Pencatatan bantuan yang sering tercecer, penyaluran yang kurang merata, dan minimnya bukti penerimaan
+        kini dapat diatasi lewat satu sistem yang terbuka dan mudah dipantau bersama.
       </p>
     </section>
 
-    <!-- ALUR FEFO -->
+    <!-- CARA KERJA PENYALURAN -->
     <section id="alur" class="sec">
       <div class="sec-head">
-        <span class="chip rv">Alur FEFO</span>
-        <h2 class="rv" style="--d: 80ms">Dari barang masuk sampai laporan, tiap batch tercatat</h2>
+        <span class="chip rv">Cara Kerja Penyaluran</span>
+        <h2 class="rv" style="--d: 80ms">Dari barang masuk sampai diterima pengungsi, semuanya tercatat rapi</h2>
       </div>
 
       <ol class="steps">
@@ -416,25 +416,25 @@ DEMO AKTIF: KALIMANTAN (KARHUTLA &amp; BANJIR)</pre>
 
       <div class="fefo">
         <div class="fefo-info rv">
-          <span class="mono muted">Permintaan contoh</span>
+          <span class="mono muted">Contoh pengiriman</span>
           <div class="fefo-big"><span class="cnt" data-to="600">0</span><small>dus air mineral</small></div>
           <p>
-            Sistem mengambil batch dengan kedaluwarsa terdekat lebih dulu. Satu distribusi boleh mengambil dari beberapa batch,
-            dan batch yang sudah kedaluwarsa tidak ikut dihitung.
+            Sistem otomatis mendahulukan stok yang masa simpannya paling dekat habis. Satu pengiriman bisa diambil
+            dari beberapa kelompok stok sekaligus, dan barang yang sudah kedaluwarsa otomatis tidak akan dikirim.
           </p>
         </div>
         <div class="batches">
           <article v-for="(b, i) in batches" :key="b.code" class="batch rv" :class="{ pick: b.take > 0 }" :style="{ '--d': 120 + i * 120 + 'ms' }">
             <div class="batch-top">
               <span class="mono">{{ b.code }}</span>
-              <span v-if="b.take > 0" class="chip">Dipilih FEFO</span>
-              <span v-else class="mono muted">Tidak diambil</span>
+              <span v-if="b.take > 0" class="chip">Dikirim Lebih Dulu</span>
+              <span v-else class="mono muted">Disimpan</span>
             </div>
             <div class="batch-exp">Air mineral · {{ b.left }}</div>
             <div class="bar"><i :style="{ '--w': (b.take / b.qty) * 100 + '%' }"></i></div>
             <div class="batch-n mono">Ambil {{ b.take }} dari {{ b.qty }} dus</div>
           </article>
-          <p class="note mono rv" style="--d: 520ms">Data contoh</p>
+          <p class="note mono rv" style="--d: 520ms">Ilustrasi alur pengiriman</p>
         </div>
       </div>
     </section>
@@ -478,12 +478,12 @@ DEMO AKTIF: KALIMANTAN (KARHUTLA &amp; BANJIR)</pre>
     <!-- FITUR -->
     <section id="fitur" class="sec">
       <div class="sec-head">
-        <span class="chip rv">6 fitur utama</span>
-        <h2 class="rv" style="--d: 80ms">Semua yang dibutuhkan gudang dan posko, di satu basis data</h2>
+        <span class="chip rv">6 Fitur Utama</span>
+        <h2 class="rv" style="--d: 80ms">Semua kebutuhan gudang, posko, dan donatur dalam satu tempat</h2>
       </div>
       <div class="feats">
         <article v-for="(f, i) in features" :key="f.t" class="feat rv" :style="{ '--d': (i % 3) * 100 + 'ms' }">
-          <span class="chip br">{{ f.br }}</span>
+          <span class="chip br">{{ f.tag }}</span>
           <h3>{{ f.t }}</h3>
           <p>{{ f.d }}</p>
         </article>
@@ -527,7 +527,7 @@ DEMO AKTIF: KALIMANTAN (KARHUTLA &amp; BANJIR)</pre>
           </button>
         </div>
       </div>
-      <footer class="foot mono">SIGRA · Siaga Segera · Proyek UAS Basis Data</footer>
+      <footer class="foot mono">SIGRA · Siaga Segera · Sistem Penyaluran Bantuan Bencana Indonesia</footer>
     </section>
   </div>
 </template>

@@ -454,7 +454,7 @@ onBeforeUnmount(() => {
             >
               <Truck v-if="roleId !== 'warga'" class="w-3.5 h-3.5 text-[#c6f35c]" />
               <Heart v-else class="w-3.5 h-3.5 text-[#c6f35c]" />
-              {{ roleId === 'warga' ? 'Donasi' : 'Kirim FEFO' }}
+              {{ roleId === 'warga' ? 'Donasi' : 'Kirim Bantuan' }}
             </button>
           </div>
         </template>
@@ -480,7 +480,7 @@ onBeforeUnmount(() => {
               @click="emit('open-action', 'warehouse', selectedLocation)"
               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-[#c6f35c] hover:bg-[#a9dd3a] text-[#10291a] text-[11px] font-mono-num uppercase tracking-wider font-semibold transition-colors"
             >
-              Stok FEFO
+              Lihat Stok
               <ArrowUpRight class="w-3.5 h-3.5" />
             </button>
           </div>
@@ -494,7 +494,7 @@ onBeforeUnmount(() => {
         Cakupan 2D: Seluruh Indonesia · Demo Aktif: Kalimantan
       </div>
       <div class="font-mono-num text-[10px] uppercase tracking-[0.1em] text-[#2c4434]/80 mt-0.5">
-        Posko Karhutla &amp; Banjir Kalimantan · Leaflet + ArcGIS Canvas
+        Posko Karhutla &amp; Banjir Kalimantan · Peta 2D Interaktif
       </div>
     </div>
 
