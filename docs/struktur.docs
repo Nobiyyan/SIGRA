@@ -1,30 +1,69 @@
-sigra/
+SIGRA/
 ├── README.md
 ├── .gitignore
-├── docs/                  # dokumen cakupan & aturan bisnis (yang lu kirim)
+├── package-lock.json
+├── docs/
+│   ├── DESIGN.md                     # design system & moodboard
+│   └── struktur.docs                 # struktur proyek
 ├── database/
-│   ├── 01_schema.sql      # CREATE TABLE + constraint
-│   ├── 02_views.sql
-│   ├── 03_procedures.sql  # FEFO, distribusi, skor prioritas
-│   ├── 04_triggers.sql    # audit log, validasi stok
-│   ├── 05_seed.sql        # data dummy
-│   └── erd/               # ERD + export gambar
+│   ├── 01_schema.sql                 # tabel, constraint, index
+│   ├── 02_views.sql                  # view stok, pengungsi, transparansi, lacak donasi
+│   ├── 03_procedures.sql             # (masih kosong)
+│   ├── 04_triggers.sql               # (masih kosong)
+│   ├── 05_seed.sql                   # data dummy
+│   ├── sigra_3nf_mysql.sql           # skrip gabungan MySQL/MariaDB (3NF + data dummy)
+│   ├── sigra_3nf_sqlite.db           # database SQLite
+│   └── erd/                          # (masih kosong)
 ├── backend/
 │   ├── .env.example
 │   ├── package.json
+│   ├── package-lock.json
 │   └── src/
-│       ├── index.js
-│       ├── config/        # db pool, env
+│       ├── index.js                  # entry point Express, /api/health
+│       ├── config/
+│       │   └── db.js                 # koneksi database (MySQL/SQLite)
 │       ├── routes/
-│       ├── controllers/
-│       ├── services/      # query SQL
-│       ├── middlewares/   # auth JWT, role guard
-│       └── validators/    # zod
+│       │   └── sigraRoutes.js        # overview, approve, dispatch, donasi
+│       ├── services/
+│       │   └── sigraService.js       # query SQL & logika bisnis
+│       ├── controllers/              # (masih kosong)
+│       ├── middlewares/              # (masih kosong)
+│       └── validators/               # (masih kosong)
 └── frontend/
+    ├── .env.example
+    ├── .gitignore
+    ├── .vscode/
+    │   └── extensions.json
+    ├── README.md
+    ├── index.html
+    ├── package.json
+    ├── package-lock.json
+    ├── vite.config.js
+    ├── public/
+    │   ├── favicon.svg
+    │   └── icons.svg
     └── src/
+        ├── main.js
+        ├── App.vue
+        ├── style.css
         ├── api/
+        │   └── sigraApi.js           # client Axios ke backend
+        ├── assets/
+        │   ├── hero.png
+        │   ├── vite.svg
+        │   └── vue.svg
         ├── components/
-        ├── layouts/
-        ├── pages/         # publik, admin, gudang, posko, warga
-        ├── router/
-        └── stores/
+        │   ├── HelloWorld.vue        # bawaan template Vite
+        │   ├── KalimantanDiorama3D.vue  # diorama 3D (Three.js)
+        │   ├── KalimantanMap2D.vue      # peta 2D (Leaflet)
+        │   ├── KalimantanMap3D.vue      # peta 3D (MapLibre + Three.js)
+        │   ├── LocationSceneArt.vue     # ilustrasi lokasi
+        │   └── SigraPanels.vue          # panel operasional
+        ├── data/
+        │   ├── kalimantanData.js     # data dummy
+        │   └── kalimantanGeo.js      # batas wilayah Kalimantan
+        ├── pages/
+        │   ├── LandingPage.vue       # /
+        │   └── PetaKalimantanPage.vue   # /peta
+        └── router/
+            └── index.js

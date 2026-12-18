@@ -1,5 +1,29 @@
 import { httpClient } from './httpClient.js'
 
+/** Ambil pesan error dari respons API agar bisa ditampilkan ke pengguna. */
+export function apiErrorMessage(err, fallback = 'Terjadi kesalahan. Coba lagi.') {
+  if (err?.response?.data?.message) return err.response.data.message
+  if (err?.code === 'ERR_NETWORK' || err?.code === 'ECONNABORTED') {
+    return 'Tidak dapat terhubung ke server SIGRA. Pastikan backend sudah berjalan.'
+  }
+  return fallback
+}
+
+export async function loginApi(email, password) {
+  const { data } = await httpClient.post('/auth/login', { email, password })
+  return data.data
+}
+
+export async function registerApi(payload) {
+  const { data } = await httpClient.post('/auth/register', payload)
+  return data.data
+}
+
+export async function fetchMeApi() {
+  const { data } = await httpClient.get('/auth/me')
+  return data.data
+}
+
 export async function fetchHealth() {
   const { data } = await httpClient.get('/health')
   return data

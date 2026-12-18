@@ -22,6 +22,10 @@ const routes = [
     component: LoginPage,
   },
   {
+    path: '/daftar',
+    redirect: { path: '/login', query: { mode: 'register' } },
+  },
+  {
     path: '/gudang',
     name: 'gudang',
     component: GudangPage,
