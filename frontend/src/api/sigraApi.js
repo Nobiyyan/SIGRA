@@ -1,15 +1,5 @@
 import { httpClient } from './httpClient.js'
 
-api.interceptors.request.use((config) => {
-  try {
-    const token = JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY) || 'null')?.token
-    if (token) config.headers.Authorization = `Bearer ${token}`
-  } catch {
-    /* storage rusak: abaikan */
-  }
-  return config
-})
-
 /** Ambil pesan error dari respons API agar bisa ditampilkan ke pengguna. */
 export function apiErrorMessage(err, fallback = 'Terjadi kesalahan. Coba lagi.') {
   if (err?.response?.data?.message) return err.response.data.message
@@ -20,17 +10,17 @@ export function apiErrorMessage(err, fallback = 'Terjadi kesalahan. Coba lagi.')
 }
 
 export async function loginApi(email, password) {
-  const { data } = await api.post('/auth/login', { email, password })
+  const { data } = await httpClient.post('/auth/login', { email, password })
   return data.data
 }
 
 export async function registerApi(payload) {
-  const { data } = await api.post('/auth/register', payload)
+  const { data } = await httpClient.post('/auth/register', payload)
   return data.data
 }
 
 export async function fetchMeApi() {
-  const { data } = await api.get('/auth/me')
+  const { data } = await httpClient.get('/auth/me')
   return data.data
 }
 
