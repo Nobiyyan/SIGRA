@@ -2,7 +2,7 @@
 import { computed, onMounted } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import {
-  ClipboardCheck, Database, Flag, ScrollText, PackagePlus, Truck, Trash2, Send,
+  PackagePlus, Truck, Trash2, Send,
   PackageCheck, Users, HandHeart, Search, Eye, MessageSquareWarning, Map, LogOut,
 } from 'lucide-vue-next'
 import { useAuthStore } from '../stores/auth'
@@ -12,12 +12,6 @@ const router = useRouter()
 
 // Modul per peran mengikuti pembagian tanggung jawab di landing page (#peran).
 const MODULES = {
-  admin: [
-    { icon: ClipboardCheck, title: 'Persetujuan permintaan', d: 'Tinjau dan setujui permintaan logistik dari posko.' },
-    { icon: Flag, title: 'Prioritas posko', d: 'Tetapkan prioritas berdasarkan tingkat pemenuhan kebutuhan.' },
-    { icon: Database, title: 'Master data', d: 'Kelola bencana, gudang, posko, barang, dan akun petugas.' },
-    { icon: ScrollText, title: 'Audit log', d: 'Awasi seluruh perubahan data di sistem.' },
-  ],
   petugas_gudang: [
     { icon: PackagePlus, title: 'Stok masuk', d: 'Catat batch barang yang diterima beserta tanggal kedaluwarsa.' },
     { icon: Truck, title: 'Distribusi FEFO', d: 'Proses permintaan yang disetujui dengan batch terdekat kedaluwarsa.' },

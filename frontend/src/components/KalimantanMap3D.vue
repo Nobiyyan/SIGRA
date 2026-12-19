@@ -893,7 +893,7 @@ onBeforeUnmount(() => {
             >
               <Truck v-if="roleId !== 'warga'" class="w-3.5 h-3.5 text-[#c6f35c]" />
               <Heart v-else class="w-3.5 h-3.5 text-[#c6f35c]" />
-              {{ roleId === 'warga' ? 'Donasi' : 'Kirim Bantuan' }}
+              {{ roleId === 'warga' ? 'Donasi' : ['admin', 'posko'].includes(roleId) ? 'Lihat Permintaan' : 'Kirim Bantuan' }}
             </button>
           </div>
         </template>

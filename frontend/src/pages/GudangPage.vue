@@ -1,27 +1,22 @@
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   AlertTriangle,
   ArrowLeftRight,
-  Bell,
   Boxes,
   CheckCircle2,
   Clock,
   FileText,
   LayoutDashboard,
-  LogOut,
-  Map as MapIcon,
   PackagePlus,
   Printer,
-  RefreshCw,
   Search,
   Send,
   ShieldAlert,
   Sparkles,
   Trash2,
   Truck,
-  Warehouse,
   X,
 } from 'lucide-vue-next'
 import {
@@ -34,6 +29,7 @@ import {
   recordIncomingBatchApi,
   recordStockAdjustmentApi,
 } from '../api/gudangApi.js'
+import AppShell from '../components/ui/AppShell.vue'
 import DashboardMapHighlight from '../components/DashboardMapHighlight.vue'
 import { fetchSigraOverview, apiErrorMessage } from '../api/sigraApi.js'
 import { useAuthStore } from '../stores/auth'
@@ -44,12 +40,10 @@ const isGudang = computed(() => auth.user?.peran === 'petugas_gudang')
 const isPosko = computed(() => auth.user?.peran === 'petugas_posko')
 
 const activeTab = ref('dashboard') // 'dashboard' | 'incoming' | 'distribution' | 'shipments' | 'disposal'
-const loading = ref(false)
 const submitting = ref(false)
 const toast = ref({ type: 'ok', text: '' })
 const mapLocations = ref([])
 const mapRoutes = ref([])
-const showNotif = ref(false)
 
 // Live warehouse state
 const dashboard = ref(null)
@@ -173,7 +167,6 @@ function notifyToast(text, type = 'ok') {
 
 async function loadAll() {
   if (!isGudang.value) return
-  loading.value = true
   try {
     const [dash, reqs, dists, overview] = await Promise.all([
       fetchGudangDashboardApi(),
@@ -198,17 +191,11 @@ async function loadAll() {
     }
   } catch (err) {
     notifyToast(apiErrorMessage(err, 'Gagal memuat data gudang'), 'err')
-  } finally {
-    loading.value = false
   }
 }
 
-onMounted(async () => {
-  await auth.refresh()
-  if (isGudang.value) {
-    await loadAll()
-  }
-})
+// Segarkan data setiap pindah menu, karena peran lain bekerja bersamaan.
+watch(activeTab, loadAll)
 
 // Auto-fill incoming form when selecting a verified donation
 watch(
@@ -464,10 +451,19 @@ function handleMapAction(actionTab) {
   else if (actionTab === 'warehouse') activeTab.value = 'dashboard'
 }
 
-function handleLogout() {
-  auth.logout()
-  router.push('/')
-}
+const menu = computed(() => [
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'incoming', label: 'Catat Stok Masuk', icon: PackagePlus },
+  { id: 'distribution', label: 'Penyaluran', icon: Truck, hitung: approvedRequests.value.length },
+  {
+    id: 'shipments', label: 'Surat Jalan & Transfer', icon: FileText,
+    hitung: distributions.value.incomingTransfers.filter((t) => t.status === 'dikirim').length,
+  },
+  {
+    id: 'disposal', label: 'Barang Rusak / Kedaluwarsa', icon: Trash2,
+    hitung: dashboard.value?.alerts?.expiredPendingDisposal?.length,
+  },
+])
 </script>
 
 <template>
@@ -511,133 +507,14 @@ function handleLogout() {
 
     <!-- ==================== PETUGAS GUDANG WORKSPACE ==================== -->
     <template v-else>
-      <!-- Top Navigation Bar (hidden on print) -->
-      <header class="print:hidden sticky top-0 z-40 bg-[#e7ebe8]/90 backdrop-blur-xl border-b border-[#10291a]/10">
-        <div class="max-w-7xl mx-auto px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <button type="button" @click="activeTab = 'dashboard'" class="inline-flex items-center gap-2">
-              <svg viewBox="0 0 32 32" width="24" height="24" class="text-[#10291a]">
-                <path d="M16 2l12 7v14l-12 7-12-7V9z" fill="currentColor" />
-                <path d="M16 8c-4 4-5 9-1 16 1-5 4-9 8-11-3 0-5 1-7 3 0-3 0-5 0-8z" fill="#c6f35c" />
-              </svg>
-              <span class="font-display text-lg font-semibold tracking-tight">SIGRA</span>
-            </button>
-            <span class="text-[#10291a]/20">/</span>
-            <span class="chip">6.2 Petugas Gudang</span>
-            <span v-if="dashboard?.gudang" class="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold text-[#10291a]">
-              <Warehouse class="w-3.5 h-3.5 text-[#4f8a12]" />
-              {{ dashboard.gudang.nama_gudang }}
-              <span class="font-mono-num text-[11px] text-[#2c4434]/65">({{ dashboard.gudang.id_gudang }})</span>
-            </span>
-          </div>
-
-          <div class="flex items-center gap-2 relative">
-            <button
-              type="button"
-              @click="router.push('/peta')"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full moss-glass text-[11px] font-mono-num uppercase tracking-wider text-[#10291a] hover:bg-white"
-            >
-              <MapIcon class="w-3.5 h-3.5 text-[#4f8a12]" />
-              Peta 2D/3D
-            </button>
-
-            <button
-              type="button"
-              @click="loadAll"
-              class="w-9 h-9 rounded-full moss-glass flex items-center justify-center text-[#10291a] hover:bg-white"
-              title="Muat ulang data"
-            >
-              <RefreshCw class="w-3.5 h-3.5" :class="{ 'animate-spin': loading }" />
-            </button>
-
-            <button
-              type="button"
-              @click="showNotif = !showNotif"
-              class="relative w-9 h-9 rounded-full moss-glass flex items-center justify-center text-[#10291a] hover:bg-white"
-              title="Notifikasi gudang"
-            >
-              <Bell class="w-4 h-4" />
-              <span
-                v-if="(dashboard?.notifications || []).some((n) => Number(n.is_dibaca) === 0)"
-                class="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-[#d93829]"
-              />
-            </button>
-
-            <div class="hidden sm:flex items-center gap-2 pl-2 pr-3 py-1 rounded-full moss-glass text-xs">
-              <span class="w-6 h-6 rounded-full bg-[#10291a] text-[#c6f35c] flex items-center justify-center font-mono-num text-[10px] font-bold">
-                PG
-              </span>
-              <span class="font-medium">{{ auth.user?.namaLengkap }}</span>
-            </div>
-
-            <button
-              type="button"
-              @click="handleLogout"
-              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#10291a] text-white text-[11px] font-mono-num uppercase tracking-wider hover:bg-[#2c4434]"
-            >
-              <LogOut class="w-3.5 h-3.5 text-[#c6f35c]" />
-              Keluar
-            </button>
-
-            <!-- Notifications Dropdown -->
-            <div
-              v-if="showNotif"
-              class="absolute right-0 top-12 w-80 sm:w-96 rounded-2xl moss-glass-strong p-3 space-y-2 z-50"
-            >
-              <div class="flex items-center justify-between pb-1.5 border-b border-[#10291a]/10">
-                <span class="text-xs font-semibold">Notifikasi Gudang Anda</span>
-                <button type="button" @click="showNotif = false" class="text-[#2c4434] hover:text-[#10291a]">
-                  <X class="w-4 h-4" />
-                </button>
-              </div>
-              <div class="max-h-72 overflow-y-auto moss-scroll space-y-1.5">
-                <div
-                  v-for="n in dashboard?.notifications || []"
-                  :key="n.id_notifikasi"
-                  class="p-2.5 rounded-xl bg-white border border-[#10291a]/10 text-xs"
-                >
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="font-mono-num text-[10px] uppercase text-[#4f8a12] font-semibold">{{ n.jenis_notifikasi }}</span>
-                    <span class="font-mono-num text-[10px] text-[#2c4434]/55">{{ n.waktu_kirim }}</span>
-                  </div>
-                  <p class="text-[#2c4434] mt-1 leading-relaxed">{{ n.pesan }}</p>
-                </div>
-                <p v-if="(dashboard?.notifications || []).length === 0" class="text-xs text-center py-4 text-[#2c4434]/60">
-                  Belum ada notifikasi.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Sub-navigation Tabs -->
-        <div class="max-w-7xl mx-auto px-5 pb-3 flex flex-wrap gap-1.5">
-          <button
-            v-for="tab in [
-              { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-              { id: 'incoming', label: 'Catat Stok Masuk', icon: PackagePlus },
-              { id: 'distribution', label: `Penyaluran (${approvedRequests.length})`, icon: Truck },
-              { id: 'shipments', label: `Surat Jalan & Transfer (${distributions.incomingTransfers.filter((t) => t.status === 'dikirim').length})`, icon: FileText },
-              { id: 'disposal', label: `Barang Rusak / Kedaluwarsa (${dashboard?.alerts?.expiredPendingDisposal?.length || 0})`, icon: Trash2 },
-            ]"
-            :key="tab.id"
-            type="button"
-            @click="activeTab = tab.id"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-mono-num uppercase tracking-wider transition-colors"
-            :class="
-              activeTab === tab.id
-                ? 'bg-[#10291a] text-[#c6f35c] font-semibold'
-                : 'bg-white/75 text-[#2c4434] border border-[#10291a]/10 hover:bg-white'
-            "
-          >
-            <component :is="tab.icon" class="w-3.5 h-3.5" />
-            {{ tab.label }}
-          </button>
-        </div>
-      </header>
-
-      <!-- Main Workspace Container -->
-      <main class="print:hidden max-w-7xl mx-auto px-5 py-6 space-y-6">
+      <AppShell
+        v-model:aktif="activeTab"
+        class="print:hidden"
+        :peran="dashboard?.gudang?.nama_gudang || 'Petugas Gudang'"
+        :menu="menu"
+        :notifikasi="dashboard?.notifications"
+        :muat="loadAll"
+      >
         <!-- Toast Alert -->
         <div
           v-if="toast.text"
@@ -1350,7 +1227,7 @@ function handleLogout() {
             </section>
           </div>
         </template>
-      </main>
+      </AppShell>
 
       <!-- ==================== MODAL: DISTRIBUSI FEFO / TRANSFER ANTAR GUDANG ==================== -->
       <div
