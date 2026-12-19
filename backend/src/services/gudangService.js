@@ -226,7 +226,6 @@ export async function getGudangDashboard(user, filters = {}) {
   }
 
   const commoditySummary = [];
-  const lowStockAlerts = [];
   const seenCommodityIds = new Set(rawBatches.map((b) => b.id_komoditas));
 
   for (const c of commodities) {
@@ -243,7 +242,6 @@ export async function getGudangDashboard(user, filters = {}) {
       is_low_stock: isLow,
     };
     commoditySummary.push(entry);
-    if (isLow) lowStockAlerts.push(entry);
   }
 
   const enrichedBatches = rawBatches.map((b) => {
@@ -264,9 +262,6 @@ export async function getGudangDashboard(user, filters = {}) {
       is_low_stock: isLowStock,
     };
   });
-
-  const nearExpiryAlerts = enrichedBatches.filter((b) => b.is_near_expiry && b.jumlah_sisa > 0);
-  const expiredPendingDisposal = enrichedBatches.filter((b) => b.status === 'kedaluwarsa' && b.jumlah_sisa > 0);
 
   // Optional server-side search / filter / sort on batches
   let filteredBatches = enrichedBatches;

@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, provide } from 'vue'
-import { ClipboardCheck, Flame, LayoutDashboard, MapPin, UserCog, Users } from 'lucide-vue-next'
+import { AlertTriangle, ClipboardCheck, Flame, LayoutDashboard, MapPin, UserCog, Users } from 'lucide-vue-next'
 import AppShell from '../../components/ui/AppShell.vue'
 import { fetchAdminDashboard } from '../../api/adminApi'
 import { apiErrorMessage } from '../../api/sigraApi'
@@ -14,6 +14,7 @@ const menu = computed(() => {
   return [
     { to: '/admin', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/admin/persetujuan', label: 'Persetujuan', icon: ClipboardCheck, hitung: m ? m.permintaan_menunggu + m.donasi_menunggu : 0 },
+    { to: '/admin/peringatan', label: 'Peringatan Stok', icon: AlertTriangle },
     { to: '/admin/lokasi', label: 'Gudang & Posko', icon: MapPin },
     { to: '/admin/akun', label: 'Akun', icon: UserCog },
     { to: '/admin/bencana', label: 'Bencana', icon: Flame },

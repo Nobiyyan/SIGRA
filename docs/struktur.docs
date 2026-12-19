@@ -22,19 +22,21 @@ SIGRA/
 │   └── src/
 │       ├── index.js                  # entry point Express, /api/health, mount routes
 │       ├── config/
-│       │   └── db.js                 # koneksi database (MySQL + fallback SQLite)
+│       │   ├── db.js                 # koneksi database (MySQL + fallback SQLite)
+│       │   └── jwt.js                # buat & cek token JWT
 │       ├── middlewares/
-│       │   ├── auth.js               # JWT helper & middleware authRoutes
 │       │   └── authMiddleware.js     # RBAC & validasi aktif DB untuk route operasional
 │       ├── routes/
 │       │   ├── authRoutes.js         # /api/auth (login, register, me)
 │       │   ├── gudangRoutes.js       # /api/gudang (dashboard, alerts, batches, distributions, dll)
 │       │   ├── poskoRoutes.js        # /api/posko (dashboard, requests, confirm, refugees)
-│       │   ├── adminAlertRoutes.js   # /api/admin (stock-alerts, threshold, near-expiry)
+│       │   ├── adminRoutes.js        # /api/admin (persetujuan, data master, peringatan stok, ambang)
 │       │   ├── notificationRoutes.js # /api/notifications (list, mark read, read-all)
-│       │   └── sigraRoutes.js        # /api (overview, approve, dispatch, donasi)
+│       │   └── sigraRoutes.js        # /api (overview, donasi)
 │       ├── services/
 │       │   ├── auditHelper.js        # generator ID, audit_log, notifikasi, setting
+│       │   ├── adminMasterService.js # bencana, gudang, posko, akun
+│       │   ├── adminVerifikasiService.js # ringkasan, persetujuan permintaan & donasi
 │       │   ├── authService.js        # logika login & register
 │       │   ├── gudangService.js      # logika gudang, FEFO/FIFO, disposal
 │       │   ├── poskoService.js       # logika posko & pengungsi
@@ -63,6 +65,7 @@ SIGRA/
         ├── style.css
         ├── api/
         │   ├── sigraApi.js           # client Axios utama + auth
+        │   ├── adminApi.js           # API admin
         │   ├── gudangApi.js          # API petugas gudang
         │   ├── poskoApi.js           # API petugas posko
         │   └── alertApi.js           # API peringatan stok & notifikasi
@@ -83,7 +86,9 @@ SIGRA/
         │   ├── NotificationBell.vue       # lonceng notifikasi header + mark-as-read
         │   ├── SigraPanels.vue            # panel operasional peta
         │   ├── StockAlertsPanel.vue       # panel KPI, filter & tabel peringatan stok
-        │   └── ThresholdSettingsModal.vue # modal pengaturan ambang (khusus Admin)
+        │   ├── ThresholdSettingsModal.vue # modal pengaturan ambang (khusus Admin)
+        │   ├── admin/                     # komponen halaman admin
+        │   └── ui/                        # kerangka & komponen bersama (AppShell, AppModal, StatusBadge)
         ├── data/
         │   ├── kalimantanData.js     # data fallback
         │   └── kalimantanGeo.js      # batas wilayah Kalimantan
@@ -92,7 +97,8 @@ SIGRA/
         │   ├── PetaKalimantanPage.vue   # /peta
         │   ├── LoginPage.vue            # /login
         │   ├── RegisterPage.vue         # /daftar
-        │   ├── DashboardPage.vue        # /dashboard (admin & warga_donatur)
+        │   ├── DashboardPage.vue        # /dashboard (warga_donatur)
+        │   ├── admin/                   # /admin (ringkasan, persetujuan, peringatan stok, lokasi, akun, bencana, pengungsi)
         │   ├── GudangPage.vue           # /gudang (petugas_gudang)
         │   └── PoskoPage.vue            # /posko (petugas_posko)
         └── router/

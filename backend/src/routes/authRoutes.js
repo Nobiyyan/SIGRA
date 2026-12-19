@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { signToken, requireAuth } from '../middlewares/auth.js';
+import { signToken } from '../config/jwt.js';
+import { requireAuth } from '../middlewares/authMiddleware.js';
 import { AuthError, loginAkun, registerDonatur, findAkunById } from '../services/authService.js';
 
 const router = Router();
@@ -63,7 +64,7 @@ router.get(
   '/me',
   requireAuth,
   handle(async (req, res) => {
-    const user = await findAkunById(req.user.idAkun);
+    const user = await findAkunById(req.user.id_akun);
     if (!user) throw new AuthError('Akun tidak ditemukan atau nonaktif.', 401);
     res.json({ status: 'ok', data: user });
   })
