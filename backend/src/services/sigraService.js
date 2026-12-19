@@ -372,12 +372,17 @@ export async function getSigraOverview() {
     });
 
   // Format batches (FEFO sorted)
+  // BR-17: status 'menipis' dihitung berdasarkan total stok tersedia per (gudang, komoditas)
+  const stokRingkasByKey = new Map(
+    stokRingkasRows.map((s) => [`${s.id_gudang}::${s.id_komoditas}`, Number(s.total_stok_tersedia)])
+  );
   const batches = batchRows.map((b, idx) => {
     const dl = daysBetween(b.tgl_kedaluwarsa);
+    const totalGudangKomoditas = stokRingkasByKey.get(`${b.id_gudang}::${b.id_komoditas}`) ?? Number(b.jumlah_sisa);
     let computedStatus = b.status;
     if (b.status === 'tersedia') {
       if (dl !== null && dl <= 30) computedStatus = 'hampir_kedaluwarsa';
-      else if (Number(b.jumlah_sisa) <= Number(b.ambang_menipis)) computedStatus = 'menipis';
+      else if (totalGudangKomoditas <= Number(b.ambang_menipis)) computedStatus = 'menipis';
     }
     return {
       batchCode: b.id_batch,

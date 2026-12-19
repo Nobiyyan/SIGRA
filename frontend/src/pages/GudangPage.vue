@@ -35,6 +35,7 @@ import {
   recordStockAdjustmentApi,
 } from '../api/gudangApi.js'
 import DashboardMapHighlight from '../components/DashboardMapHighlight.vue'
+import NotificationBell from '../components/NotificationBell.vue'
 import { fetchSigraOverview, apiErrorMessage } from '../api/sigraApi.js'
 import { useAuthStore } from '../stores/auth'
 
@@ -49,7 +50,17 @@ const submitting = ref(false)
 const toast = ref({ type: 'ok', text: '' })
 const mapLocations = ref([])
 const mapRoutes = ref([])
-const showNotif = ref(false)
+const notifRefreshKey = ref(0)
+
+function focusLowStockAlert(ls) {
+  batchStatus.value = 'menipis'
+  batchSearch.value = ls?.nama_komoditas || ''
+}
+
+function focusNearExpiryAlert(ne) {
+  batchStatus.value = 'hampir_kedaluwarsa'
+  batchSearch.value = ne?.id_batch || ''
+}
 
 // Live warehouse state
 const dashboard = ref(null)
@@ -182,6 +193,7 @@ async function loadAll() {
       fetchSigraOverview().catch(() => ({ locations: [], routes: [] })),
     ])
     dashboard.value = dash
+    notifRefreshKey.value += 1
     approvedRequests.value = reqs
     distributions.value = dists
     mapLocations.value = overview.locations || []
@@ -550,18 +562,10 @@ function handleLogout() {
               <RefreshCw class="w-3.5 h-3.5" :class="{ 'animate-spin': loading }" />
             </button>
 
-            <button
-              type="button"
-              @click="showNotif = !showNotif"
-              class="relative w-9 h-9 rounded-full moss-glass flex items-center justify-center text-[#10291a] hover:bg-white"
-              title="Notifikasi gudang"
-            >
-              <Bell class="w-4 h-4" />
-              <span
-                v-if="(dashboard?.notifications || []).some((n) => Number(n.is_dibaca) === 0)"
-                class="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-[#d93829]"
-              />
-            </button>
+            <NotificationBell
+              title="Notifikasi Gudang Anda"
+              :refresh-key="notifRefreshKey"
+            />
 
             <div class="hidden sm:flex items-center gap-2 pl-2 pr-3 py-1 rounded-full moss-glass text-xs">
               <span class="w-6 h-6 rounded-full bg-[#10291a] text-[#c6f35c] flex items-center justify-center font-mono-num text-[10px] font-bold">
@@ -578,35 +582,6 @@ function handleLogout() {
               <LogOut class="w-3.5 h-3.5 text-[#c6f35c]" />
               Keluar
             </button>
-
-            <!-- Notifications Dropdown -->
-            <div
-              v-if="showNotif"
-              class="absolute right-0 top-12 w-80 sm:w-96 rounded-2xl moss-glass-strong p-3 space-y-2 z-50"
-            >
-              <div class="flex items-center justify-between pb-1.5 border-b border-[#10291a]/10">
-                <span class="text-xs font-semibold">Notifikasi Gudang Anda</span>
-                <button type="button" @click="showNotif = false" class="text-[#2c4434] hover:text-[#10291a]">
-                  <X class="w-4 h-4" />
-                </button>
-              </div>
-              <div class="max-h-72 overflow-y-auto moss-scroll space-y-1.5">
-                <div
-                  v-for="n in dashboard?.notifications || []"
-                  :key="n.id_notifikasi"
-                  class="p-2.5 rounded-xl bg-white border border-[#10291a]/10 text-xs"
-                >
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="font-mono-num text-[10px] uppercase text-[#4f8a12] font-semibold">{{ n.jenis_notifikasi }}</span>
-                    <span class="font-mono-num text-[10px] text-[#2c4434]/55">{{ n.waktu_kirim }}</span>
-                  </div>
-                  <p class="text-[#2c4434] mt-1 leading-relaxed">{{ n.pesan }}</p>
-                </div>
-                <p v-if="(dashboard?.notifications || []).length === 0" class="text-xs text-center py-4 text-[#2c4434]/60">
-                  Belum ada notifikasi.
-                </p>
-              </div>
-            </div>
           </div>
         </div>
 
@@ -737,12 +712,18 @@ function handleLogout() {
                 <AlertTriangle class="w-3.5 h-3.5" /> Peringatan Stok Menipis
               </div>
               <div class="mt-2 space-y-1 text-xs">
-                <div v-for="ls in dashboard.alerts.lowStock" :key="ls.id_komoditas" class="flex justify-between">
+                <button
+                  v-for="ls in dashboard.alerts.lowStock"
+                  :key="ls.id_komoditas"
+                  type="button"
+                  @click="focusLowStockAlert(ls)"
+                  class="w-full flex justify-between text-left px-2 py-1 rounded-lg hover:bg-amber-100/80 transition-colors"
+                >
                   <span class="font-medium text-[#10291a]">{{ ls.nama_komoditas }}</span>
                   <span class="font-mono-num text-[#b45309] font-semibold">
                     {{ ls.total_stok_tersedia }} / ambang {{ ls.ambang_menipis }} {{ ls.nama_satuan }}
                   </span>
-                </div>
+                </button>
               </div>
             </div>
 
@@ -751,10 +732,16 @@ function handleLogout() {
                 <Clock class="w-3.5 h-3.5" /> Batch Hampir Kedaluwarsa (&le;{{ dashboard.settings.ambang_hampir_kedaluwarsa_hari }} hari)
               </div>
               <div class="mt-2 space-y-1 text-xs">
-                <div v-for="ne in dashboard.alerts.nearExpiry.slice(0, 4)" :key="ne.id_batch" class="flex justify-between">
+                <button
+                  v-for="ne in dashboard.alerts.nearExpiry.slice(0, 4)"
+                  :key="ne.id_batch"
+                  type="button"
+                  @click="focusNearExpiryAlert(ne)"
+                  class="w-full flex justify-between text-left px-2 py-1 rounded-lg hover:bg-amber-50 transition-colors"
+                >
                   <span class="font-medium text-[#10291a]">{{ ne.id_batch }} · {{ ne.nama_komoditas }}</span>
                   <span class="font-mono-num text-[#d93829] font-semibold">{{ ne.days_left }} hari lagi</span>
-                </div>
+                </button>
               </div>
             </div>
 

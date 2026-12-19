@@ -1,11 +1,14 @@
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import {
   ClipboardCheck, Database, Flag, ScrollText, PackagePlus, Truck, Trash2, Send,
   PackageCheck, Users, HandHeart, Search, Eye, MessageSquareWarning, Map, LogOut,
 } from 'lucide-vue-next'
 import { useAuthStore } from '../stores/auth'
+import NotificationBell from '../components/NotificationBell.vue'
+import StockAlertsPanel from '../components/StockAlertsPanel.vue'
+import ThresholdSettingsModal from '../components/ThresholdSettingsModal.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -37,12 +40,35 @@ const MODULES = {
 }
 
 const user = computed(() => auth.user || {})
+const isAdmin = computed(() => user.value.peran === 'admin')
 const modules = computed(() => MODULES[user.value.peran] || [])
 const unit = computed(() => {
   if (user.value.namaGudang) return { label: 'Gudang', value: `${user.value.namaGudang} · ${user.value.idGudang}` }
   if (user.value.namaPosko) return { label: 'Posko', value: `${user.value.namaPosko} · ${user.value.idPosko}` }
   return null
 })
+
+// State Peringatan Stok Admin (BR-17 & BR-18)
+const alertRefreshKey = ref(0)
+const settingsOpen = ref(false)
+const thresholdMeta = ref({ nearExpiryDays: 30, commodities: [] })
+
+function handleAlertsLoaded(payload) {
+  if (!payload) return
+  thresholdMeta.value = {
+    nearExpiryDays: Number(payload.ambang_hampir_kedaluwarsa_hari || 30),
+    commodities: payload.commodities || [],
+  }
+}
+
+function openSettings(payload) {
+  if (payload) handleAlertsLoaded(payload)
+  settingsOpen.value = true
+}
+
+function handleThresholdSaved() {
+  alertRefreshKey.value += 1
+}
 
 function logout() {
   auth.logout()
@@ -66,6 +92,11 @@ onMounted(async () => {
         <span>SIGRA</span>
       </RouterLink>
       <div class="nav-right">
+        <NotificationBell
+          v-if="isAdmin"
+          title="Notifikasi Admin BPBD"
+          :refresh-key="alertRefreshKey"
+        />
         <RouterLink to="/peta" class="nav-link mono"><Map :size="15" /> Peta 3D</RouterLink>
         <button type="button" class="nav-link mono" @click="logout"><LogOut :size="15" /> Keluar</button>
       </div>
@@ -82,6 +113,16 @@ onMounted(async () => {
         </dl>
       </header>
 
+      <!-- BR-17 & BR-18: Panel Peringatan Stok Lintas Gudang khusus Admin -->
+      <section v-if="isAdmin" class="alerts-section">
+        <StockAlertsPanel
+          scope="all"
+          :refresh-key="alertRefreshKey"
+          @loaded="handleAlertsLoaded"
+          @open-settings="openSettings"
+        />
+      </section>
+
       <section class="grid" aria-label="Modul">
         <article v-for="m in modules" :key="m.title" class="mod">
           <component :is="m.icon" :size="22" class="mod-ic" />
@@ -97,6 +138,15 @@ onMounted(async () => {
         </RouterLink>
       </section>
     </main>
+
+    <ThresholdSettingsModal
+      v-if="isAdmin"
+      :open="settingsOpen"
+      :near-expiry-days="thresholdMeta.nearExpiryDays"
+      :commodities="thresholdMeta.commodities"
+      @close="settingsOpen = false"
+      @saved="handleThresholdSaved"
+    />
   </div>
 </template>
 
@@ -123,6 +173,7 @@ h1 { margin: 14px 0 18px; font-weight: 500; font-size: clamp(34px, 4.5vw, 56px);
 .meta dt { color: var(--muted); letter-spacing: 0.1em; }
 .meta dd { margin: 3px 0 0; color: var(--ink); text-transform: none; }
 
+.alerts-section { margin-bottom: clamp(28px, 4vw, 44px); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
 .mod { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 22px; min-height: 190px; background: var(--paper); border: 1px solid var(--line); border-radius: 22px; color: var(--ink); }
 .mod-ic { color: var(--ink2); margin-bottom: 6px; }

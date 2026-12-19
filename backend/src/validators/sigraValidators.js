@@ -82,6 +82,22 @@ export const refugeeUpdateSchema = z.object({
   jumlah_lansia: z.coerce.number().int().min(0, 'Jumlah lansia harus >= 0'),
 });
 
+export const commodityThresholdSchema = z.object({
+  ambang_menipis: z.coerce
+    .number()
+    .int('Ambang menipis harus bilangan bulat')
+    .min(0, 'Ambang menipis tidak boleh negatif')
+    .max(1000000, 'Ambang menipis terlalu besar'),
+});
+
+export const nearExpirySettingSchema = z.object({
+  ambang_hampir_kedaluwarsa_hari: z.coerce
+    .number()
+    .int('Ambang hari harus bilangan bulat')
+    .min(1, 'Ambang hampir kedaluwarsa minimal 1 hari')
+    .max(365, 'Ambang hampir kedaluwarsa maksimal 365 hari'),
+});
+
 export function parseOrThrow(schema, payload) {
   const res = schema.safeParse(payload);
   if (!res.success) {

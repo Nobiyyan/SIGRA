@@ -10,10 +10,18 @@ SELECT
     k.nama_komoditas,
     kat.nama_kategori,
     s.nama_satuan,
-    COALESCE(SUM(CASE WHEN b.status = 'tersedia' THEN b.jumlah_sisa ELSE 0 END), 0) AS total_stok_tersedia,
+    COALESCE(SUM(CASE
+        WHEN b.status = 'tersedia' AND (b.tgl_kedaluwarsa IS NULL OR b.tgl_kedaluwarsa >= CURDATE())
+        THEN b.jumlah_sisa
+        ELSE 0
+    END), 0) AS total_stok_tersedia,
     k.ambang_menipis,
     CASE
-        WHEN COALESCE(SUM(CASE WHEN b.status = 'tersedia' THEN b.jumlah_sisa ELSE 0 END), 0) <= k.ambang_menipis
+        WHEN COALESCE(SUM(CASE
+            WHEN b.status = 'tersedia' AND (b.tgl_kedaluwarsa IS NULL OR b.tgl_kedaluwarsa >= CURDATE())
+            THEN b.jumlah_sisa
+            ELSE 0
+        END), 0) <= k.ambang_menipis
         THEN 'menipis'
         ELSE 'aman'
     END AS status_stok
@@ -24,6 +32,37 @@ JOIN kategori_komoditas kat ON kat.id_kategori = k.id_kategori
 JOIN satuan s ON s.id_satuan = k.id_satuan
 WHERE g.is_aktif = 1
 GROUP BY g.id_gudang, g.nama_gudang, k.id_komoditas, k.nama_komoditas, kat.nama_kategori, s.nama_satuan, k.ambang_menipis;
+
+-- View 1b: Daftar Batch Hampir Kedaluwarsa & Kedaluwarsa (BR-17)
+CREATE VIEW vw_batch_hampir_kedaluwarsa AS
+SELECT
+    b.id_batch,
+    b.id_gudang,
+    g.nama_gudang,
+    b.id_komoditas,
+    k.nama_komoditas,
+    kat.nama_kategori,
+    s.nama_satuan,
+    b.jumlah_sisa,
+    b.tgl_masuk,
+    b.tgl_kedaluwarsa,
+    DATEDIFF(b.tgl_kedaluwarsa, CURDATE()) AS sisa_hari,
+    CAST(ps.nilai_pengaturan AS UNSIGNED) AS ambang_hari,
+    CASE
+        WHEN b.status = 'kedaluwarsa' OR DATEDIFF(b.tgl_kedaluwarsa, CURDATE()) < 0 THEN 'kedaluwarsa'
+        ELSE 'hampir_kedaluwarsa'
+    END AS jenis_peringatan
+FROM batch_stok b
+JOIN gudang g ON g.id_gudang = b.id_gudang
+JOIN komoditas k ON k.id_komoditas = b.id_komoditas
+JOIN kategori_komoditas kat ON kat.id_kategori = k.id_kategori
+JOIN satuan s ON s.id_satuan = k.id_satuan
+JOIN pengaturan_sistem ps ON ps.kunci_pengaturan = 'ambang_hampir_kedaluwarsa_hari'
+WHERE g.is_aktif = 1
+  AND b.status IN ('tersedia', 'kedaluwarsa')
+  AND b.jumlah_sisa > 0
+  AND b.tgl_kedaluwarsa IS NOT NULL
+  AND DATEDIFF(b.tgl_kedaluwarsa, CURDATE()) <= CAST(ps.nilai_pengaturan AS UNSIGNED);
 
 -- View 2: Data Pengungsi Terbaru per Posko (Agregat tanpa NIK)
 CREATE VIEW vw_pengungsi_terbaru AS
