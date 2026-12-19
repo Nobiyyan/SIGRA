@@ -30,12 +30,10 @@ import {
 import KalimantanMap2D from '../components/KalimantanMap2D.vue'
 import KalimantanMap3D from '../components/KalimantanMap3D.vue'
 import SigraPanels from '../components/SigraPanels.vue'
-import { useAuthStore } from '../stores/auth'
+import { dashboardPathForRole, useAuthStore } from '../stores/auth'
 import {
   fetchHealth,
   fetchSigraOverview,
-  approveRequestApi,
-  dispatchFefoApi,
   createDonationApi,
 } from '../api/sigraApi.js'
 import {
@@ -56,16 +54,9 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
-function dashboardPathForUser(u = auth.user) {
-  if (!u) return '/'
-  if (u.peran === 'petugas_gudang') return '/gudang'
-  if (u.peran === 'petugas_posko') return '/posko'
-  return '/dashboard'
-}
-
 const isLoggedIn = computed(() => auth.isLoggedIn)
 const isWarga = computed(() => auth.user?.peran === 'warga_donatur')
-const dashboardPath = computed(() => dashboardPathForUser(auth.user))
+const dashboardPath = computed(() => (auth.user ? dashboardPathForRole(auth.user.peran) : '/'))
 
 const validTabs = new Set(['map', 'dashboard', 'warehouse', 'distribution', 'donations', 'transparency'])
 const initialTab = validTabs.has(String(route.query.tab || '')) ? String(route.query.tab) : 'map'
@@ -270,36 +261,6 @@ function handleFocusLocation(locId) {
   selectedLocationId.value = locId
 }
 
-async function handleApproveRequest(reqId) {
-  if (!isLoggedIn.value) {
-    showToast('Silakan masuk sebagai Koordinator BPBD untuk menyetujui permintaan.')
-    goToLogin('login', 'distribution')
-    return
-  }
-  try {
-    await approveRequestApi(reqId, auth.user?.idAkun || 'USR-01')
-    await loadFromDatabase()
-    showToast(`Permintaan ${reqId} berhasil disetujui.`)
-  } catch (err) {
-    showToast(`Gagal menyetujui: ${err.response?.data?.message || err.message}`)
-  }
-}
-
-async function handleDispatchFefo(reqId) {
-  if (!isLoggedIn.value) {
-    showToast('Silakan masuk sebagai Petugas Gudang atau Koordinator untuk mengirim bantuan.')
-    goToLogin('login', 'distribution')
-    return
-  }
-  try {
-    const res = await dispatchFefoApi(reqId, auth.user?.idAkun || 'USR-04')
-    await loadFromDatabase()
-    showToast(`Bantuan ${res.batchCode} (${res.qtySend} unit) dikirim · Surat Jalan ${res.noSuratJalan}`)
-  } catch (err) {
-    showToast(`Gagal mengirim bantuan: ${err.response?.data?.message || err.message}`)
-  }
-}
-
 async function handleSubmitDonation(payload) {
   if (!isLoggedIn.value) {
     showToast('Silakan masuk atau daftar sebagai Warga / Donatur terlebih dahulu.')
@@ -307,7 +268,7 @@ async function handleSubmitDonation(payload) {
     return
   }
   try {
-    const res = await createDonationApi({ ...payload, idDonatur: auth.user?.idAkun || 'USR-24' })
+    const res = await createDonationApi(payload)
     await loadFromDatabase()
     if (typeof payload.onSuccess === 'function') payload.onSuccess(res.kodeDonasi)
     showToast(`Donasi berhasil diajukan · Kode lacak: ${res.kodeDonasi}`)
@@ -738,8 +699,8 @@ async function handleSubmitDonation(payload) {
       :commodities="commodities"
       @close="activeTab = 'map'"
       @focus-location="handleFocusLocation"
-      @approve-request="handleApproveRequest"
-      @dispatch-fefo="handleDispatchFefo"
+      @approve-request="router.push('/admin/persetujuan')"
+      @dispatch-fefo="router.push('/gudang')"
       @submit-donation="handleSubmitDonation"
       @require-auth="(mode) => goToLogin(mode, activeTab)"
     />

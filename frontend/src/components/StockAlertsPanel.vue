@@ -98,7 +98,7 @@ const combinedRows = computed(() => {
       key: `near-${x.id_gudang}-${x.id_batch}`,
       kind: 'hampir_kedaluwarsa',
       severity: x.days_left <= 7 ? 'critical' : 'warning',
-      badge: `Exp ${x.days_left}h`,
+      badge: `${x.days_left} hari lagi`,
       gudangId: x.id_gudang,
       gudangNama: x.nama_gudang,
       komoditasId: x.id_komoditas,
@@ -106,7 +106,7 @@ const combinedRows = computed(() => {
       kategori: x.nama_kategori,
       batchId: x.id_batch,
       detailPrimary: `${x.jumlah_sisa} ${x.nama_satuan}`,
-      detailSecondary: `Exp ${x.tgl_kedaluwarsa} · ambang ≤${nearExpiryDays.value}h`,
+      detailSecondary: `Exp ${x.tgl_kedaluwarsa} · ambang ≤ ${nearExpiryDays.value} hari`,
       raw: x,
     })
   }
@@ -149,10 +149,9 @@ defineExpose({ reload: load })
     <!-- Header Bar -->
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <span class="chip">BR-17 · BR-18</span>
-        <h2 class="text-2xl sm:text-3xl font-medium tracking-tight text-[#10291a] mt-2">
-          {{ scope === 'all' ? 'Peringatan Stok Lintas Gudang' : 'Peringatan Stok Gudang' }}
-        </h2>
+        <h1 class="text-xl font-semibold text-[#10291a]">
+          {{ scope === 'all' ? 'Peringatan Stok Semua Gudang' : 'Peringatan Stok Gudang' }}
+        </h1>
         <p class="text-xs sm:text-sm text-[#5a6d61] mt-1">
           Stok tersedia &le; ambang per komoditas, atau sisa masa simpan &le;
           <span class="font-mono-num font-semibold text-[#10291a]">{{ nearExpiryDays }} hari</span>.
@@ -213,7 +212,7 @@ defineExpose({ reload: load })
       >
         <div class="flex items-center justify-between font-mono-num text-[10.5px] uppercase tracking-wider text-[#d97706]">
           <span class="inline-flex items-center gap-1.5">
-            <Clock class="w-3.5 h-3.5" /> Hampir Kedaluwarsa (&le;{{ nearExpiryDays }}h)
+            <Clock class="w-3.5 h-3.5" /> Hampir Kedaluwarsa (&le;{{ nearExpiryDays }} hari)
           </span>
           <span v-if="activeType === 'hampir_kedaluwarsa'" class="text-[9.5px] font-semibold">Aktif</span>
         </div>

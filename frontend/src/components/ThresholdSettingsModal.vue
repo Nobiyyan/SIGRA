@@ -86,7 +86,7 @@ async function saveCommodity(c) {
           <div>
             <h3 class="text-base font-medium text-[#10291a] leading-tight">Pengaturan Ambang Peringatan</h3>
             <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#5a6d61]">
-              BR-17 · Setiap perubahan dicatat di audit log
+              Setiap perubahan dicatat di audit log
             </p>
           </div>
         </div>

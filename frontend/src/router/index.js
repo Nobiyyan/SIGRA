@@ -1,13 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import LandingPage from '../pages/LandingPage.vue'
 import PetaKalimantanPage from '../pages/PetaKalimantanPage.vue'
-import { useAuthStore } from '../stores/auth'
-
-function dashboardForRole(peran) {
-  if (peran === 'petugas_gudang') return '/gudang'
-  if (peran === 'petugas_posko') return '/posko'
-  return '/dashboard'
-}
+import { dashboardPathForRole, useAuthStore } from '../stores/auth'
 
 const routes = [
   {
@@ -39,6 +33,20 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
+    path: '/admin',
+    component: () => import('../pages/admin/AdminLayout.vue'),
+    meta: { requiresAuth: true, role: 'admin' },
+    children: [
+      { path: '', name: 'admin', component: () => import('../pages/admin/RingkasanPage.vue') },
+      { path: 'persetujuan', component: () => import('../pages/admin/PersetujuanPage.vue') },
+      { path: 'peringatan', component: () => import('../pages/admin/PeringatanPage.vue') },
+      { path: 'lokasi', component: () => import('../pages/admin/LokasiPage.vue') },
+      { path: 'akun', component: () => import('../pages/admin/AkunPage.vue') },
+      { path: 'bencana', component: () => import('../pages/admin/BencanaPage.vue') },
+      { path: 'pengungsi', component: () => import('../pages/admin/PengungsiPage.vue') },
+    ],
+  },
+  {
     path: '/gudang',
     name: 'gudang',
     component: () => import('../pages/GudangPage.vue'),
@@ -66,15 +74,15 @@ router.beforeEach((to) => {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
   if (to.meta.guestOnly && auth.isLoggedIn) {
-    return dashboardForRole(auth.user?.peran)
+    return dashboardPathForRole(auth.user?.peran)
   }
-  // Redirect petugas_gudang & petugas_posko from generic /dashboard to their dedicated dashboard
+  // /dashboard hanya untuk warga; peran lain diarahkan ke halamannya sendiri
   if (to.path === '/dashboard' && auth.isLoggedIn) {
-    const target = dashboardForRole(auth.user?.peran)
+    const target = dashboardPathForRole(auth.user?.peran)
     if (target !== '/dashboard') return target
   }
-  // Role guard for /gudang and /posko
+  // Role guard for /admin, /gudang and /posko
   if (to.meta.role && auth.isLoggedIn && auth.user?.peran !== to.meta.role) {
-    return dashboardForRole(auth.user?.peran)
+    return dashboardPathForRole(auth.user?.peran)
   }
 })
