@@ -8,14 +8,6 @@ export const ROLE_LABELS = {
   warga_donatur: 'Warga / Donatur',
 }
 
-/** Halaman utama tiap peran setelah masuk. */
-export function dashboardPathForRole(peran) {
-  if (peran === 'admin') return '/admin'
-  if (peran === 'petugas_gudang') return '/gudang'
-  if (peran === 'petugas_posko') return '/posko'
-  return '/dashboard'
-}
-
 function readStored() {
   try {
     const raw = JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY) || 'null')

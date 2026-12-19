@@ -128,9 +128,6 @@ const selectedCommodityObj = computed(
   () => props.commodities.find((c) => c.id_komoditas === donationForm.value.idKomoditas) || null
 )
 
-// Tamu melihat tombol login; akun masuk hanya melihat tombol sesuai perannya.
-const bolehProses = (peran) => !props.isAuthenticated || props.role.id === peran
-
 function handleCreateDonation() {
   if (!donationForm.value.qty || donationForm.value.qty <= 0) return
   const targetPosko = poskosSorted.value.find((p) => p.id === donationForm.value.idPoskoPreferensi)
@@ -141,6 +138,7 @@ function handleCreateDonation() {
     isAnonim: donationForm.value.anonymous ? 1 : 0,
     jumlah: Number(donationForm.value.qty),
     perkiraanKedaluwarsa: donationForm.value.expiryEst || null,
+    jadwalAntar: '2026-12-18',
     onSuccess: (kode) => {
       donationSuccessCode.value = kode
       trackQuery.value = kode
@@ -476,7 +474,7 @@ function handleCreateDonation() {
                 </span>
 
                 <button
-                  v-if="req.status === 'diajukan' && bolehProses('admin')"
+                  v-if="req.status === 'diajukan'"
                   type="button"
                   @click="isAuthenticated ? emit('approve-request', req.id) : emit('require-auth', 'login')"
                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-[11px] font-mono-num uppercase tracking-wider font-semibold transition-colors"
@@ -488,11 +486,11 @@ function handleCreateDonation() {
                 >
                   <CheckCircle2 v-if="isAuthenticated" class="w-3.5 h-3.5" />
                   <Lock v-else class="w-3.5 h-3.5" />
-                  {{ isAuthenticated ? 'Tinjau' : 'Login untuk Setujui' }}
+                  {{ isAuthenticated ? 'Setujui' : 'Login untuk Setujui' }}
                 </button>
 
                 <button
-                  v-else-if="['disetujui', 'dipenuhi sebagian'].includes(req.status) && bolehProses('gudang')"
+                  v-else-if="req.status !== 'dipenuhi'"
                   type="button"
                   @click="isAuthenticated ? emit('dispatch-fefo', req.id) : emit('require-auth', 'login')"
                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#10291a] hover:bg-[#2c4434] text-white text-[11px] font-mono-num uppercase tracking-wider font-medium transition-colors"
@@ -502,7 +500,7 @@ function handleCreateDonation() {
                   {{ isAuthenticated ? 'Kirim Bantuan' : 'Login untuk Kirim' }}
                 </button>
 
-                <span v-else-if="req.suratJalan" class="inline-flex items-center gap-1 text-xs text-[#4f8a12] font-mono-num font-semibold">
+                <span v-else class="inline-flex items-center gap-1 text-xs text-[#4f8a12] font-mono-num font-semibold">
                   <FileText class="w-3.5 h-3.5" /> {{ req.suratJalan }}
                 </span>
               </div>
@@ -628,10 +626,6 @@ function handleCreateDonation() {
                   </button>
                 </div>
               </div>
-
-              <p v-else-if="role.id !== 'warga'" class="text-xs text-[#2c4434] rounded-xl bg-[#f6f7f4] p-4">
-                Pengajuan donasi hanya untuk akun warga.
-              </p>
 
               <form v-else class="space-y-2.5 text-xs" @submit.prevent="handleCreateDonation">
                 <div>

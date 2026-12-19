@@ -19,8 +19,7 @@ api.interceptors.request.use((config) => {
 
 /** Ambil pesan error dari respons API agar bisa ditampilkan ke pengguna. */
 export function apiErrorMessage(err, fallback = 'Terjadi kesalahan. Coba lagi.') {
-  // Kode aturan seperti "(BR-03)" di pesan server tidak perlu dilihat pengguna.
-  if (err?.response?.data?.message) return err.response.data.message.replace(/\s*\(BR-[^)]*\)/g, '')
+  if (err?.response?.data?.message) return err.response.data.message
   if (err?.code === 'ERR_NETWORK' || err?.code === 'ECONNABORTED') {
     return 'Tidak dapat terhubung ke server SIGRA. Pastikan backend sudah berjalan.'
   }
@@ -49,6 +48,20 @@ export async function fetchHealth() {
 
 export async function fetchSigraOverview() {
   const { data } = await api.get('/overview')
+  return data.data
+}
+
+export async function approveRequestApi(idPermintaan, idAdmin = 'USR-01') {
+  const { data } = await api.post(`/requests/${encodeURIComponent(idPermintaan)}/approve`, {
+    idAdmin,
+  })
+  return data.data
+}
+
+export async function dispatchFefoApi(idPermintaan, idPetugasGudang = 'USR-04') {
+  const { data } = await api.post(`/requests/${encodeURIComponent(idPermintaan)}/dispatch`, {
+    idPetugasGudang,
+  })
   return data.data
 }
 

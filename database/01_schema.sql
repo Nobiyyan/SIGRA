@@ -13,18 +13,6 @@ SET FOREIGN_KEY_CHECKS = 0;
 CREATE DATABASE IF NOT EXISTS sigra_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE sigra_db;
 
-DROP VIEW IF EXISTS vw_rekap_laporan_warga;
-DROP VIEW IF EXISTS vw_rekap_bencana;
-DROP VIEW IF EXISTS vw_daftar_akun;
-DROP VIEW IF EXISTS vw_tren_pengungsi;
-DROP VIEW IF EXISTS vw_penerimaan_bermasalah;
-DROP VIEW IF EXISTS vw_riwayat_pengiriman;
-DROP VIEW IF EXISTS vw_kapasitas_gudang;
-DROP VIEW IF EXISTS vw_urutan_fefo;
-DROP VIEW IF EXISTS vw_donasi_menunggu;
-DROP VIEW IF EXISTS vw_permintaan_menunggu;
-DROP VIEW IF EXISTS vw_kondisi_posko;
-DROP VIEW IF EXISTS vw_pemenuhan_permintaan;
 DROP VIEW IF EXISTS vw_lacak_donasi_publik;
 DROP VIEW IF EXISTS vw_transparansi_publik;
 DROP VIEW IF EXISTS vw_pengungsi_terbaru;
