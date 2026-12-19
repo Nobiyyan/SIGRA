@@ -1,38 +1,37 @@
-﻿-- =============================================================================
 -- DATA DUMMY PRODUKSI (TERVERIFIKASI 100% ATURAN BISNIS SIGRA)
 -- =============================================================================
 
 -- Tabel: bencana (6 baris)
-INSERT INTO bencana VALUES ('BNC-01', 'Banjir Bandang Garut', 'Banjir', 'Kab. Garut, Jawa Barat', '2026-11-28', 'tanggap darurat');
-INSERT INTO bencana VALUES ('BNC-02', 'Tanah Longsor Cianjur', 'Longsor', 'Kab. Cianjur, Jawa Barat', '2026-12-05', 'tanggap darurat');
-INSERT INTO bencana VALUES ('BNC-03', 'Banjir Rob & Luapan Sungai Subang', 'Banjir', 'Kab. Subang, Jawa Barat', '2026-12-09', 'aktif');
-INSERT INTO bencana VALUES ('BNC-04', 'Gempa Dangkal Kuningan', 'Gempa', 'Kab. Kuningan, Jawa Barat', '2026-12-11', 'aktif');
-INSERT INTO bencana VALUES ('BNC-05', 'Banjir & Angin Kencang Sukabumi', 'Banjir', 'Kab. Sukabumi, Jawa Barat', '2026-11-18', 'pemulihan');
-INSERT INTO bencana VALUES ('BNC-06', 'Gempa Bumi Sumedang', 'Gempa', 'Kab. Sumedang, Jawa Barat', '2026-10-10', 'selesai');
+INSERT INTO bencana VALUES ('BNC-01', 'Banjir Bandang DAS Mahakam', 'Banjir', 'Kota Samarinda & Kutai Kartanegara, Kalimantan Timur', '2026-11-28', 'tanggap darurat');
+INSERT INTO bencana VALUES ('BNC-02', 'Karhutla Lahan Gambut Sebangau', 'Karhutla', 'Kota Palangka Raya & Pulang Pisau, Kalimantan Tengah', '2026-12-05', 'tanggap darurat');
+INSERT INTO bencana VALUES ('BNC-03', 'Banjir Luapan Sungai Barito', 'Banjir', 'Kab. Banjar & Kota Banjarmasin, Kalimantan Selatan', '2026-12-09', 'aktif');
+INSERT INTO bencana VALUES ('BNC-04', 'Banjir & Longsor Hulu Kapuas', 'Longsor', 'Kab. Sintang & Kapuas Hulu, Kalimantan Barat', '2026-12-11', 'aktif');
+INSERT INTO bencana VALUES ('BNC-05', 'Banjir Bandang Sungai Kayan', 'Banjir', 'Kab. Bulungan & Malinau, Kalimantan Utara', '2026-11-18', 'pemulihan');
+INSERT INTO bencana VALUES ('BNC-06', 'Banjir Pesisir Ketapang', 'Banjir', 'Kab. Ketapang, Kalimantan Barat', '2026-10-10', 'selesai');
 
 -- Tabel: gudang (6 baris)
-INSERT INTO gudang VALUES ('GDG-01', 'Gudang Induk BPBD Jawa Barat', 'Jl. Soekarno-Hatta No. 629, Kota Bandung', -6.9421, 107.6582, 25000, 1);
-INSERT INTO gudang VALUES ('GDG-02', 'Gudang Logistik Wilayah Garut', 'Jl. Pembangunan No. 12, Tarogong Kidul, Garut', -7.2165, 107.9012, 12000, 1);
-INSERT INTO gudang VALUES ('GDG-03', 'Gudang Logistik Wilayah Cianjur', 'Jl. Raya Cipanas KM 5, Cianjur', -6.8168, 107.1425, 12000, 1);
-INSERT INTO gudang VALUES ('GDG-04', 'Gudang Logistik Pantura Subang', 'Jl. Otto Iskandardinata No. 88, Subang', -6.5715, 107.7587, 10000, 1);
-INSERT INTO gudang VALUES ('GDG-05', 'Gudang Logistik Priangan Timur Kuningan', 'Jl. Siliwangi No. 104, Kuningan', -6.9765, 108.4831, 10000, 1);
-INSERT INTO gudang VALUES ('GDG-06', 'Gudang Lama Sumedang (Nonaktif)', 'Jl. Prabu Geusan Ulun No. 45, Sumedang', -6.8586, 107.9206, 5000, 0);
+INSERT INTO gudang VALUES ('GDG-01', 'Gudang Induk BPBD Kalimantan Timur', 'Jl. Soekarno-Hatta KM 13, Balikpapan Utara, Kaltim', -1.1682, 116.8664, 25000, 1);
+INSERT INTO gudang VALUES ('GDG-02', 'Gudang Logistik Wilayah Samarinda', 'Jl. MT Haryono No. 48, Samarinda Ulu, Kaltim', -0.4948, 117.1436, 12000, 1);
+INSERT INTO gudang VALUES ('GDG-03', 'Gudang Logistik Wilayah Palangka Raya', 'Jl. Tjilik Riwut KM 6, Palangka Raya, Kalteng', -2.1895, 113.8824, 12000, 1);
+INSERT INTO gudang VALUES ('GDG-04', 'Gudang Logistik Wilayah Banjarmasin', 'Jl. A. Yani KM 11, Kab. Banjar, Kalsel', -3.3812, 114.6645, 10000, 1);
+INSERT INTO gudang VALUES ('GDG-05', 'Gudang Logistik Wilayah Pontianak', 'Jl. Ahmad Yani II, Kubu Raya, Pontianak, Kalbar', -0.0621, 109.3782, 10000, 1);
+INSERT INTO gudang VALUES ('GDG-06', 'Gudang Lama Ketapang (Nonaktif)', 'Jl. DI Panjaitan No. 21, Ketapang, Kalbar', -1.8331, 109.9722, 5000, 0);
 
 -- Tabel: posko (14 baris)
-INSERT INTO posko VALUES ('PSK-01', 'BNC-01', 'Posko GOR Ciateul', 'Jl. Merdeka, Tarogong Kidul, Garut', -7.2054, 107.8891, 500, 1);
-INSERT INTO posko VALUES ('PSK-02', 'BNC-01', 'Posko SDN 1 Sukawening', 'Jl. Raya Sukawening, Garut', -7.1782, 107.962, 300, 1);
-INSERT INTO posko VALUES ('PSK-03', 'BNC-01', 'Posko Masjid Agung Bayongbong', 'Kec. Bayongbong, Garut', -7.2667, 107.8264, 350, 1);
-INSERT INTO posko VALUES ('PSK-04', 'BNC-02', 'Posko Balai Desa Cugenang', 'Kec. Cugenang, Cianjur', -6.7841, 107.0915, 450, 1);
-INSERT INTO posko VALUES ('PSK-05', 'BNC-02', 'Posko Lapangan Pacet', 'Kec. Pacet, Cianjur', -6.7412, 107.0588, 300, 1);
-INSERT INTO posko VALUES ('PSK-06', 'BNC-02', 'Posko SMPN 1 Warungkondang', 'Kec. Warungkondang, Cianjur', -6.8529, 107.0992, 350, 1);
-INSERT INTO posko VALUES ('PSK-07', 'BNC-03', 'Posko Balai Kecamatan Pamanukan', 'Kec. Pamanukan, Subang', -6.2834, 107.8189, 400, 1);
-INSERT INTO posko VALUES ('PSK-08', 'BNC-03', 'Posko SDN 2 Pusakanagara', 'Kec. Pusakanagara, Subang', -6.2712, 107.8935, 250, 1);
-INSERT INTO posko VALUES ('PSK-09', 'BNC-04', 'Posko Alun-Alun Cilimus', 'Kec. Cilimus, Kuningan', -6.8669, 108.4976, 350, 1);
-INSERT INTO posko VALUES ('PSK-10', 'BNC-04', 'Posko GOR Ewangga Kuningan', 'Kec. Kuningan, Kuningan', -6.9792, 108.477, 400, 1);
-INSERT INTO posko VALUES ('PSK-11', 'BNC-05', 'Posko Alun-Alun Palabuhanratu', 'Kec. Palabuhanratu, Sukabumi', -6.9876, 106.5512, 350, 1);
-INSERT INTO posko VALUES ('PSK-12', 'BNC-05', 'Posko Balai Desa Cisolok', 'Kec. Cisolok, Sukabumi', -6.9524, 106.4538, 250, 1);
-INSERT INTO posko VALUES ('PSK-13', 'BNC-06', 'Posko GOR Tadjimalela (Nonaktif)', 'Kec. Sumedang Utara, Sumedang', -6.8421, 107.921, 300, 0);
-INSERT INTO posko VALUES ('PSK-14', 'BNC-06', 'Posko Balai Desa Cimalaka (Nonaktif)', 'Kec. Cimalaka, Sumedang', -6.8194, 107.9498, 200, 0);
+INSERT INTO posko VALUES ('PSK-01', 'BNC-01', 'Posko GOR Segiri Samarinda', 'Jl. Kesuma Bangsa, Samarinda Kota, Kaltim', -0.4912, 117.1492, 500, 1);
+INSERT INTO posko VALUES ('PSK-02', 'BNC-01', 'Posko Samarinda Seberang', 'Jl. Bung Tomo No. 14, Samarinda Seberang, Kaltim', -0.5174, 117.1451, 300, 1);
+INSERT INTO posko VALUES ('PSK-03', 'BNC-01', 'Posko Stadion Aji Imbut Tenggarong', 'Tenggarong Seberang, Kutai Kartanegara, Kaltim', -0.4315, 116.9882, 350, 1);
+INSERT INTO posko VALUES ('PSK-04', 'BNC-02', 'Posko GOR Sabaru Sebangau', 'Kec. Sebangau, Palangka Raya, Kalteng', -2.2681, 113.9214, 450, 1);
+INSERT INTO posko VALUES ('PSK-05', 'BNC-02', 'Posko Balai Desa Kalampangan', 'Kel. Kalampangan, Palangka Raya, Kalteng', -2.2845, 114.0125, 300, 1);
+INSERT INTO posko VALUES ('PSK-06', 'BNC-02', 'Posko Kantor Camat Jabiren Raya', 'Kec. Jabiren Raya, Pulang Pisau, Kalteng', -2.5112, 114.1782, 350, 1);
+INSERT INTO posko VALUES ('PSK-07', 'BNC-03', 'Posko Stadion Demang Lehman Martapura', 'Kec. Martapura, Kab. Banjar, Kalsel', -3.4114, 114.8462, 400, 1);
+INSERT INTO posko VALUES ('PSK-08', 'BNC-03', 'Posko Balai Kota Banjarmasin', 'Jl. RE Martadinata, Banjarmasin Tengah, Kalsel', -3.3248, 114.5912, 250, 1);
+INSERT INTO posko VALUES ('PSK-09', 'BNC-04', 'Posko Balai Adat Sintang', 'Jl. Lintas Melawi, Sintang, Kalbar', 0.0721, 111.4982, 350, 1);
+INSERT INTO posko VALUES ('PSK-10', 'BNC-04', 'Posko GOR Uncak Kapuas Putussibau', 'Putussibau Utara, Kapuas Hulu, Kalbar', 0.8584, 112.9278, 400, 1);
+INSERT INTO posko VALUES ('PSK-11', 'BNC-05', 'Posko Tanjung Selor Bulungan', 'Tanjung Selor, Kab. Bulungan, Kaltara', 2.8375, 117.3652, 350, 1);
+INSERT INTO posko VALUES ('PSK-12', 'BNC-05', 'Posko Balai Adat Malinau', 'Kec. Malinau Kota, Kab. Malinau, Kaltara', 3.5842, 116.6258, 250, 1);
+INSERT INTO posko VALUES ('PSK-13', 'BNC-06', 'Posko GOR Delta Pawan (Nonaktif)', 'Delta Pawan, Kab. Ketapang, Kalbar', -1.8421, 109.9812, 300, 0);
+INSERT INTO posko VALUES ('PSK-14', 'BNC-06', 'Posko Balai Desa Benua Kayong (Nonaktif)', 'Benua Kayong, Kab. Ketapang, Kalbar', -1.8694, 109.9548, 200, 0);
 
 -- Tabel: akun (30 baris)
 INSERT INTO akun VALUES ('USR-01', 'Budi Santoso', 'budi.admin@sigra.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08112000001', 'admin', NULL, NULL, 1);
@@ -60,7 +59,7 @@ INSERT INTO akun VALUES ('USR-22', 'Ratna Dewi', 'ratna.psk13@sigra.id', '$2y$10
 INSERT INTO akun VALUES ('USR-23', 'Bambang Hermawan', 'bambang.psk14@sigra.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08132000023', 'petugas_posko', NULL, 'PSK-14', 0);
 INSERT INTO akun VALUES ('USR-24', 'Hendra Wijaya', 'hendra.w@mail.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08152000024', 'warga_donatur', NULL, NULL, 1);
 INSERT INTO akun VALUES ('USR-25', 'Nadia Putri', 'nadia.p@mail.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08152000025', 'warga_donatur', NULL, NULL, 1);
-INSERT INTO akun VALUES ('USR-26', 'Komunitas Peduli Jabar', 'peduli@komunitas.org', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08572000026', 'warga_donatur', NULL, NULL, 1);
+INSERT INTO akun VALUES ('USR-26', 'Komunitas Peduli Kalimantan', 'peduli@komunitas.org', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08572000026', 'warga_donatur', NULL, NULL, 1);
 INSERT INTO akun VALUES ('USR-27', 'Reza Mahendra', 'reza.m@mail.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08212000027', 'warga_donatur', NULL, NULL, 1);
 INSERT INTO akun VALUES ('USR-28', 'Lilis Suryani', 'lilis.s@mail.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08132000028', 'warga_donatur', NULL, NULL, 1);
 INSERT INTO akun VALUES ('USR-29', 'Yayasan Tanggap Nusantara', 'donasi@tanggapnusantara.id', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '08182000029', 'warga_donatur', NULL, NULL, 1);
@@ -116,7 +115,7 @@ INSERT INTO pengaturan_sistem VALUES ('ambang_peta_posko_menipis_persen', '40', 
 
 -- Tabel: donasi (28 baris)
 INSERT INTO donasi VALUES ('DON-2026-001', 'USR-24', 'BNC-01', 'KMD-01', 'PSK-01', 'PSK-01', 'USR-01', '2026-11-30 09:00:00', 0, 200, '2027-06-30', '2026-12-01', 'diterima posko', '2026-11-30 13:00:00', NULL, NULL);
-INSERT INTO donasi VALUES ('DON-2026-002', 'USR-26', 'BNC-01', 'KMD-02', 'PSK-01', 'PSK-02', 'USR-01', '2026-12-01 10:00:00', 0, 100, '2027-01-04', '2026-12-02', 'diterima posko', '2026-12-01 12:30:00', 'Disetujui khusus: sisa simpan 33 hari, langsung dialokasikan ke Garut', 'Dialihkan dari PSK-01 ke PSK-02 karena skor prioritas kritis');
+INSERT INTO donasi VALUES ('DON-2026-002', 'USR-26', 'BNC-01', 'KMD-02', 'PSK-01', 'PSK-02', 'USR-01', '2026-12-01 10:00:00', 0, 100, '2027-01-04', '2026-12-02', 'diterima posko', '2026-12-01 12:30:00', 'Disetujui khusus: sisa simpan 33 hari, langsung dialokasikan ke Samarinda', 'Dialihkan dari PSK-01 ke PSK-02 karena skor prioritas kritis');
 INSERT INTO donasi VALUES ('DON-2026-003', 'USR-29', 'BNC-02', 'KMD-01', 'PSK-04', 'PSK-04', 'USR-02', '2026-12-06 08:30:00', 0, 300, '2027-08-15', '2026-12-07', 'diterima posko', '2026-12-06 10:15:00', NULL, NULL);
 INSERT INTO donasi VALUES ('DON-2026-004', 'USR-25', 'BNC-01', 'KMD-11', 'PSK-01', 'PSK-01', 'USR-01', '2026-12-03 11:00:00', 1, 60, NULL, '2026-12-04', 'diterima posko', '2026-12-03 14:00:00', NULL, NULL);
 INSERT INTO donasi VALUES ('DON-2026-005', 'USR-26', 'BNC-06', 'KMD-01', 'PSK-13', 'PSK-13', 'USR-01', '2026-10-12 09:00:00', 0, 250, '2027-05-01', '2026-10-13', 'diterima posko', '2026-10-12 11:00:00', NULL, NULL);
@@ -252,7 +251,7 @@ INSERT INTO permintaan_posko VALUES ('REQ-033', 'PSK-14', 'USR-23', 'KMD-04', 'U
 INSERT INTO penetapan_prioritas VALUES ('PRI-01', 'BNC-01', 'PSK-02', 'USR-01', '2026-12-15 08:00:00', 1, 0, NULL);
 INSERT INTO penetapan_prioritas VALUES ('PRI-02', 'BNC-01', 'PSK-03', 'USR-01', '2026-12-15 08:00:00', 2, 0, NULL);
 INSERT INTO penetapan_prioritas VALUES ('PRI-03', 'BNC-01', 'PSK-01', 'USR-01', '2026-12-15 08:00:00', 3, 0, NULL);
-INSERT INTO penetapan_prioritas VALUES ('PRI-04', 'BNC-02', 'PSK-04', 'USR-02', '2026-12-15 09:00:00', 1, 1, 'Akses jalan Desa Cugenang rawan longsor susulan sehingga didahulukan dari sistem');
+INSERT INTO penetapan_prioritas VALUES ('PRI-04', 'BNC-02', 'PSK-04', 'USR-02', '2026-12-15 09:00:00', 1, 1, 'Akses jalan Desa Sebangau rawan longsor susulan sehingga didahulukan dari sistem');
 INSERT INTO penetapan_prioritas VALUES ('PRI-05', 'BNC-02', 'PSK-06', 'USR-02', '2026-12-15 09:00:00', 2, 0, NULL);
 INSERT INTO penetapan_prioritas VALUES ('PRI-06', 'BNC-02', 'PSK-05', 'USR-02', '2026-12-15 09:00:00', 3, 0, NULL);
 INSERT INTO penetapan_prioritas VALUES ('PRI-07', 'BNC-03', 'PSK-08', 'USR-03', '2026-12-15 10:00:00', 1, 0, NULL);
@@ -321,7 +320,7 @@ INSERT INTO distribusi_detail_batch VALUES ('SJ-2026-0022', 'BTH-012', 60, 0, NU
 INSERT INTO distribusi_detail_batch VALUES ('SJ-2026-0023', 'BTH-054', 250, 0, NULL);
 INSERT INTO distribusi_detail_batch VALUES ('SJ-2026-0024', 'BTH-055', 400, 0, NULL);
 INSERT INTO distribusi_detail_batch VALUES ('SJ-2026-0025', 'BTH-001', 600, 0, NULL);
-INSERT INTO distribusi_detail_batch VALUES ('SJ-2026-0026', 'BTH-010', 80, 1, 'BTH-009 disisakan khusus untuk pemenuhan lanjutan Garut sesuai preferensi donasi');
+INSERT INTO distribusi_detail_batch VALUES ('SJ-2026-0026', 'BTH-010', 80, 1, 'BTH-009 disisakan khusus untuk pemenuhan lanjutan Samarinda sesuai preferensi donasi');
 
 -- Tabel: konfirmasi_penerimaan (23 baris)
 INSERT INTO konfirmasi_penerimaan VALUES ('KNF-001', 'SJ-2026-0001', 'USR-10', NULL, '2026-12-02 14:20:00', 450, 0, 'Diterima lengkap dan kering', NULL, NULL);
@@ -345,8 +344,8 @@ INSERT INTO konfirmasi_penerimaan VALUES ('KNF-018', 'SJ-2026-0020', 'USR-19', N
 INSERT INTO konfirmasi_penerimaan VALUES ('KNF-019', 'SJ-2026-0022', 'USR-21', NULL, '2026-12-14 15:30:00', 60, 0, 'Paket pakaian diterima lengkap', NULL, NULL);
 INSERT INTO konfirmasi_penerimaan VALUES ('KNF-020', 'SJ-2026-0023', 'USR-22', NULL, '2026-10-14 16:00:00', 250, 0, 'Lengkap', NULL, NULL);
 INSERT INTO konfirmasi_penerimaan VALUES ('KNF-021', 'SJ-2026-0024', 'USR-23', NULL, '2026-10-15 16:30:00', 400, 0, 'Lengkap', NULL, NULL);
-INSERT INTO konfirmasi_penerimaan VALUES ('KNF-022', 'SJ-2026-0025', 'USR-05', NULL, '2026-12-14 13:00:00', 600, 0, 'Masuk Gudang Garut menjadi batch BTH-031', NULL, NULL);
-INSERT INTO konfirmasi_penerimaan VALUES ('KNF-023', 'SJ-2026-0026', 'USR-08', NULL, '2026-12-14 14:30:00', 80, 0, 'Masuk Gudang Kuningan menjadi batch BTH-053', NULL, NULL);
+INSERT INTO konfirmasi_penerimaan VALUES ('KNF-022', 'SJ-2026-0025', 'USR-05', NULL, '2026-12-14 13:00:00', 600, 0, 'Masuk Gudang Samarinda menjadi batch BTH-031', NULL, NULL);
+INSERT INTO konfirmasi_penerimaan VALUES ('KNF-023', 'SJ-2026-0026', 'USR-08', NULL, '2026-12-14 14:30:00', 80, 0, 'Masuk Gudang Sintang menjadi batch BTH-053', NULL, NULL);
 
 -- Tabel: data_pengungsi (36 baris)
 INSERT INTO data_pengungsi VALUES ('PNG-001', 'PSK-01', 'USR-10', '2026-12-10 09:00:00', 160, 55, 14, 30);
@@ -387,33 +386,33 @@ INSERT INTO data_pengungsi VALUES ('PNG-035', 'PSK-14', 'USR-23', '2026-10-16 10
 INSERT INTO data_pengungsi VALUES ('PNG-036', 'PSK-14', 'USR-23', '2026-11-01 11:00:00', 0, 0, 0, 0);
 
 -- Tabel: laporan_warga (20 baris)
-INSERT INTO laporan_warga VALUES ('LPR-001', 'USR-24', 'BNC-01', 'PSK-01', 'USR-01', 'Posko GOR Ciateul, Garut', 'Kekurangan Air Bersih', 'Antrean air minum pagi hari sangat panjang karena pengungsi bertambah', '2026-12-03 07:30:00', 'selesai', 'Pengiriman 600 liter air mineral sudah tiba via SJ-2026-0002', '2026-12-03 17:00:00');
-INSERT INTO laporan_warga VALUES ('LPR-002', 'USR-24', 'BNC-01', 'PSK-02', 'USR-01', 'Posko SDN 1 Sukawening, Garut', 'Kekurangan Logistik', 'Pengungsi lansia kedinginan malam hari butuh tambahan selimut tebal', '2026-12-13 19:00:00', 'diproses', NULL, NULL);
-INSERT INTO laporan_warga VALUES ('LPR-003', 'USR-28', 'BNC-01', 'PSK-02', NULL, 'Posko SDN 1 Sukawening, Garut', 'Kebutuhan Bayi', 'Stok susu formula bayi di posko mulai menipis', '2026-12-15 10:00:00', 'diterima', NULL, NULL);
-INSERT INTO laporan_warga VALUES ('LPR-004', 'USR-25', 'BNC-01', NULL, 'USR-01', 'Desa Cikandang, Kec. Cikajang, Garut', 'Wilayah Belum Terjangkau', 'Akses jembatan terputus, 25 KK belum menerima bantuan air bersih', '2026-12-10 08:15:00', 'selesai', 'Tim relawan BPBD telah menyalurkan bantuan logistik darurat pada 12 Des 2026', '2026-12-12 16:30:00');
-INSERT INTO laporan_warga VALUES ('LPR-005', 'USR-30', 'BNC-01', 'PSK-03', NULL, 'Posko Masjid Agung Bayongbong, Garut', 'Kekurangan Air Bersih', 'Warga membutuhkan tambahan air bersih galon untuk memasak dapur umum', '2026-12-15 14:20:00', 'diterima', NULL, NULL);
-INSERT INTO laporan_warga VALUES ('LPR-006', 'USR-27', 'BNC-02', 'PSK-04', 'USR-02', 'Posko Balai Desa Cugenang, Cianjur', 'Obat Dasar', 'Beberapa pengungsi mengalami demam dan flu, paracetamol kosong', '2026-12-14 07:45:00', 'diproses', NULL, NULL);
-INSERT INTO laporan_warga VALUES ('LPR-007', 'USR-25', 'BNC-02', 'PSK-05', 'USR-02', 'Posko Lapangan Pacet, Cianjur', 'Tenda Bocor', 'Terpal tenda pengungsian robek saat hujan deras semalam', '2026-12-14 06:30:00', 'diproses', NULL, NULL);
-INSERT INTO laporan_warga VALUES ('LPR-008', 'USR-27', 'BNC-02', NULL, NULL, 'Kampung Rawa Cina, Kec. Cugenang, Cianjur', 'Wilayah Belum Terjangkau', '15 rumah terisolasi longsor kecil butuh beras dan mie instan', '2026-12-15 13:00:00', 'diterima', NULL, NULL);
-INSERT INTO laporan_warga VALUES ('LPR-009', 'USR-29', 'BNC-02', 'PSK-06', 'USR-02', 'Posko SMPN 1 Warungkondang, Cianjur', 'Kesehatan & Obat', 'Beberapa anak mengeluh diare, butuh oralit segera', '2026-12-10 08:00:00', 'selesai', '40 kotak Oralit & Antiseptik Kit sudah dikirim dan diterima via SJ-2026-0012', '2026-12-10 17:30:00');
-INSERT INTO laporan_warga VALUES ('LPR-010', 'USR-26', 'BNC-03', 'PSK-07', 'USR-03', 'Posko Balai Kecamatan Pamanukan, Subang', 'Kekurangan Air Bersih', 'Air sumur warga keruh terendam banjir, butuh tablet penjernih air', '2026-12-11 09:00:00', 'selesai', '30 paket tablet penjernih air sudah diterima di PSK-07 via SJ-2026-0016', '2026-12-12 18:00:00');
-INSERT INTO laporan_warga VALUES ('LPR-011', 'USR-30', 'BNC-03', 'PSK-08', 'USR-03', 'Posko SDN 2 Pusakanagara, Subang', 'Kebersihan', 'Pengungsi butuh sabun, sikat gigi, dan paket kebersihan keluarga', '2026-12-14 11:00:00', 'diproses', NULL, NULL);
-INSERT INTO laporan_warga VALUES ('LPR-012', 'USR-28', 'BNC-03', NULL, NULL, 'Dusun Muara Baru, Kec. Blanakan, Subang', 'Wilayah Belum Terjangkau', 'Banjir rob masih setinggi lutut, warga kesulitan akses logistik pangan', '2026-12-16 09:30:00', 'diterima', NULL, NULL);
-INSERT INTO laporan_warga VALUES ('LPR-013', 'USR-29', 'BNC-04', 'PSK-09', 'USR-03', 'Posko Alun-Alun Cilimus, Kuningan', 'Tenda & Terpal', 'Kapasitas tenda kurang karena warga takut gempa susulan', '2026-12-12 20:00:00', 'selesai', '25 lembar terpal tenda 4x6m sudah dikirim via SJ-2026-0019', '2026-12-13 17:00:00');
-INSERT INTO laporan_warga VALUES ('LPR-014', 'USR-25', 'BNC-04', 'PSK-10', 'USR-03', 'Posko GOR Ewangga, Kuningan', 'Kekurangan Logistik', 'Suhu malam cukup dingin, butuh tambahan selimut untuk anak dan lansia', '2026-12-13 08:00:00', 'selesai', '80 pcs selimut tebal sudah diterima di PSK-10 via SJ-2026-0020', '2026-12-14 14:30:00');
-INSERT INTO laporan_warga VALUES ('LPR-015', 'USR-30', 'BNC-04', 'PSK-09', NULL, 'Posko Alun-Alun Cilimus, Kuningan', 'Vitamin & P3K', 'Banyak anak-anak kelelahan butuh suplemen vitamin dan P3K', '2026-12-16 10:30:00', 'diterima', NULL, NULL);
-INSERT INTO laporan_warga VALUES ('LPR-016', 'USR-26', 'BNC-05', 'PSK-11', 'USR-01', 'Posko Alun-Alun Palabuhanratu, Sukabumi', 'Kebersihan', 'Pengungsi butuh paket kebersihan pascabanjir untuk membersihkan rumah', '2026-12-14 10:00:00', 'diproses', NULL, NULL);
-INSERT INTO laporan_warga VALUES ('LPR-017', 'USR-24', 'BNC-05', NULL, NULL, 'Desa Citepus, Palabuhanratu, Sukabumi', 'Kekurangan Logistik', 'Pos darurat warga di masjid setempat kekurangan popok bayi dan pakaian', '2026-12-16 08:00:00', 'diterima', NULL, NULL);
-INSERT INTO laporan_warga VALUES ('LPR-018', 'USR-28', 'BNC-05', 'PSK-12', 'USR-01', 'Posko Balai Desa Cisolok, Sukabumi', 'Sandang', 'Banyak warga kehilangan pakaian akibat rumah terendam', '2026-12-12 14:00:00', 'selesai', '60 paket pakaian layak sudah diterima di PSK-12 via SJ-2026-0022', '2026-12-14 16:00:00');
-INSERT INTO laporan_warga VALUES ('LPR-019', 'USR-28', 'BNC-06', 'PSK-13', 'USR-01', 'Posko GOR Tadjimalela, Sumedang', 'Penerangan Posko', 'Butuh lampu darurat tambahan di tenda belakang', '2026-10-16 18:00:00', 'selesai', 'Ditangani oleh tim BPBD Sumedang pada 17 Okt 2026', '2026-10-17 11:00:00');
-INSERT INTO laporan_warga VALUES ('LPR-020', 'USR-24', 'BNC-06', 'PSK-14', 'USR-01', 'Posko Balai Desa Cimalaka, Sumedang', 'Air Bersih', 'Kebutuhan air minum kemasan meningkat siang hari', '2026-10-15 07:00:00', 'selesai', '400 liter air mineral sudah disalurkan via SJ-2026-0024', '2026-10-15 17:00:00');
+INSERT INTO laporan_warga VALUES ('LPR-001', 'USR-24', 'BNC-01', 'PSK-01', 'USR-01', 'Posko GOR Segiri Samarinda, Samarinda', 'Kekurangan Air Bersih', 'Antrean air minum pagi hari sangat panjang karena pengungsi bertambah', '2026-12-03 07:30:00', 'selesai', 'Pengiriman 600 liter air mineral sudah tiba via SJ-2026-0002', '2026-12-03 17:00:00');
+INSERT INTO laporan_warga VALUES ('LPR-002', 'USR-24', 'BNC-01', 'PSK-02', 'USR-01', 'Posko Samarinda Seberang, Samarinda', 'Kekurangan Logistik', 'Pengungsi lansia kedinginan malam hari butuh tambahan selimut tebal', '2026-12-13 19:00:00', 'diproses', NULL, NULL);
+INSERT INTO laporan_warga VALUES ('LPR-003', 'USR-28', 'BNC-01', 'PSK-02', NULL, 'Posko Samarinda Seberang, Samarinda', 'Kebutuhan Bayi', 'Stok susu formula bayi di posko mulai menipis', '2026-12-15 10:00:00', 'diterima', NULL, NULL);
+INSERT INTO laporan_warga VALUES ('LPR-004', 'USR-25', 'BNC-01', NULL, 'USR-01', 'Desa Loa Janan, Kutai Kartanegara, Kaltim', 'Wilayah Belum Terjangkau', 'Akses jembatan terputus, 25 KK belum menerima bantuan air bersih', '2026-12-10 08:15:00', 'selesai', 'Tim relawan BPBD telah menyalurkan bantuan logistik darurat pada 12 Des 2026', '2026-12-12 16:30:00');
+INSERT INTO laporan_warga VALUES ('LPR-005', 'USR-30', 'BNC-01', 'PSK-03', NULL, 'Posko Stadion Aji Imbut Tenggarong, Samarinda', 'Kekurangan Air Bersih', 'Warga membutuhkan tambahan air bersih galon untuk memasak dapur umum', '2026-12-15 14:20:00', 'diterima', NULL, NULL);
+INSERT INTO laporan_warga VALUES ('LPR-006', 'USR-27', 'BNC-02', 'PSK-04', 'USR-02', 'Posko GOR Sabaru Sebangau, Palangka Raya', 'Obat Dasar', 'Beberapa pengungsi mengalami demam dan flu, paracetamol kosong', '2026-12-14 07:45:00', 'diproses', NULL, NULL);
+INSERT INTO laporan_warga VALUES ('LPR-007', 'USR-25', 'BNC-02', 'PSK-05', 'USR-02', 'Posko Balai Desa Kalampangan, Palangka Raya', 'Tenda Bocor', 'Terpal tenda pengungsian robek saat hujan deras semalam', '2026-12-14 06:30:00', 'diproses', NULL, NULL);
+INSERT INTO laporan_warga VALUES ('LPR-008', 'USR-27', 'BNC-02', NULL, NULL, 'Kel. Kereng Bangkirai, Sebangau, Palangka Raya', 'Wilayah Belum Terjangkau', '15 rumah terisolasi longsor kecil butuh beras dan mie instan', '2026-12-15 13:00:00', 'diterima', NULL, NULL);
+INSERT INTO laporan_warga VALUES ('LPR-009', 'USR-29', 'BNC-02', 'PSK-06', 'USR-02', 'Posko Kantor Camat Jabiren Raya, Palangka Raya', 'Kesehatan & Obat', 'Beberapa anak mengeluh diare, butuh oralit segera', '2026-12-10 08:00:00', 'selesai', '40 kotak Oralit & Antiseptik Kit sudah dikirim dan diterima via SJ-2026-0012', '2026-12-10 17:30:00');
+INSERT INTO laporan_warga VALUES ('LPR-010', 'USR-26', 'BNC-03', 'PSK-07', 'USR-03', 'Posko Stadion Demang Lehman Martapura, Banjar', 'Kekurangan Air Bersih', 'Air sumur warga keruh terendam banjir, butuh tablet penjernih air', '2026-12-11 09:00:00', 'selesai', '30 paket tablet penjernih air sudah diterima di PSK-07 via SJ-2026-0016', '2026-12-12 18:00:00');
+INSERT INTO laporan_warga VALUES ('LPR-011', 'USR-30', 'BNC-03', 'PSK-08', 'USR-03', 'Posko Balai Kota Banjarmasin, Banjar', 'Kebersihan', 'Pengungsi butuh sabun, sikat gigi, dan paket kebersihan keluarga', '2026-12-14 11:00:00', 'diproses', NULL, NULL);
+INSERT INTO laporan_warga VALUES ('LPR-012', 'USR-28', 'BNC-03', NULL, NULL, 'Desa Sungai Tabuk, Kab. Banjar, Kalsel', 'Wilayah Belum Terjangkau', 'Banjir rob masih setinggi lutut, warga kesulitan akses logistik pangan', '2026-12-16 09:30:00', 'diterima', NULL, NULL);
+INSERT INTO laporan_warga VALUES ('LPR-013', 'USR-29', 'BNC-04', 'PSK-09', 'USR-03', 'Posko Balai Adat Sintang, Sintang', 'Tenda & Terpal', 'Kapasitas tenda kurang karena warga takut gempa susulan', '2026-12-12 20:00:00', 'selesai', '25 lembar terpal tenda 4x6m sudah dikirim via SJ-2026-0019', '2026-12-13 17:00:00');
+INSERT INTO laporan_warga VALUES ('LPR-014', 'USR-25', 'BNC-04', 'PSK-10', 'USR-03', 'Posko GOR Uncak Kapuas, Sintang', 'Kekurangan Logistik', 'Suhu malam cukup dingin, butuh tambahan selimut untuk anak dan lansia', '2026-12-13 08:00:00', 'selesai', '80 pcs selimut tebal sudah diterima di PSK-10 via SJ-2026-0020', '2026-12-14 14:30:00');
+INSERT INTO laporan_warga VALUES ('LPR-015', 'USR-30', 'BNC-04', 'PSK-09', NULL, 'Posko Balai Adat Sintang, Sintang', 'Vitamin & P3K', 'Banyak anak-anak kelelahan butuh suplemen vitamin dan P3K', '2026-12-16 10:30:00', 'diterima', NULL, NULL);
+INSERT INTO laporan_warga VALUES ('LPR-016', 'USR-26', 'BNC-05', 'PSK-11', 'USR-01', 'Posko Tanjung Selor Bulungan, Bulungan', 'Kebersihan', 'Pengungsi butuh paket kebersihan pascabanjir untuk membersihkan rumah', '2026-12-14 10:00:00', 'diproses', NULL, NULL);
+INSERT INTO laporan_warga VALUES ('LPR-017', 'USR-24', 'BNC-05', NULL, NULL, 'Desa Antutan, Tanjung Palas, Bulungan', 'Kekurangan Logistik', 'Pos darurat warga di masjid setempat kekurangan popok bayi dan pakaian', '2026-12-16 08:00:00', 'diterima', NULL, NULL);
+INSERT INTO laporan_warga VALUES ('LPR-018', 'USR-28', 'BNC-05', 'PSK-12', 'USR-01', 'Posko Balai Adat Malinau, Bulungan', 'Sandang', 'Banyak warga kehilangan pakaian akibat rumah terendam', '2026-12-12 14:00:00', 'selesai', '60 paket pakaian layak sudah diterima di PSK-12 via SJ-2026-0022', '2026-12-14 16:00:00');
+INSERT INTO laporan_warga VALUES ('LPR-019', 'USR-28', 'BNC-06', 'PSK-13', 'USR-01', 'Posko GOR Delta Pawan, Ketapang', 'Penerangan Posko', 'Butuh lampu darurat tambahan di tenda belakang', '2026-10-16 18:00:00', 'selesai', 'Ditangani oleh tim BPBD Ketapang pada 17 Okt 2026', '2026-10-17 11:00:00');
+INSERT INTO laporan_warga VALUES ('LPR-020', 'USR-24', 'BNC-06', 'PSK-14', 'USR-01', 'Posko Balai Desa Benua Kayong, Ketapang', 'Air Bersih', 'Kebutuhan air minum kemasan meningkat siang hari', '2026-10-15 07:00:00', 'selesai', '400 liter air mineral sudah disalurkan via SJ-2026-0024', '2026-10-15 17:00:00');
 
 -- Tabel: audit_log (40 baris)
 INSERT INTO audit_log VALUES ('AUD-001', 'USR-01', '2026-11-01 08:00:00', 'pengaturan_sistem', 'ambang_hampir_kedaluwarsa_hari', 'UPDATE', 'nilai=14', 'nilai=30');
 INSERT INTO audit_log VALUES ('AUD-002', 'USR-01', '2026-11-10 16:00:00', 'akun', 'USR-09', 'UPDATE', 'is_aktif=1', 'is_aktif=0');
 INSERT INTO audit_log VALUES ('AUD-003', 'USR-01', '2026-11-10 16:05:00', 'gudang', 'GDG-06', 'UPDATE', 'is_aktif=1', 'is_aktif=0');
 INSERT INTO audit_log VALUES ('AUD-004', 'USR-01', '2026-11-10 16:10:00', 'bencana', 'BNC-06', 'UPDATE', 'status=pemulihan', 'status=selesai');
-INSERT INTO audit_log VALUES ('AUD-005', 'USR-01', '2026-11-28 07:00:00', 'bencana', 'BNC-01', 'INSERT', NULL, 'Banjir Bandang Garut (status=aktif)');
+INSERT INTO audit_log VALUES ('AUD-005', 'USR-01', '2026-11-28 07:00:00', 'bencana', 'BNC-01', 'INSERT', NULL, 'Banjir Bandang DAS Mahakam (status=aktif)');
 INSERT INTO audit_log VALUES ('AUD-006', 'USR-01', '2026-11-29 08:00:00', 'bencana', 'BNC-01', 'UPDATE', 'status=aktif', 'status=tanggap darurat');
 INSERT INTO audit_log VALUES ('AUD-007', 'USR-24', '2026-11-30 09:00:00', 'donasi', 'DON-2026-001', 'INSERT', NULL, 'status=diajukan, jumlah=200 KMD-01');
 INSERT INTO audit_log VALUES ('AUD-008', 'USR-01', '2026-11-30 13:00:00', 'donasi', 'DON-2026-001', 'UPDATE', 'status=diajukan', 'status=diverifikasi');
@@ -438,12 +437,12 @@ INSERT INTO audit_log VALUES ('AUD-026', 'USR-05', '2026-12-12 15:00:00', 'penye
 INSERT INTO audit_log VALUES ('AUD-027', 'USR-07', '2026-12-13 09:30:00', 'penyesuaian_stok', 'ADJ-006', 'INSERT', 'BTH-046 status=tersedia, sisa=40', 'disposal=40, status=kedaluwarsa, sisa=0');
 INSERT INTO audit_log VALUES ('AUD-028', 'USR-01', '2026-12-13 11:20:00', 'permintaan_posko', 'REQ-008', 'UPDATE', 'status=diajukan', 'status=ditolak (melebihi kebutuhan wajar)');
 INSERT INTO audit_log VALUES ('AUD-029', 'USR-04', '2026-12-13 07:30:00', 'distribusi', 'SJ-2026-0025', 'INSERT', NULL, 'Transfer antar gudang GDG-01->GDG-02, BTH-001:600 (disetujui USR-01)');
-INSERT INTO audit_log VALUES ('AUD-030', 'USR-04', '2026-12-13 09:00:00', 'distribusi_detail_batch', 'SJ-2026-0026/BTH-010', 'INSERT', 'Rekomendasi FIFO=BTH-009', 'Override ke BTH-010:80 (BTH-009 disisakan untuk Garut)');
+INSERT INTO audit_log VALUES ('AUD-030', 'USR-04', '2026-12-13 09:00:00', 'distribusi_detail_batch', 'SJ-2026-0026/BTH-010', 'INSERT', 'Rekomendasi FIFO=BTH-009', 'Override ke BTH-010:80 (BTH-009 disisakan untuk Samarinda)');
 INSERT INTO audit_log VALUES ('AUD-031', 'USR-06', '2026-12-13 08:00:00', 'distribusi', 'SJ-2026-0011', 'INSERT', NULL, 'REQ-015, GDG-03->PSK-05, BTH-036:30');
 INSERT INTO audit_log VALUES ('AUD-032', 'USR-05', '2026-12-14 10:00:00', 'penyesuaian_stok', 'ADJ-003', 'INSERT', 'BTH-029 status=tersedia, sisa=50', 'disposal=50, status=kedaluwarsa, sisa=0');
 INSERT INTO audit_log VALUES ('AUD-033', 'USR-05', '2026-12-14 13:00:00', 'konfirmasi_penerimaan', 'KNF-022', 'INSERT', NULL, 'SJ-2026-0025 (transfer), baik=600 -> batch baru BTH-031');
 INSERT INTO audit_log VALUES ('AUD-034', 'USR-03', '2026-12-14 13:00:00', 'permintaan_posko', 'REQ-028', 'UPDATE', 'status=diajukan', 'status=ditolak');
-INSERT INTO audit_log VALUES ('AUD-035', 'USR-02', '2026-12-15 09:00:00', 'penetapan_prioritas', 'PRI-04', 'INSERT', 'Urutan sistem=#2', 'Override urutan admin=#1 (Akses jalan Cugenang rawan putus)');
+INSERT INTO audit_log VALUES ('AUD-035', 'USR-02', '2026-12-15 09:00:00', 'penetapan_prioritas', 'PRI-04', 'INSERT', 'Urutan sistem=#2', 'Override urutan admin=#1 (Akses jalan Sebangau rawan putus)');
 INSERT INTO audit_log VALUES ('AUD-036', 'USR-04', '2026-12-15 10:00:00', 'distribusi_detail_batch', 'SJ-2026-0021/BTH-013', 'INSERT', 'Rekomendasi FEFO=BTH-014', 'Override ke BTH-013:60 (palet di jalur muat depan)');
 INSERT INTO audit_log VALUES ('AUD-037', 'USR-20', '2026-12-15 14:00:00', 'permintaan_posko', 'REQ-030', 'UPDATE', 'status=diajukan', 'status=dibatalkan');
 INSERT INTO audit_log VALUES ('AUD-038', 'USR-01', '2026-12-16 08:15:00', 'permintaan_posko', 'REQ-004', 'UPDATE', 'status=diajukan', 'status=disetujui');
@@ -451,15 +450,15 @@ INSERT INTO audit_log VALUES ('AUD-039', 'USR-10', '2026-12-16 08:30:00', 'data_
 INSERT INTO audit_log VALUES ('AUD-040', 'USR-18', '2026-12-16 09:15:00', 'data_pengungsi', 'PNG-025', 'INSERT', 'Total sebelumnya=188', 'Total baru=205 (D:110, A:42, B:19, L:34)');
 
 -- Tabel: notifikasi (36 baris)
-INSERT INTO notifikasi VALUES ('NTF-001', 'USR-01', '2026-12-06 15:41:00', 'selisih_penerimaan', 'Selisih penerimaan pada SJ-2026-0004 di Posko SDN 1 Sukawening (4 selimut rusak)', 1);
-INSERT INTO notifikasi VALUES ('NTF-002', 'USR-02', '2026-12-07 17:11:00', 'selisih_penerimaan', 'Selisih penerimaan pada SJ-2026-0008 di Posko Balai Desa Cugenang (5 kg beras susut)', 1);
-INSERT INTO notifikasi VALUES ('NTF-003', 'USR-03', '2026-12-11 18:11:00', 'selisih_penerimaan', 'Selisih penerimaan pada SJ-2026-0015 di Posko Pamanukan (12 L air bocor)', 1);
+INSERT INTO notifikasi VALUES ('NTF-001', 'USR-01', '2026-12-06 15:41:00', 'selisih_penerimaan', 'Selisih penerimaan pada SJ-2026-0004 di Posko Samarinda Seberang (4 selimut rusak)', 1);
+INSERT INTO notifikasi VALUES ('NTF-002', 'USR-02', '2026-12-07 17:11:00', 'selisih_penerimaan', 'Selisih penerimaan pada SJ-2026-0008 di Posko GOR Sabaru Sebangau (5 kg beras susut)', 1);
+INSERT INTO notifikasi VALUES ('NTF-003', 'USR-03', '2026-12-11 18:11:00', 'selisih_penerimaan', 'Selisih penerimaan pada SJ-2026-0015 di Posko Martapura (12 L air bocor)', 1);
 INSERT INTO notifikasi VALUES ('NTF-004', 'USR-01', '2026-12-15 09:35:00', 'permintaan_tertunda', 'Permintaan REQ-010 (PSK-03 Air Bersih Galon) belum diputuskan >24 jam', 0);
 INSERT INTO notifikasi VALUES ('NTF-005', 'USR-02', '2026-12-15 08:05:00', 'permintaan_tertunda', 'Permintaan REQ-013 (PSK-04 Paracetamol) belum diputuskan >24 jam', 0);
 INSERT INTO notifikasi VALUES ('NTF-006', 'USR-02', '2026-12-15 08:10:00', 'distribusi_belum_konfirmasi', 'Pengiriman SJ-2026-0011 ke PSK-05 belum dikonfirmasi >48 jam', 0);
 INSERT INTO notifikasi VALUES ('NTF-007', 'USR-01', '2026-12-16 07:00:00', 'peringatan_stok', '7 batch hampir kedaluwarsa (<=30 hari) dan beberapa komoditas stok menipis di 5 gudang aktif', 0);
 INSERT INTO notifikasi VALUES ('NTF-008', 'USR-02', '2026-12-16 07:00:00', 'peringatan_pengungsi', 'Data pengungsi di PSK-04 dan PSK-05 belum diperbarui lebih dari 24 jam', 0);
-INSERT INTO notifikasi VALUES ('NTF-009', 'USR-03', '2026-12-16 07:00:00', 'peringatan_pengungsi', 'Data pengungsi di PSK-10 GOR Ewangga belum diperbarui lebih dari 24 jam', 0);
+INSERT INTO notifikasi VALUES ('NTF-009', 'USR-03', '2026-12-16 07:00:00', 'peringatan_pengungsi', 'Data pengungsi di PSK-10 GOR Uncak Kapuas belum diperbarui lebih dari 24 jam', 0);
 INSERT INTO notifikasi VALUES ('NTF-010', 'USR-01', '2026-12-15 10:25:00', 'donasi_baru', 'Donasi baru DON-2026-022 (300 L Air Mineral) menunggu verifikasi', 0);
 INSERT INTO notifikasi VALUES ('NTF-011', 'USR-04', '2026-12-16 07:00:00', 'peringatan_stok', 'GDG-01: BTH-001, BTH-003, BTH-004, BTH-005, BTH-018 hampir kedaluwarsa; KMD-03 & KMD-05 menipis', 0);
 INSERT INTO notifikasi VALUES ('NTF-012', 'USR-05', '2026-12-16 07:00:00', 'peringatan_stok', 'GDG-02: KMD-04 (500/600 L), KMD-05 (250/300 L), KMD-11 (45/50 pak) menipis; BTH-031 hampir exp', 0);
@@ -470,21 +469,22 @@ INSERT INTO notifikasi VALUES ('NTF-016', 'USR-07', '2026-12-16 07:00:00', 'peri
 INSERT INTO notifikasi VALUES ('NTF-017', 'USR-08', '2026-12-16 07:00:00', 'peringatan_stok', 'GDG-05: KMD-04 (500/600 L) dan KMD-08 (20/30 lembar) stok menipis', 0);
 INSERT INTO notifikasi VALUES ('NTF-018', 'USR-10', '2026-12-16 08:15:00', 'status_permintaan', 'Permintaan REQ-004 (40 kotak Oralit) disetujui oleh admin Budi Santoso', 0);
 INSERT INTO notifikasi VALUES ('NTF-019', 'USR-11', '2026-12-13 11:21:00', 'status_permintaan', 'Permintaan REQ-008 (500 paket kebersihan) ditolak admin: melebihi kebutuhan wajar', 1);
-INSERT INTO notifikasi VALUES ('NTF-020', 'USR-12', '2026-12-12 08:35:00', 'pengiriman_menuju_posko', 'Kiriman SJ-2026-0007 (150 kg Beras) sedang menuju Posko Masjid Agung Bayongbong', 1);
+INSERT INTO notifikasi VALUES ('NTF-020', 'USR-12', '2026-12-12 08:35:00', 'pengiriman_menuju_posko', 'Kiriman SJ-2026-0007 (150 kg Beras) sedang menuju Posko Stadion Aji Imbut Tenggarong', 1);
 INSERT INTO notifikasi VALUES ('NTF-021', 'USR-13', '2026-12-15 12:00:00', 'peringatan_pengungsi', 'Pengingat: Data pengungsi PSK-04 belum diperbarui lebih dari 24 jam', 0);
-INSERT INTO notifikasi VALUES ('NTF-022', 'USR-14', '2026-12-13 08:05:00', 'pengiriman_menuju_posko', 'Kiriman SJ-2026-0011 (30 lembar terpal) sedang menuju Posko Pacet - harap segera konfirmasi', 0);
+INSERT INTO notifikasi VALUES ('NTF-022', 'USR-14', '2026-12-13 08:05:00', 'pengiriman_menuju_posko', 'Kiriman SJ-2026-0011 (30 lembar terpal) sedang menuju Posko Kalampangan - harap segera konfirmasi', 0);
 INSERT INTO notifikasi VALUES ('NTF-023', 'USR-15', '2026-12-15 13:02:00', 'status_permintaan', 'Permintaan REQ-018 (250 kg Beras) telah disetujui admin', 0);
 INSERT INTO notifikasi VALUES ('NTF-024', 'USR-17', '2026-12-15 14:05:00', 'pengiriman_menuju_posko', 'Kiriman SJ-2026-0017 (50 paket kebersihan) sedang dalam perjalanan ke PSK-08', 0);
 INSERT INTO notifikasi VALUES ('NTF-025', 'USR-19', '2026-12-14 13:05:00', 'status_permintaan', 'Permintaan REQ-028 (120 dus Mie Instan) ditolak admin', 1);
-INSERT INTO notifikasi VALUES ('NTF-026', 'USR-20', '2026-12-15 10:05:00', 'pengiriman_menuju_posko', 'Kiriman SJ-2026-0021 (100 paket kebersihan) sedang menuju Posko Palabuhanratu', 0);
-INSERT INTO notifikasi VALUES ('NTF-027', 'USR-24', '2026-12-02 14:25:00', 'status_donasi', 'Donasi DON-2026-001 (200 kg Beras) telah diterima di Posko GOR Ciateul. Bukti penerimaan tersedia.', 1);
+INSERT INTO notifikasi VALUES ('NTF-026', 'USR-20', '2026-12-15 10:05:00', 'pengiriman_menuju_posko', 'Kiriman SJ-2026-0021 (100 paket kebersihan) sedang menuju Posko Tanjung Selor', 0);
+INSERT INTO notifikasi VALUES ('NTF-027', 'USR-24', '2026-12-02 14:25:00', 'status_donasi', 'Donasi DON-2026-001 (200 kg Beras) telah diterima di Posko GOR Segiri Samarinda. Bukti penerimaan tersedia.', 1);
 INSERT INTO notifikasi VALUES ('NTF-028', 'USR-24', '2026-12-04 15:05:00', 'status_donasi', 'Donasi DON-2026-025 ditolak admin karena sisa masa simpan obat di bawah 30 hari', 1);
-INSERT INTO notifikasi VALUES ('NTF-029', 'USR-25', '2026-12-06 09:10:00', 'status_donasi', 'Donasi DON-2026-006 (Selimut) mulai didistribusikan ke Posko SDN 1 Sukawening', 1);
-INSERT INTO notifikasi VALUES ('NTF-030', 'USR-25', '2026-12-12 16:35:00', 'status_laporan', 'Laporan warga LPR-004 (Desa Cikandang) telah diselesaikan admin', 1);
+INSERT INTO notifikasi VALUES ('NTF-029', 'USR-25', '2026-12-06 09:10:00', 'status_donasi', 'Donasi DON-2026-006 (Selimut) mulai didistribusikan ke Posko Samarinda Seberang', 1);
+INSERT INTO notifikasi VALUES ('NTF-030', 'USR-25', '2026-12-12 16:35:00', 'status_laporan', 'Laporan warga LPR-004 (Desa Loa Janan) telah diselesaikan admin', 1);
 INSERT INTO notifikasi VALUES ('NTF-031', 'USR-26', '2026-12-01 12:35:00', 'pengalihan_donasi', 'Tujuan donasi DON-2026-002 dialihkan admin dari PSK-01 ke PSK-02 sesuai prioritas kritis', 1);
-INSERT INTO notifikasi VALUES ('NTF-032', 'USR-26', '2026-12-07 12:15:00', 'status_donasi', 'Donasi DON-2026-002 (100 dus Mie Instan) telah diterima penuh di Posko SDN 1 Sukawening', 1);
-INSERT INTO notifikasi VALUES ('NTF-033', 'USR-27', '2026-12-11 11:00:00', 'status_donasi', 'Donasi DON-2026-013 (350 L Air Mineral) telah masuk Gudang Induk BPBD Jawa Barat', 1);
+INSERT INTO notifikasi VALUES ('NTF-032', 'USR-26', '2026-12-07 12:15:00', 'status_donasi', 'Donasi DON-2026-002 (100 dus Mie Instan) telah diterima penuh di Posko Samarinda Seberang', 1);
+INSERT INTO notifikasi VALUES ('NTF-033', 'USR-27', '2026-12-11 11:00:00', 'status_donasi', 'Donasi DON-2026-013 (350 L Air Mineral) telah masuk Gudang Induk BPBD Kalimantan Timur', 1);
 INSERT INTO notifikasi VALUES ('NTF-034', 'USR-28', '2026-12-13 16:35:00', 'status_donasi', 'Donasi DON-2026-026 (Susu Bayi) ditolak admin: sisa masa simpan 15 hari', 0);
 INSERT INTO notifikasi VALUES ('NTF-035', 'USR-28', '2026-12-14 09:05:00', 'status_donasi', 'Donasi DON-2026-019 (75 pcs Selimut) telah diverifikasi, silakan antar sesuai jadwal 17 Des 2026', 0);
-INSERT INTO notifikasi VALUES ('NTF-036', 'USR-30', '2026-12-12 14:00:00', 'pengalihan_donasi', 'Tujuan donasi DON-2026-010 dialihkan sebagian ke PSK-10 GOR Ewangga sesuai prioritas', 1);
+INSERT INTO notifikasi VALUES ('NTF-036', 'USR-30', '2026-12-12 14:00:00', 'pengalihan_donasi', 'Tujuan donasi DON-2026-010 dialihkan sebagian ke PSK-10 GOR Uncak Kapuas sesuai prioritas', 1);
 
+-- =============================================================================

@@ -23,18 +23,18 @@ function formatAgo(hours) {
   return `${days} hari lalu`;
 }
 
-// Memetakan koordinat asli Jawa Barat (lat: -7.45..-6.15, lon: 106.35..108.65)
-// ke bidang diorama 3D (-4.1..+4.1, -2.6..+2.6)
+// Memetakan koordinat asli Kalimantan (lat: -4.2..4.3, lon: 108.9..118.9)
+// ke bidang diorama 3D (-4.2..+3.8, -4.0..+3.8)
 function geoToDiorama(lat, lon) {
-  const minLon = 106.35;
-  const maxLon = 108.65;
-  const minLat = -7.45;
-  const maxLat = -6.15;
+  const minLon = 108.9;
+  const maxLon = 118.9;
+  const minLat = -4.2;
+  const maxLat = 4.3;
   const nx = (Number(lon) - minLon) / (maxLon - minLon);
   const nz = (maxLat - Number(lat)) / (maxLat - minLat);
   return {
-    x: Number((-3.9 + nx * 7.8).toFixed(3)),
-    z: Number((-2.4 + nz * 4.8).toFixed(3)),
+    x: Number((-4.2 + nx * 7.8).toFixed(3)),
+    z: Number((-3.8 + nz * 7.4).toFixed(3)),
   };
 }
 
@@ -193,7 +193,7 @@ export async function getSigraOverview() {
       name: roleMap.admin?.nama_lengkap || 'Budi Santoso',
       initials: makeInitials(roleMap.admin?.nama_lengkap || 'Budi Santoso'),
       roleLabel: 'Admin / Koordinator BPBD',
-      scope: 'Seluruh Wilayah Jawa Barat',
+      scope: 'Seluruh Wilayah Kalimantan',
       badgeColor: '#10291a',
     },
     {
@@ -202,7 +202,7 @@ export async function getSigraOverview() {
       name: roleMap.gudang?.nama_lengkap || 'Siti Rahma',
       initials: makeInitials(roleMap.gudang?.nama_lengkap || 'Siti Rahma'),
       roleLabel: 'Petugas Gudang',
-      scope: 'Gudang Induk BPBD Jawa Barat',
+      scope: 'Gudang Induk BPBD Kalimantan Timur',
       badgeColor: '#d97706',
     },
     {
@@ -211,7 +211,7 @@ export async function getSigraOverview() {
       name: roleMap.posko?.nama_lengkap || 'Rina Marlina',
       initials: makeInitials(roleMap.posko?.nama_lengkap || 'Rina Marlina'),
       roleLabel: 'Petugas Posko',
-      scope: 'Posko GOR Ciateul',
+      scope: 'Posko GOR Segiri Samarinda',
       badgeColor: '#0284c7',
     },
     {
@@ -284,6 +284,7 @@ export async function getSigraOverview() {
       disasterName: p.nama_bencana,
       disasterType: p.jenis_bencana.toLowerCase(),
       address: p.alamat,
+      coords: [Number(p.longitude), Number(p.latitude)],
       coordsLabel: formatCoords(p.latitude, p.longitude),
       mapPos: geoToDiorama(p.latitude, p.longitude),
       status,
@@ -324,11 +325,12 @@ export async function getSigraOverview() {
       code: g.id_gudang,
       name: g.nama_gudang,
       type: 'gudang',
-      province: 'Jawa Barat',
+      province: 'Kalimantan',
       disasterId: 'all',
-      disasterName: 'Hub Logistik BPBD Jawa Barat',
+      disasterName: 'Hub Logistik BPBD Kalimantan',
       disasterType: 'hub',
       address: g.alamat,
+      coords: [Number(g.longitude), Number(g.latitude)],
       coordsLabel: formatCoords(g.latitude, g.longitude),
       mapPos: geoToDiorama(g.latitude, g.longitude),
       status,
@@ -497,9 +499,9 @@ export async function getSigraOverview() {
   const disasters = [
     {
       id: 'all',
-      name: 'Semua Wilayah Jawa Barat',
-      shortName: `Jawa Barat (${bencanaRows.filter((b) => b.status !== 'selesai').length} Bencana)`,
-      region: 'Provinsi Jawa Barat',
+      name: 'Semua Wilayah Kalimantan',
+      shortName: `Kalimantan (${bencanaRows.filter((b) => b.status !== 'selesai').length} Bencana)`,
+      region: 'Pulau Kalimantan (5 Provinsi)',
       status: 'tanggap darurat',
       dateRange: 'Nov – Des 2026',
       type: 'Multi-Bencana',
