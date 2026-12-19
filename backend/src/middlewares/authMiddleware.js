@@ -1,6 +1,5 @@
-import jwt from 'jsonwebtoken';
 import { queryOne } from '../config/db.js';
-import { JWT_SECRET } from './auth.js';
+import { verifyToken } from '../config/jwt.js';
 
 export async function requireAuth(req, res, next) {
   try {
@@ -12,8 +11,13 @@ export async function requireAuth(req, res, next) {
       });
     }
 
-    const token = header.slice(7).trim();
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = verifyToken(header.slice(7).trim());
+    if (!decoded) {
+      return res.status(401).json({
+        status: 'error',
+        message: 'Token sesi tidak valid atau sudah kedaluwarsa. Silakan masuk ulang.',
+      });
+    }
 
     const row = await queryOne(
       `SELECT a.id_akun, a.nama_lengkap, a.email, a.no_telepon, a.peran,
@@ -66,11 +70,10 @@ export async function requireAuth(req, res, next) {
     };
 
     return next();
-  } catch {
-    return res.status(401).json({
-      status: 'error',
-      message: 'Token sesi tidak valid atau sudah kedaluwarsa. Silakan masuk ulang.',
-    });
+  } catch (err) {
+    // Gangguan database bukan berarti sesi habis, jadi jangan dibalas 401 (klien akan logout).
+    console.error('[SIGRA AUTH]', err);
+    return res.status(500).json({ status: 'error', message: 'Gagal memeriksa sesi. Coba lagi.' });
   }
 }
 

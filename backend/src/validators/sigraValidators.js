@@ -82,17 +82,93 @@ export const refugeeUpdateSchema = z.object({
   jumlah_lansia: z.coerce.number().int().min(0, 'Jumlah lansia harus >= 0'),
 });
 
+export const donationCreateSchema = z.object({
+  idKomoditas: z.string().min(1, 'Komoditas wajib dipilih'),
+  idBencana: z.string().min(1).optional().default('BNC-01'),
+  idPoskoPreferensi: z.string().nullish(),
+  isAnonim: z.coerce.boolean().optional().default(false),
+  jumlah: z.coerce.number().int().positive('Jumlah donasi harus lebih dari 0'),
+  perkiraanKedaluwarsa: z.union([isoDate, z.literal(''), z.null()]).optional(),
+  jadwalAntar: z.union([isoDate, z.literal(''), z.null()]).optional(),
+});
+
+// ---------- Admin ----------
+
+const koordinat = {
+  latitude: z.number('Titik lokasi wajib dipilih di peta').min(-4.5, 'Titik lokasi harus di wilayah Kalimantan').max(4.5, 'Titik lokasi harus di wilayah Kalimantan'),
+  longitude: z.number('Titik lokasi wajib dipilih di peta').min(108.5, 'Titik lokasi harus di wilayah Kalimantan').max(119.5, 'Titik lokasi harus di wilayah Kalimantan'),
+};
+const telepon = z
+  .string()
+  .trim()
+  .regex(/^(\+62|0)8\d{7,12}$/, 'Nomor telepon tidak valid (contoh: 081234567890)')
+  .or(z.literal(''))
+  .nullish();
+
+export const alasanSchema = z.object({
+  alasan: z.string('Alasan wajib diisi').trim().min(5, 'Alasan wajib diisi minimal 5 karakter').max(500),
+});
+
+export const donationVerifySchema = z.object({
+  id_posko_alokasi: z.string().nullish(),
+  catatan_pengalihan: z.string().trim().max(500).nullish(),
+});
+
+export const statusAktifSchema = z.object({ is_aktif: z.boolean('Status aktif wajib diisi') });
+
+export const gudangSchema = z.object({
+  nama_gudang: z.string('Nama gudang wajib diisi').trim().min(3, 'Nama gudang minimal 3 karakter').max(150),
+  alamat: z.string('Alamat wajib diisi').trim().min(5, 'Alamat minimal 5 karakter').max(500),
+  ...koordinat,
+  kapasitas_unit: z.coerce.number().int('Kapasitas harus bilangan bulat').positive('Kapasitas harus lebih dari 0').max(10_000_000),
+});
+
+export const poskoSchema = z.object({
+  id_bencana: z.string('Bencana wajib dipilih').min(1, 'Bencana wajib dipilih'),
+  nama_posko: z.string('Nama posko wajib diisi').trim().min(3, 'Nama posko minimal 3 karakter').max(150),
+  alamat: z.string('Alamat wajib diisi').trim().min(5, 'Alamat minimal 5 karakter').max(500),
+  ...koordinat,
+  kapasitas_pengungsi: z.coerce.number().int('Kapasitas harus bilangan bulat').positive('Kapasitas harus lebih dari 0').max(1_000_000),
+});
+
+export const bencanaSchema = z.object({
+  nama_bencana: z.string('Nama bencana wajib diisi').trim().min(3, 'Nama bencana minimal 3 karakter').max(150),
+  jenis_bencana: z.string('Jenis bencana wajib diisi').trim().min(3, 'Jenis bencana wajib diisi').max(50),
+  lokasi: z.string('Lokasi wajib diisi').trim().min(3, 'Lokasi wajib diisi').max(200),
+  tgl_mulai: isoDate,
+  status: z.enum(['aktif', 'tanggap darurat', 'pemulihan', 'selesai'], 'Status bencana tidak valid'),
+});
+
+const akunDasar = {
+  nama_lengkap: z.string('Nama lengkap wajib diisi').trim().min(3, 'Nama lengkap minimal 3 karakter').max(150),
+  email: z.string('Email wajib diisi').trim().toLowerCase().email('Format email tidak valid').max(150),
+  no_telepon: telepon,
+  id_unit: z.string().nullish(),
+};
+const kataSandi = z.string('Kata sandi wajib diisi').min(8, 'Kata sandi minimal 8 karakter').max(72);
+
+export const akunCreateSchema = z.object({
+  ...akunDasar,
+  peran: z.enum(['admin', 'petugas_gudang', 'petugas_posko'], 'Peran tidak valid'),
+  password: kataSandi,
+});
+
+export const akunUpdateSchema = z.object({
+  ...akunDasar,
+  password: kataSandi.or(z.literal('')).nullish(),
+});
+
 export const commodityThresholdSchema = z.object({
-  ambang_menipis: z.coerce
-    .number()
+  ambang_menipis: z
+    .number('Ambang menipis wajib diisi')
     .int('Ambang menipis harus bilangan bulat')
     .min(0, 'Ambang menipis tidak boleh negatif')
-    .max(1000000, 'Ambang menipis terlalu besar'),
+    .max(1_000_000, 'Ambang menipis terlalu besar'),
 });
 
 export const nearExpirySettingSchema = z.object({
-  ambang_hampir_kedaluwarsa_hari: z.coerce
-    .number()
+  ambang_hampir_kedaluwarsa_hari: z
+    .number('Ambang hari wajib diisi')
     .int('Ambang hari harus bilangan bulat')
     .min(1, 'Ambang hampir kedaluwarsa minimal 1 hari')
     .max(365, 'Ambang hampir kedaluwarsa maksimal 365 hari'),
@@ -101,7 +177,7 @@ export const nearExpirySettingSchema = z.object({
 export function parseOrThrow(schema, payload) {
   const res = schema.safeParse(payload);
   if (!res.success) {
-    const msg = res.error.issues.map((i) => i.message).join('; ');
+    const msg = [...new Set(res.error.issues.map((i) => i.message))].join('; ');
     const err = new Error(msg);
     err.statusCode = 400;
     throw err;

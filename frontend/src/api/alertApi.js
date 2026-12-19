@@ -12,14 +12,14 @@ export async function fetchAdminStockAlertsApi(params = {}) {
 
 export async function updateCommodityThresholdApi(idKomoditas, ambangMenipis) {
   const { data } = await api.patch(`/admin/commodities/${encodeURIComponent(idKomoditas)}/threshold`, {
-    ambang_menipis: Number(ambangMenipis),
+    ambang_menipis: ambangMenipis,
   })
   return data.data
 }
 
 export async function updateNearExpirySettingApi(days) {
   const { data } = await api.patch('/admin/settings/near-expiry', {
-    ambang_hampir_kedaluwarsa_hari: Number(days),
+    ambang_hampir_kedaluwarsa_hari: days,
   })
   return data.data
 }

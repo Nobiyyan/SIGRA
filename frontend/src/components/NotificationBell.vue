@@ -6,6 +6,7 @@ import {
   markAllNotificationsReadApi,
   markNotificationReadApi,
 } from '../api/alertApi.js'
+import { tanggal } from './ui/ui'
 
 const props = defineProps({
   title: { type: String, default: 'Notifikasi' },
@@ -70,6 +71,9 @@ function formatJenis(jenis) {
   return String(jenis || 'info').replace(/_/g, ' ')
 }
 
+// Pesan stok diawali kode "[GDG-01][KMD-03]" untuk cegah notifikasi dobel; tidak perlu dilihat pengguna.
+const tanpaKode = (pesan) => String(pesan || '').replace(/^(\[[^\]]*\])+\s*/, '')
+
 function onDocClick(e) {
   if (open.value && rootEl.value && !rootEl.value.contains(e.target)) {
     open.value = false
@@ -96,11 +100,12 @@ defineExpose({ reload: load })
 </script>
 
 <template>
-  <div ref="rootEl" class="relative">
+  <div ref="rootEl">
     <button
       type="button"
-      class="relative w-9 h-9 rounded-full moss-glass flex items-center justify-center text-[#10291a] hover:bg-white transition-colors"
+      class="relative w-[38px] h-9 rounded-lg bg-white border border-[#10291a]/10 hover:border-[#10291a]/35 flex items-center justify-center text-[#10291a] transition-colors"
       :aria-label="title"
+      :aria-expanded="open"
       @click="toggle"
     >
       <Bell class="w-4 h-4" />
@@ -114,7 +119,7 @@ defineExpose({ reload: load })
 
     <div
       v-if="open"
-      class="absolute right-0 top-12 w-80 sm:w-96 rounded-2xl moss-glass-strong p-3 space-y-2 z-50 text-[#10291a]"
+      class="absolute right-0 top-12 w-96 max-w-[calc(100vw-40px)] rounded-2xl bg-white border border-[#10291a]/10 shadow-2xl p-3 space-y-2 z-50 text-[#10291a]"
     >
       <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#10291a]/10">
         <div>
@@ -178,10 +183,10 @@ defineExpose({ reload: load })
             </span>
             <span class="font-mono-num text-[10px] text-[#5a6d61] flex items-center gap-1">
               <span v-if="!n.is_dibaca" class="w-1.5 h-1.5 rounded-full bg-[#d93829]" />
-              {{ n.waktu_kirim }}
+              {{ tanggal(n.waktu_kirim) }}
             </span>
           </div>
-          <p class="mt-1 leading-relaxed">{{ n.pesan }}</p>
+          <p class="mt-1 leading-relaxed">{{ tanpaKode(n.pesan) }}</p>
         </button>
 
         <p v-if="!loading && items.length === 0" class="text-xs text-center py-6 text-[#5a6d61]">

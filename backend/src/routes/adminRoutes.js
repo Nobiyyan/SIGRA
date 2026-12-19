@@ -9,14 +9,21 @@ import {
   tolakDonasi,
   verifikasiDonasi,
 } from '../services/adminVerifikasiService.js';
+import {
+  getAdminStockAlertsOverview,
+  updateCommodityThreshold,
+  updateNearExpirySetting,
+} from '../services/stockAlertService.js';
 import { handle } from '../utils/httpError.js';
 import {
   akunCreateSchema,
   akunUpdateSchema,
   alasanSchema,
   bencanaSchema,
+  commodityThresholdSchema,
   donationVerifySchema,
   gudangSchema,
+  nearExpirySettingSchema,
   parseOrThrow,
   poskoSchema,
   statusAktifSchema,
@@ -29,6 +36,27 @@ const body = (schema, req) => parseOrThrow(schema, req.body || {});
 
 router.get('/dashboard', handle((req) => getAdminDashboard(req.user)));
 router.get('/pengungsi', handle(() => getRekapPengungsi()));
+
+// Peringatan stok semua gudang & pengaturan ambang (BR-17, BR-18)
+router.get(
+  '/stock-alerts',
+  handle((req) => {
+    const { id_gudang, type, category, search } = req.query;
+    return getAdminStockAlertsOverview({ id_gudang, type, category, search });
+  })
+);
+router.patch(
+  '/commodities/:id/threshold',
+  handle((req) =>
+    updateCommodityThreshold(req.user, req.params.id, body(commodityThresholdSchema, req).ambang_menipis)
+  )
+);
+router.patch(
+  '/settings/near-expiry',
+  handle((req) =>
+    updateNearExpirySetting(req.user, body(nearExpirySettingSchema, req).ambang_hampir_kedaluwarsa_hari)
+  )
+);
 
 // Persetujuan permintaan posko & verifikasi donasi
 router.get('/persetujuan', handle(() => getPersetujuan()));
