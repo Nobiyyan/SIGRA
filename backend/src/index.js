@@ -7,6 +7,7 @@ import authRoutes from './routes/authRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import gudangRoutes from './routes/gudangRoutes.js';
 import poskoRoutes from './routes/poskoRoutes.js';
+import wargaRoutes from './routes/wargaRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 
 const app = express();
@@ -27,6 +28,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/gudang', gudangRoutes);
 app.use('/api/posko', poskoRoutes);
+app.use('/api/warga', wargaRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api', sigraRoutes);
 

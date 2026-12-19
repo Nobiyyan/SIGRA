@@ -28,9 +28,17 @@ const routes = [
   },
   {
     path: '/dashboard',
-    name: 'dashboard',
-    component: () => import('../pages/DashboardPage.vue'),
-    meta: { requiresAuth: true },
+    component: () => import('../pages/warga/WargaLayout.vue'),
+    meta: { requiresAuth: true, role: 'warga_donatur' },
+    children: [
+      { path: '', name: 'dashboard', component: () => import('../pages/warga/RingkasanPage.vue') },
+      { path: 'posko', component: () => import('../pages/warga/PoskoTerdekatPage.vue') },
+      { path: 'donasi', component: () => import('../pages/warga/DonasiPage.vue') },
+      { path: 'lacak', component: () => import('../pages/warga/LacakDonasiPage.vue') },
+      { path: 'transparansi', component: () => import('../pages/warga/TransparansiPage.vue') },
+      { path: 'laporan', component: () => import('../pages/warga/LaporanWargaPage.vue') },
+      { path: 'profil', component: () => import('../pages/warga/ProfilPage.vue') },
+    ],
   },
   {
     path: '/admin',
