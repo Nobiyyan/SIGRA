@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -8,16 +8,13 @@ import {
   Boxes, ClipboardList, Truck, Hourglass, BellRing, Gauge,
   ShieldCheck, Warehouse, Tent, HandHeart, Plus,
 } from 'lucide-vue-next'
-import { useAuthStore } from '../stores/authStore.js'
+import { useAuthStore } from '../stores/auth'
 import { KALIMANTAN_HOLES } from '../data/kalimantanGeo'
 
 gsap.registerPlugin(ScrollTrigger)
 
 const router = useRouter()
 const auth = useAuthStore()
-const isLoggedIn = computed(() => auth.isAuthenticated.value)
-const firstName = computed(() => (auth.user.value?.nama_lengkap || '').split(' ')[0] || 'Akun')
-const portalPath = computed(() => auth.defaultHomeForUser())
 const goMap = () => router.push('/peta')
 const root = ref(null)
 const activePin = ref(1)
@@ -74,8 +71,8 @@ const actors = [
 ]
 
 const stats = [
-  { to: 38, label: 'Provinsi cakupan' },
-  { to: 16, label: 'Layanan terpadu' },
+  { to: 47, label: 'Aturan bisnis' },
+  { to: 16, label: 'Fitur sistem' },
   { to: 4, label: 'Peran pengguna' },
   { to: 5, label: 'Tahap lacak donasi' },
 ]
@@ -340,14 +337,13 @@ onBeforeUnmount(() => {
         <span>SIGRA</span>
       </a>
       <div class="menu">
-        <a href="#peta3d" @click.prevent="jump('peta3d')">Peta 3D</a>
-        <a href="#alur" @click.prevent="jump('alur')">Cara Kerja</a>
+        <a href="#alur" @click.prevent="jump('alur')">Alur FEFO</a>
         <a href="#prioritas" @click.prevent="jump('prioritas')">Prioritas</a>
         <a href="#fitur" @click.prevent="jump('fitur')">Fitur</a>
         <a href="#peran" @click.prevent="jump('peran')">Peran</a>
       </div>
       <div class="nav-actions">
-        <RouterLink v-if="isLoggedIn" :to="portalPath" class="login-btn">Portal</RouterLink>
+        <RouterLink v-if="auth.isLoggedIn" to="/dashboard" class="login-btn">Dashboard</RouterLink>
         <RouterLink v-else to="/login" class="login-btn">Masuk</RouterLink>
         <a class="cta" href="/peta" @click.prevent="goMap">
           <span>Peta 3D</span><span class="cta-box">›</span>
@@ -370,10 +366,10 @@ onBeforeUnmount(() => {
           <button type="button" class="cta solid" @click="goMap">
             <span>Buka peta 3D</span><span class="cta-box">›</span>
           </button>
-          <RouterLink v-if="isLoggedIn" :to="portalPath" class="cta quiet">Portal {{ firstName }}</RouterLink>
+          <RouterLink v-if="auth.isLoggedIn" to="/dashboard" class="cta quiet">Dashboard {{ auth.firstName }}</RouterLink>
           <template v-else>
             <RouterLink to="/login" class="cta quiet">Masuk</RouterLink>
-            <RouterLink to="/login?mode=register" class="cta quiet">Daftar donatur</RouterLink>
+            <RouterLink to="/daftar" class="cta quiet">Daftar donatur</RouterLink>
           </template>
         </div>
         <div class="hud">
@@ -578,7 +574,7 @@ DATA CONTOH</pre>
           <span>Buka peta 3D</span><span class="cta-box">›</span>
         </button>
       </div>
-      <footer class="foot mono">SIGRA · Siaga Segera · Sistem Penyaluran Bantuan Bencana Indonesia</footer>
+      <footer class="foot mono">SIGRA · Siaga Segera · Proyek UAS Basis Data</footer>
     </section>
   </div>
 </template>
@@ -638,115 +634,6 @@ h1, h2, h3, h4, p, ul { margin: 0; }
 .cta.solid:hover { background: var(--ink2); transform: translateY(-2px); }
 .cta.quiet { color: var(--ink2); background: linear-gradient(var(--lime2), var(--lime2)) left bottom / 100% 2px no-repeat; padding-bottom: 4px; transition: background-size 0.35s var(--ease); }
 .cta.quiet:hover { background-size: 0% 2px; background-position: right bottom; }
-
-/* NAV AUTH BUTTONS */
-.nav-auth { display: flex; align-items: center; gap: 10px; }
-.nav-btn {
-  display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 15px;
-  border-radius: 999px; cursor: pointer; font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; transition: all 0.2s;
-}
-.nav-btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); }
-.nav-btn.ghost:hover { background: var(--paper); border-color: var(--ink); }
-.nav-btn.solid { background: var(--ink); border: 1px solid var(--ink); color: #fff; font-weight: 500; }
-.nav-btn.solid:hover { background: var(--ink2); }
-.nav-dot { color: var(--lime); font-size: 14px; line-height: 1; }
-
-/* PROMINENT HERO & CTA BUTTONS */
-.btn-primary {
-  display: inline-flex; align-items: center; gap: 12px; padding: 12px 14px 12px 20px;
-  border: 0; border-radius: 999px; background: var(--ink); color: #fff; cursor: pointer;
-  font-family: 'Inter Tight', system-ui, sans-serif; font-size: 15px; font-weight: 500;
-  box-shadow: 0 14px 32px rgba(16, 41, 26, 0.2); transition: transform 0.2s, background 0.2s;
-}
-.btn-primary:hover { background: var(--ink2); transform: translateY(-1px); }
-.btn-pill {
-  padding: 5px 11px; border-radius: 999px; background: var(--lime); color: var(--ink);
-  font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10.5px; font-weight: 500;
-  text-transform: uppercase; letter-spacing: 0.1em;
-}
-.btn-secondary {
-  display: inline-flex; align-items: center; gap: 8px; padding: 13px 20px;
-  border: 1px solid rgba(16, 41, 26, 0.24); border-radius: 999px; background: rgba(255, 255, 255, 0.72);
-  color: var(--ink); cursor: pointer; font-family: 'Inter Tight', system-ui, sans-serif;
-  font-size: 14.5px; font-weight: 500; transition: all 0.2s;
-}
-.btn-secondary:hover { background: #fff; border-color: var(--ink); }
-
-.island-launch {
-  position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); z-index: 6;
-  display: inline-flex; align-items: center; gap: 10px; padding: 9px 12px 9px 16px;
-  border-radius: 999px; border: 1px solid rgba(16, 41, 26, 0.16);
-  background: rgba(246, 248, 245, 0.9); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-  color: var(--ink); cursor: pointer; font-size: 10.5px;
-  box-shadow: 0 12px 28px rgba(16, 41, 26, 0.16); transition: transform 0.2s, background 0.2s;
-}
-.island-launch:hover { background: #fff; transform: translateX(-50%) translateY(-2px); }
-
-/* HIGHLIGHT PETA 3D SECTION */
-.map-spot { padding: clamp(28px, 4vw, 56px) clamp(12px, 2vw, 32px) 0; }
-.map-spot-in {
-  display: grid; grid-template-columns: 1.2fr 0.95fr; gap: clamp(24px, 4vw, 56px); align-items: center;
-  padding: clamp(32px, 5vw, 68px) clamp(20px, 4vw, 56px); border-radius: 22px; color: #fff;
-  background: radial-gradient(65% 70% at 88% 12%, rgba(198, 243, 92, 0.22), transparent 65%),
-              radial-gradient(60% 60% at 12% 100%, #2c4434, transparent 70%), var(--ink);
-}
-.map-spot-l { display: grid; gap: 20px; justify-items: start; }
-.map-spot-l h2 { font-weight: 500; font-size: clamp(28px, 3.6vw, 52px); line-height: 1.02; letter-spacing: -0.04em; color: #fff; max-width: 18ch; }
-.map-spot-p { font-size: 15px; line-height: 1.5; color: rgba(255, 255, 255, 0.8); max-width: 54ch; }
-.access-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
-.access-card {
-  padding: 16px; border-radius: 16px; display: grid; gap: 6px;
-  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14);
-}
-.access-card.open { border-color: rgba(198, 243, 92, 0.45); background: rgba(198, 243, 92, 0.08); }
-.access-tag { font-size: 10px; color: var(--lime); }
-.access-card.gated .access-tag { color: rgba(255, 255, 255, 0.7); }
-.access-card h3 { font-size: 15px; font-weight: 500; color: #fff; }
-.access-card p { font-size: 12.5px; line-height: 1.45; color: rgba(255, 255, 255, 0.72); }
-
-.map-spot-actions { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 4px; }
-.btn-lime {
-  display: inline-flex; align-items: center; gap: 10px; padding: 13px 20px; border: 0; border-radius: 999px;
-  background: var(--lime); color: var(--ink); cursor: pointer; font-weight: 600; font-size: 14px;
-  transition: transform 0.2s, background 0.2s;
-}
-.btn-lime:hover { background: var(--lime2); transform: translateY(-1px); }
-.btn-outline-light {
-  display: inline-flex; align-items: center; padding: 12px 18px; border-radius: 999px; cursor: pointer;
-  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.24);
-  color: #fff; font-size: 13.5px; font-weight: 500; transition: all 0.2s;
-}
-.btn-outline-light:hover { background: rgba(255, 255, 255, 0.16); border-color: var(--lime); }
-
-.map-preview {
-  padding: 22px; border-radius: 20px; display: grid; gap: 18px;
-  background: rgba(246, 248, 245, 0.08); border: 1px solid rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-}
-.map-preview-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 10px; color: rgba(255, 255, 255, 0.72); }
-.live-pill { padding: 3px 9px; border-radius: 999px; background: rgba(198, 243, 92, 0.18); color: var(--lime); font-size: 10px; }
-.map-preview-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px 0; border-top: 1px solid rgba(255, 255, 255, 0.14); border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
-.map-preview-metrics strong { display: block; font-size: 32px; font-weight: 500; line-height: 1; color: var(--lime); letter-spacing: -0.04em; }
-.map-preview-metrics span { display: block; margin-top: 5px; font-size: 9.5px; color: rgba(255, 255, 255, 0.68); }
-.map-preview-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 13px; color: rgba(255, 255, 255, 0.85); }
-.map-preview-list li { display: flex; gap: 10px; line-height: 1.4; }
-.map-preview-list li span { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--lime); flex-shrink: 0; }
-.map-preview-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.mini-launch {
-  padding: 10px 12px; border-radius: 10px; border: 0; background: var(--lime); color: var(--ink);
-  font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 600; text-transform: uppercase;
-  letter-spacing: 0.1em; cursor: pointer; transition: background 0.2s;
-}
-.mini-launch:hover { background: var(--lime2); }
-.mini-launch.alt { background: rgba(255, 255, 255, 0.12); color: #fff; }
-.mini-launch.alt:hover { background: rgba(255, 255, 255, 0.2); }
-
-.actor-link {
-  margin-top: 8px; padding: 0; border: 0; background: none; cursor: pointer; width: fit-content;
-  color: var(--lime-ink); font-size: 10.5px; font-weight: 600; transition: transform 0.2s;
-}
-.actor-link:hover { transform: translateX(3px); }
 
 /* HERO */
 .hero {
