@@ -6,44 +6,48 @@ import { AuthError, loginAkun, registerDonatur, findAkunById } from '../services
 
 const router = Router();
 
-router.post('/login', async (req, res) => {
-  try {
-    const { email, password } = parseOrThrow(loginSchema, req.body || {});
-    const data = await loginWithCredentials(email, password);
-    res.json({ status: 'ok', data });
-  } catch (err) {
-    res.status(err.statusCode || 400).json({ status: 'error', message: err.message });
-  }
+const loginSchema = z.object({
+  email: z.string().trim().min(1, 'Email wajib diisi.').email('Format email tidak valid.'),
+  password: z.string().min(1, 'Kata sandi wajib diisi.'),
 });
 
-router.post('/register', async (req, res) => {
-  try {
-    const payload = parseOrThrow(registerWargaSchema, req.body || {});
-    const data = await registerWargaAccount(payload);
-    res.status(201).json({ status: 'ok', data });
-  } catch (err) {
-    res.status(err.statusCode || 400).json({ status: 'error', message: err.message });
-  }
+const registerSchema = z.object({
+  namaLengkap: z.string().trim().min(3, 'Nama lengkap minimal 3 karakter.').max(150),
+  email: z.string().trim().email('Format email tidak valid.').max(150),
+  noTelepon: z
+    .string()
+    .trim()
+    .regex(/^(\+62|0)8\d{7,12}$/, 'Nomor telepon tidak valid (contoh: 081234567890).')
+    .optional()
+    .or(z.literal('')),
+  password: z.string().min(8, 'Kata sandi minimal 8 karakter.').max(72),
 });
 
-router.post('/demo-login', async (req, res) => {
-  try {
-    const { id_akun } = parseOrThrow(demoLoginSchema, req.body || {});
-    const data = await demoLoginByAccountId(id_akun);
-    res.json({ status: 'ok', data });
-  } catch (err) {
-    res.status(err.statusCode || 400).json({ status: 'error', message: err.message });
-  }
-});
+function handle(fn) {
+  return async (req, res) => {
+    try {
+      await fn(req, res);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ status: 'error', message: err.issues[0]?.message || 'Data tidak valid.' });
+      }
+      if (err instanceof AuthError) {
+        return res.status(err.status).json({ status: 'error', message: err.message });
+      }
+      console.error('[SIGRA AUTH]', err);
+      res.status(500).json({ status: 'error', message: 'Terjadi kesalahan pada server.' });
+    }
+  };
+}
 
-router.get('/accounts', async (_req, res) => {
-  try {
-    const accounts = await listActiveAccountsForDemo();
-    res.json({ status: 'ok', data: accounts });
-  } catch (err) {
-    res.status(500).json({ status: 'error', message: err.message });
-  }
-});
+router.post(
+  '/login',
+  handle(async (req, res) => {
+    const { email, password } = loginSchema.parse(req.body ?? {});
+    const user = await loginAkun(email, password);
+    res.json({ status: 'ok', data: { token: signToken({ id_akun: user.idAkun, peran: user.peran }), user } });
+  })
+);
 
 router.post(
   '/register',

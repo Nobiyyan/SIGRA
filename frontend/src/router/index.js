@@ -8,7 +8,6 @@ const routes = [
     path: '/',
     name: 'landing',
     component: LandingPage,
-    meta: { guestOnly: true },
   },
   {
     path: '/peta',
@@ -18,44 +17,20 @@ const routes = [
   {
     path: '/login',
     name: 'login',
-    component: LoginPage,
+    component: () => import('../pages/LoginPage.vue'),
     meta: { guestOnly: true },
   },
   {
     path: '/daftar',
-    redirect: { path: '/login', query: { mode: 'register' } },
+    name: 'daftar',
+    component: () => import('../pages/RegisterPage.vue'),
+    meta: { guestOnly: true },
   },
   {
     path: '/dashboard',
-    name: 'dashboard-redirect',
-    redirect: () => {
-      const auth = useAuthStore()
-      return auth.isAuthenticated.value ? auth.defaultHomeForUser() : '/login'
-    },
-  },
-  {
-    path: '/admin',
-    name: 'admin',
-    component: AdminDashboardPage,
-    meta: { requiresAuth: true, role: 'admin' },
-  },
-  {
-    path: '/gudang',
-    name: 'gudang',
-    component: GudangPage,
-    meta: { requiresAuth: true, role: 'petugas_gudang' },
-  },
-  {
-    path: '/posko',
-    name: 'posko',
-    component: PoskoPage,
-    meta: { requiresAuth: true, role: 'petugas_posko' },
-  },
-  {
-    path: '/warga',
-    name: 'warga',
-    component: WargaDashboardPage,
-    meta: { requiresAuth: true, role: 'warga_donatur' },
+    name: 'dashboard',
+    component: () => import('../pages/DashboardPage.vue'),
+    meta: { requiresAuth: true },
   },
   {
     path: '/admin',
@@ -95,11 +70,8 @@ export const router = createRouter({
 
 router.beforeEach((to) => {
   const auth = useAuthStore()
-  const loggedIn = auth.isAuthenticated.value
-
-  // Guest-only routes (Landing Page '/' and '/login'): authenticated users go straight to their Dashboard
-  if (to.meta.guestOnly && loggedIn) {
-    return auth.defaultHomeForUser()
+  if (to.meta.requiresAuth && !auth.isLoggedIn) {
+    return { name: 'login', query: { redirect: to.fullPath } }
   }
   if (to.meta.guestOnly && auth.isLoggedIn) {
     return dashboardPathForRole(auth.user?.peran)
@@ -113,11 +85,4 @@ router.beforeEach((to) => {
   if (to.meta.role && auth.isLoggedIn && auth.user?.peran !== to.meta.role) {
     return dashboardPathForRole(auth.user?.peran)
   }
-
-  // Role isolation: if logged in as a different role, redirect to their own Dashboard
-  if (to.meta.role && loggedIn && auth.user.value?.peran !== to.meta.role) {
-    return auth.defaultHomeForUser()
-  }
-
-  return true
 })
