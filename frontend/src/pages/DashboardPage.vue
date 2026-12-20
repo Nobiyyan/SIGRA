@@ -86,7 +86,7 @@ onMounted(async () => {
         <RouterLink to="/peta" class="mod map">
           <Map :size="22" class="mod-ic" />
           <h2>Peta diorama 3D</h2>
-          <p>Lihat posko, gudang, dan rute distribusi Indonesia (fokus aktif di Kalimantan).</p>
+          <p>Lihat posko, gudang, dan rute distribusi bencana di seluruh Indonesia.</p>
           <span class="go mono">Buka peta <span class="box">›</span></span>
         </RouterLink>
       </section>
