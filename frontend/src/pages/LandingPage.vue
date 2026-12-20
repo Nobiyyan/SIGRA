@@ -355,13 +355,13 @@ onBeforeUnmount(() => {
     <!-- HERO -->
     <header id="top" class="hero">
       <div class="hero-copy">
-        <span class="chip">Siaga Segera · Kalimantan</span>
+        <span class="chip">Siaga Segera · Indonesia</span>
         <h1>
           <span class="ln"><span>Logistik</span></span>
           <span class="ln"><span>bencana,</span></span>
           <span class="ln"><span class="hl">tepat sasaran.</span></span>
         </h1>
-        <p class="lead">Stok, distribusi, dan donasi bencana Kalimantan dalam satu basis data.</p>
+        <p class="lead">Stok, distribusi, dan donasi bencana Indonesia dalam satu basis data — saat ini aktif di Kalimantan.</p>
         <div class="hero-cta">
           <button type="button" class="cta solid" @click="goMap">
             <span>Buka peta 3D</span><span class="cta-box">›</span>
@@ -373,9 +373,9 @@ onBeforeUnmount(() => {
           </template>
         </div>
         <div class="hud">
-          <pre class="mono">LAT  0.5170° S
-LON 117.145° E
-DATA CONTOH</pre>
+          <pre class="mono">CAKUPAN · INDONESIA
+FOKUS AKTIF · KALIMANTAN
+LAT 0.5170° S · LON 117.145° E</pre>
         </div>
       </div>
 
@@ -567,7 +567,7 @@ DATA CONTOH</pre>
       <div class="end-in">
         <span class="chip" data-rv>Peta diorama 3D</span>
         <h2>
-          <span class="ln"><span>Lihat Kalimantan</span></span>
+          <span class="ln"><span>Pantau Indonesia</span></span>
           <span class="ln"><span>dari atas.</span></span>
         </h2>
         <button type="button" class="cta solid" data-rv @click="goMap">
