@@ -438,7 +438,7 @@ DATA CONTOH</pre>
       </div>
 
       <button type="button" class="scroll-cue mono" @click="jump('angka')">
-        <span>Gulir</span><i aria-hidden="true"></i>
+        <span>Scroll</span><i aria-hidden="true"></i>
       </button>
     </header>
 
