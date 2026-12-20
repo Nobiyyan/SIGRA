@@ -11,6 +11,8 @@ import {
   recordIncomingBatch,
   recordStockAdjustment,
 } from '../services/gudangService.js';
+import { computeStockAlerts } from '../services/stockAlertService.js';
+import { queryAll, queryOne } from '../config/db.js';
 import {
   confirmReceiptSchema,
   distributionSchema,
@@ -28,6 +30,25 @@ router.use(requireAuth, requireRole('petugas_gudang'));
 router.get('/dashboard', async (req, res) => {
   try {
     const data = await getGudangDashboard(req.user, req.query);
+    res.json({ status: 'ok', data });
+  } catch (err) {
+    res.status(err.statusCode || 500).json({ status: 'error', message: err.message });
+  }
+});
+
+router.get('/alerts', async (req, res) => {
+  try {
+    const data = await computeStockAlerts(
+      { queryAll, queryOne },
+      {
+        idGudang: req.user.id_gudang,
+        filters: {
+          type: req.query.type || 'semua',
+          category: req.query.category || 'semua',
+          search: req.query.search || '',
+        },
+      }
+    );
     res.json({ status: 'ok', data });
   } catch (err) {
     res.status(err.statusCode || 500).json({ status: 'error', message: err.message });

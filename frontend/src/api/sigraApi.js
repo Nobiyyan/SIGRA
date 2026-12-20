@@ -2,7 +2,8 @@ import { httpClient } from './httpClient.js'
 
 /** Ambil pesan error dari respons API agar bisa ditampilkan ke pengguna. */
 export function apiErrorMessage(err, fallback = 'Terjadi kesalahan. Coba lagi.') {
-  if (err?.response?.data?.message) return err.response.data.message
+  // Kode aturan seperti "(BR-03)" di pesan server tidak perlu dilihat pengguna.
+  if (err?.response?.data?.message) return err.response.data.message.replace(/\s*\(BR-[^)]*\)/g, '')
   if (err?.code === 'ERR_NETWORK' || err?.code === 'ECONNABORTED') {
     return 'Tidak dapat terhubung ke server SIGRA. Pastikan backend sudah berjalan.'
   }
@@ -31,21 +32,6 @@ export async function fetchHealth() {
 
 export async function fetchSigraOverview() {
   const { data } = await httpClient.get('/overview')
-  return data.data
-}
-
-export async function approveRequestApi(idPermintaan) {
-  const { data } = await httpClient.post(`/requests/${encodeURIComponent(idPermintaan)}/approve`)
-  return data.data
-}
-
-export async function dispatchFefoApi(idPermintaan) {
-  const { data } = await httpClient.post(`/requests/${encodeURIComponent(idPermintaan)}/dispatch`)
-  return data.data
-}
-
-export async function fetchMyDonationsApi() {
-  const { data } = await httpClient.get('/donations/mine')
   return data.data
 }
 

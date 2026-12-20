@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 140" width="480" height="140" role="img" aria-labelledby="title">
+  <title id="title">SIGRA Wordmark</title>
+  <g id="wordmark" transform="translate(21,-58)" fill="#10291a">
+    <path d="M76 78 H18 L0 96 V121 L17 138 H56 V159 H0 V178 H58 L76 160 V135 L59 118 H20 V97 H76 Z"/>
+    <rect x="98" y="78" width="20" height="100"/>
+    <path d="M224 96 L206 78 H158 L140 96 V160 L158 178 H208 L224 162 V120 H182 V139 H204 V159 H160 V97 H224 Z"/>
+    <path fill-rule="evenodd" d="M248 78 H310 L328 96 V120 L310 138 H299 L330 178 H306 L277 138 H268 V178 H248 Z M268 97 V119 H304 L308 115 V101 L304 97 Z"/>
+    <path fill-rule="evenodd" d="M378 78 H402 L438 178 H415 L406 152 H374 L365 178 H342 Z M379 135 H401 L390 104 Z"/>
+  </g>
+</svg>

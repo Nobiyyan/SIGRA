@@ -1,4 +1,12 @@
-import { queryAll, queryOne, executeSql } from '../config/db.js';
+import { queryAll, withTransaction } from '../config/db.js';
+import { httpError } from '../utils/httpError.js';
+import {
+  nextPrefixedId,
+  notifyActiveAdmins,
+  nowDateTimeStr,
+  todayDateStr,
+  writeAuditLog,
+} from './auditHelper.js';
 
 // Tanggal acuan simulasi sesuai database sigra_3nf (16 Desember 2026)
 const REF_DATE = new Date('2026-12-16T12:00:00Z');
@@ -371,13 +379,18 @@ export async function getSigraOverview() {
       };
     });
 
+  // Status 'menipis' mengikuti total stok komoditas di gudang, bukan per batch (BR-17)
+  const stokByGudangKomoditas = new Map(
+    stokRingkasRows.map((s) => [`${s.id_gudang}:${s.id_komoditas}`, Number(s.total_stok_tersedia)])
+  );
+
   // Format batches (FEFO sorted)
   const batches = batchRows.map((b, idx) => {
     const dl = daysBetween(b.tgl_kedaluwarsa);
     let computedStatus = b.status;
     if (b.status === 'tersedia') {
       if (dl !== null && dl <= 30) computedStatus = 'hampir_kedaluwarsa';
-      else if (Number(b.jumlah_sisa) <= Number(b.ambang_menipis)) computedStatus = 'menipis';
+      else if (stokByGudangKomoditas.get(`${b.id_gudang}:${b.id_komoditas}`) <= Number(b.ambang_menipis)) computedStatus = 'menipis';
     }
     return {
       batchCode: b.id_batch,
@@ -542,171 +555,59 @@ export async function getSigraOverview() {
   };
 }
 
-export async function approveRequestInDb(idPermintaan, idAdmin = 'USR-01') {
-  const existing = await queryOne('SELECT * FROM permintaan_posko WHERE id_permintaan = ?', [idPermintaan]);
-  if (!existing) throw new Error(`Permintaan ${idPermintaan} tidak ditemukan`);
+/** Warga mengajukan donasi barang; statusnya 'diajukan' sampai diverifikasi admin. */
+export async function createDonationInDb(idDonatur, payload) {
+  return withTransaction(async (tx) => {
+    const komoditas = await tx.queryOne(
+      `SELECT k.*, s.nama_satuan FROM komoditas k
+       JOIN satuan s ON s.id_satuan = k.id_satuan WHERE k.id_komoditas = ?`,
+      [payload.idKomoditas]
+    );
+    if (!komoditas) throw httpError('Komoditas tidak ditemukan');
 
-  const nowStr = new Date().toISOString().slice(0, 19).replace('T', ' ');
-  await executeSql(
-    `UPDATE permintaan_posko
-     SET status = 'disetujui', id_admin_verifikator = ?, tgl_keputusan = ?
-     WHERE id_permintaan = ?`,
-    [idAdmin, nowStr, idPermintaan]
-  );
+    let idBencana = payload.idBencana;
+    if (payload.idPoskoPreferensi) {
+      const posko = await tx.queryOne('SELECT id_bencana FROM posko WHERE id_posko = ? AND is_aktif = 1', [
+        payload.idPoskoPreferensi,
+      ]);
+      if (!posko) throw httpError('Posko tujuan tidak ditemukan atau sudah tidak aktif');
+      idBencana = posko.id_bencana;
+    }
+    const bencana = await tx.queryOne('SELECT status FROM bencana WHERE id_bencana = ?', [idBencana]);
+    if (!bencana) throw httpError('Bencana tidak ditemukan');
+    if (bencana.status === 'selesai') throw httpError('Penanganan bencana ini sudah selesai');
 
-  const countRow = await queryOne('SELECT COUNT(*) AS c FROM audit_log');
-  const nextAud = `AUD-${String(Number(countRow.c) + 1).padStart(3, '0')}`;
-  await executeSql(
-    `INSERT INTO audit_log (id_audit, id_akun, waktu_kejadian, nama_tabel, id_record, aksi, nilai_lama, nilai_baru)
-     VALUES (?, ?, ?, 'permintaan_posko', ?, 'UPDATE', ?, 'status=disetujui')`,
-    [nextAud, idAdmin, nowStr, idPermintaan, `status=${existing.status}`]
-  );
+    const today = todayDateStr();
+    const kodeDonasi = await nextPrefixedId(tx, 'donasi', 'kode_donasi', `DON-${today.slice(0, 4)}-`, 3);
+    await tx.executeSql(
+      `INSERT INTO donasi (kode_donasi, id_donatur, id_bencana, id_komoditas, id_posko_preferensi, id_posko_alokasi, id_verifikator, tgl_pengajuan, is_anonim, jumlah, perkiraan_kedaluwarsa, jadwal_antar, status)
+       VALUES (?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?, ?, ?, 'diajukan')`,
+      [
+        kodeDonasi,
+        idDonatur,
+        idBencana,
+        payload.idKomoditas,
+        payload.idPoskoPreferensi || null,
+        nowDateTimeStr(),
+        payload.isAnonim ? 1 : 0,
+        payload.jumlah,
+        Number(komoditas.punya_kedaluwarsa) ? payload.perkiraanKedaluwarsa || null : null,
+        payload.jadwalAntar || today,
+      ]
+    );
 
-  return { idPermintaan, status: 'disetujui', auditId: nextAud };
-}
+    const auditId = await writeAuditLog(tx, {
+      idAkun: idDonatur,
+      namaTabel: 'donasi',
+      idRecord: kodeDonasi,
+      aksi: 'INSERT',
+      nilaiBaru: `status=diajukan, jumlah=${payload.jumlah}`,
+    });
+    await notifyActiveAdmins(tx, {
+      jenisNotifikasi: 'donasi_baru',
+      pesan: `Donasi baru ${kodeDonasi} (${payload.jumlah} ${komoditas.nama_satuan} ${komoditas.nama_komoditas}) menunggu verifikasi`,
+    });
 
-export async function dispatchFefoInDb(idPermintaan, idPetugasGudang = 'USR-04') {
-  const req = await queryOne('SELECT * FROM permintaan_posko WHERE id_permintaan = ?', [idPermintaan]);
-  if (!req) throw new Error(`Permintaan ${idPermintaan} tidak ditemukan`);
-
-  // FEFO query (BR-32): tgl_kedaluwarsa terdekat dulu, non-exp memakai FIFO
-  const batch = await queryOne(
-    `SELECT * FROM batch_stok
-     WHERE id_komoditas = ? AND status = 'tersedia' AND jumlah_sisa > 0
-     ORDER BY (tgl_kedaluwarsa IS NULL) ASC, tgl_kedaluwarsa ASC, tgl_masuk ASC
-     LIMIT 1`,
-    [req.id_komoditas]
-  );
-  if (!batch) throw new Error('Tidak ada batch stok tersedia untuk komoditas ini (BR-14)');
-
-  const qtySend = Math.min(Number(req.jumlah_diminta), Number(batch.jumlah_sisa));
-  const sisaBaru = Number(batch.jumlah_sisa) - qtySend;
-  const statusBatchBaru = sisaBaru === 0 ? 'habis' : 'tersedia';
-  const nowStr = new Date().toISOString().slice(0, 19).replace('T', ' ');
-
-  const sjCount = await queryOne('SELECT COUNT(*) AS c FROM distribusi');
-  const noSuratJalan = `SJ-2026-${String(Number(sjCount.c) + 1).padStart(4, '0')}`;
-
-  await executeSql(
-    `INSERT INTO distribusi (no_surat_jalan, id_permintaan, id_gudang_asal, id_posko_tujuan, id_gudang_tujuan, id_petugas_gudang, id_admin_persetujuan, jenis_distribusi, tgl_kirim, status)
-     VALUES (?, ?, ?, ?, NULL, ?, NULL, 'permintaan_posko', ?, 'dikirim')`,
-    [noSuratJalan, idPermintaan, batch.id_gudang, req.id_posko, idPetugasGudang, nowStr]
-  );
-
-  await executeSql(
-    `INSERT INTO distribusi_detail_batch (no_surat_jalan, id_batch, jumlah_dikirim, is_override_fefo, alasan_override)
-     VALUES (?, ?, ?, 0, NULL)`,
-    [noSuratJalan, batch.id_batch, qtySend]
-  );
-
-  await executeSql(
-    `UPDATE batch_stok SET jumlah_sisa = ?, status = ? WHERE id_batch = ?`,
-    [sisaBaru, statusBatchBaru, batch.id_batch]
-  );
-
-  const newReqStatus = qtySend >= Number(req.jumlah_diminta) ? 'dipenuhi' : 'dipenuhi sebagian';
-  await executeSql(`UPDATE permintaan_posko SET status = ? WHERE id_permintaan = ?`, [
-    newReqStatus,
-    idPermintaan,
-  ]);
-
-  const audCount = await queryOne('SELECT COUNT(*) AS c FROM audit_log');
-  const nextAud = `AUD-${String(Number(audCount.c) + 1).padStart(3, '0')}`;
-  await executeSql(
-    `INSERT INTO audit_log (id_audit, id_akun, waktu_kejadian, nama_tabel, id_record, aksi, nilai_lama, nilai_baru)
-     VALUES (?, ?, ?, 'distribusi', ?, 'INSERT', NULL, ?)`,
-    [
-      nextAud,
-      idPetugasGudang,
-      nowStr,
-      noSuratJalan,
-      `${idPermintaan}, ${batch.id_gudang}->${req.id_posko}, FEFO ${batch.id_batch}:${qtySend}`,
-    ]
-  );
-
-  return { noSuratJalan, batchCode: batch.id_batch, qtySend, newReqStatus, auditId: nextAud };
-}
-
-export async function getDonationsByDonor(idDonatur) {
-  const rows = await queryAll(
-    `SELECT d.kode_donasi, d.jumlah, d.status, d.is_anonim,
-            d.tgl_pengajuan, d.tgl_verifikasi, d.jadwal_antar, d.perkiraan_kedaluwarsa,
-            k.nama_komoditas, s.nama_satuan,
-            b.nama_bencana,
-            COALESCE(p.nama_posko, 'Umum (Prioritas BPBD)') AS posko_tujuan
-     FROM donasi d
-     JOIN komoditas k ON k.id_komoditas = d.id_komoditas
-     JOIN satuan s ON s.id_satuan = k.id_satuan
-     JOIN bencana b ON b.id_bencana = d.id_bencana
-     LEFT JOIN posko p ON p.id_posko = d.id_posko_preferensi
-     WHERE d.id_donatur = ?
-     ORDER BY d.tgl_pengajuan DESC, d.kode_donasi DESC`,
-    [idDonatur]
-  );
-
-  const stageLookup = {
-    diajukan: 0,
-    diverifikasi: 1,
-    'masuk gudang': 2,
-    didistribusikan: 3,
-    'diterima posko': 4,
-    ditolak: 0,
-    dibatalkan: 0,
-  };
-
-  return rows.map((d) => ({
-    code: d.kode_donasi,
-    anonymous: Number(d.is_anonim) === 1,
-    commodity: d.nama_komoditas,
-    qty: Number(d.jumlah),
-    unit: d.nama_satuan,
-    target: d.posko_tujuan,
-    expiryEst: d.perkiraan_kedaluwarsa || d.jadwal_antar,
-    stageIndex: stageLookup[d.status] ?? 0,
-    status: d.status,
-    updatedAt: d.tgl_verifikasi || d.tgl_pengajuan,
-    note: `Bencana: ${d.nama_bencana} · Jadwal antar: ${d.jadwal_antar || '-'}`,
-  }));
-}
-
-export async function createDonationInDb({
-  idDonatur = 'USR-24',
-  idBencana = 'BNC-01',
-  idKomoditas,
-  idPoskoPreferensi = null,
-  isAnonim = 0,
-  jumlah,
-  perkiraanKedaluwarsa = null,
-  jadwalAntar = '2026-12-18',
-}) {
-  const countRow = await queryOne('SELECT COUNT(*) AS c FROM donasi');
-  const kodeDonasi = `DON-2026-${String(Number(countRow.c) + 1).padStart(3, '0')}`;
-  const nowStr = new Date().toISOString().slice(0, 19).replace('T', ' ');
-
-  await executeSql(
-    `INSERT INTO donasi (kode_donasi, id_donatur, id_bencana, id_komoditas, id_posko_preferensi, id_posko_alokasi, id_verifikator, tgl_pengajuan, is_anonim, jumlah, perkiraan_kedaluwarsa, jadwal_antar, status)
-     VALUES (?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?, ?, ?, 'diajukan')`,
-    [
-      kodeDonasi,
-      idDonatur,
-      idBencana,
-      idKomoditas,
-      idPoskoPreferensi || null,
-      nowStr,
-      isAnonim ? 1 : 0,
-      Number(jumlah),
-      perkiraanKedaluwarsa || null,
-      jadwalAntar,
-    ]
-  );
-
-  const audCount = await queryOne('SELECT COUNT(*) AS c FROM audit_log');
-  const nextAud = `AUD-${String(Number(audCount.c) + 1).padStart(3, '0')}`;
-  await executeSql(
-    `INSERT INTO audit_log (id_audit, id_akun, waktu_kejadian, nama_tabel, id_record, aksi, nilai_lama, nilai_baru)
-     VALUES (?, ?, ?, 'donasi', ?, 'INSERT', NULL, ?)`,
-    [nextAud, idDonatur, nowStr, kodeDonasi, `status=diajukan, jumlah=${jumlah}`]
-  );
-
-  return { kodeDonasi, status: 'diajukan', auditId: nextAud };
+    return { kodeDonasi, status: 'diajukan', auditId };
+  });
 }

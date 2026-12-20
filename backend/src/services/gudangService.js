@@ -9,6 +9,7 @@ import {
   todayDateStr,
   writeAuditLog,
 } from './auditHelper.js';
+import { computeStockAlerts, evaluateAndNotifyStockAlerts } from './stockAlertService.js';
 
 function httpError(message, statusCode = 400) {
   const err = new Error(message);
@@ -47,6 +48,11 @@ export async function syncExpiredBatchesForWarehouse(idGudang, idActor = null) {
         });
       }
     }
+    // BR-17 & BR-18: batch expired dapat menurunkan total stok tersedia <= ambang
+    await evaluateAndNotifyStockAlerts(tx, {
+      idGudang,
+      triggerSource: 'sync_expired',
+    });
   });
 
   return expiredRows;
@@ -220,7 +226,6 @@ export async function getGudangDashboard(user, filters = {}) {
   }
 
   const commoditySummary = [];
-  const lowStockAlerts = [];
   const seenCommodityIds = new Set(rawBatches.map((b) => b.id_komoditas));
 
   for (const c of commodities) {
@@ -237,7 +242,6 @@ export async function getGudangDashboard(user, filters = {}) {
       is_low_stock: isLow,
     };
     commoditySummary.push(entry);
-    if (isLow) lowStockAlerts.push(entry);
   }
 
   const enrichedBatches = rawBatches.map((b) => {
@@ -258,9 +262,6 @@ export async function getGudangDashboard(user, filters = {}) {
       is_low_stock: isLowStock,
     };
   });
-
-  const nearExpiryAlerts = enrichedBatches.filter((b) => b.is_near_expiry && b.jumlah_sisa > 0);
-  const expiredPendingDisposal = enrichedBatches.filter((b) => b.status === 'kedaluwarsa' && b.jumlah_sisa > 0);
 
   // Optional server-side search / filter / sort on batches
   let filteredBatches = enrichedBatches;
@@ -301,6 +302,11 @@ export async function getGudangDashboard(user, filters = {}) {
     );
   }
 
+  const centralAlerts = await computeStockAlerts(
+    { queryAll, queryOne },
+    { idGudang }
+  );
+
   const kapasitasMax = Number(gudang.kapasitas_unit);
   const kapasitasTersisa = Math.max(0, kapasitasMax - totalStokTersedia);
 
@@ -313,12 +319,13 @@ export async function getGudangDashboard(user, filters = {}) {
       kapasitas_persen: Math.min(100, Math.round((totalStokTersedia / kapasitasMax) * 100)),
     },
     settings: {
-      ambang_hampir_kedaluwarsa_hari: nearExpiryDays,
+      ambang_hampir_kedaluwarsa_hari: centralAlerts.ambang_hampir_kedaluwarsa_hari,
     },
     alerts: {
-      lowStock: lowStockAlerts,
-      nearExpiry: nearExpiryAlerts,
-      expiredPendingDisposal,
+      lowStock: centralAlerts.lowStock,
+      nearExpiry: centralAlerts.nearExpiry,
+      expiredPendingDisposal: centralAlerts.expiredPendingDisposal,
+      summary: centralAlerts.summary,
     },
     commoditySummary,
     batches: filteredBatches,
@@ -445,6 +452,13 @@ export async function recordIncomingBatch(user, payload) {
         pesan: `Donasi ${kodeDonasi} (${payload.jumlah} ${komoditas.nama_satuan} ${komoditas.nama_komoditas}) telah diterima dan masuk ${gudang.nama_gudang} (${idBatch})`,
       });
     }
+
+    // BR-17 & BR-18: Cek jika batch baru langsung mendekati kedaluwarsa
+    await evaluateAndNotifyStockAlerts(tx, {
+      idGudang,
+      idKomoditas: payload.id_komoditas,
+      triggerSource: 'batch_masuk',
+    });
 
     return {
       id_batch: idBatch,
@@ -800,26 +814,12 @@ export async function createDistributionOrTransfer(user, payload) {
       }
     }
 
-    // BR-17 & BR-18: Check if remaining commodity stock fell <= threshold -> notify warehouse & admin
-    const remRow = await tx.queryOne(
-      `SELECT COALESCE(SUM(jumlah_sisa), 0) AS total
-       FROM batch_stok
-       WHERE id_gudang = ? AND id_komoditas = ? AND status = 'tersedia'`,
-      [idGudangAsal, idKomoditas]
-    );
-    const remainingTotal = Number(remRow?.total || 0);
-    if (remainingTotal <= Number(komoditas.ambang_menipis)) {
-      const msg = `Peringatan stok menipis di ${gudangAsal.nama_gudang}: ${komoditas.nama_komoditas} tersisa ${remainingTotal} ${komoditas.nama_satuan} (ambang ${komoditas.ambang_menipis})`;
-      await sendNotification(tx, {
-        idAkunPenerima: user.id_akun,
-        jenisNotifikasi: 'peringatan_stok',
-        pesan: msg,
-      });
-      await notifyActiveAdmins(tx, {
-        jenisNotifikasi: 'peringatan_stok',
-        pesan: msg,
-      });
-    }
+    // BR-17 & BR-18: Evaluasi terpusat & deduplikasi notifikasi ke petugas gudang terkait + admin
+    await evaluateAndNotifyStockAlerts(tx, {
+      idGudang: idGudangAsal,
+      idKomoditas,
+      triggerSource: 'distribusi_keluar',
+    });
 
     return {
       no_surat_jalan: noSuratJalan,
@@ -1104,6 +1104,13 @@ export async function recordStockAdjustment(user, payload) {
       aksi: 'INSERT',
       nilaiLama: `${batch.id_batch} status=${batch.status}, sisa=${sisaSekarang}`,
       nilaiBaru: `${payload.jenis_penyesuaian}=-${payload.jumlah}, status=${statusBaru}, sisa=${sisaBaru} (alasan: ${payload.alasan.trim()})`,
+    });
+
+    // BR-17 & BR-18: Evaluasi stok menipis setelah disposal/koreksi
+    await evaluateAndNotifyStockAlerts(tx, {
+      idGudang,
+      idKomoditas: batch.id_komoditas,
+      triggerSource: 'penyesuaian_stok',
     });
 
     return {

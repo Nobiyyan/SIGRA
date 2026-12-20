@@ -30,12 +30,10 @@ import {
 import KalimantanMap2D from '../components/KalimantanMap2D.vue'
 import KalimantanMap3D from '../components/KalimantanMap3D.vue'
 import SigraPanels from '../components/SigraPanels.vue'
-import { useAuthStore } from '../stores/authStore.js'
+import { dashboardPathForRole, useAuthStore } from '../stores/auth'
 import {
   fetchHealth,
   fetchSigraOverview,
-  approveRequestApi,
-  dispatchFefoApi,
   createDonationApi,
 } from '../api/sigraApi.js'
 import {
@@ -55,6 +53,10 @@ import {
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+
+const isLoggedIn = computed(() => auth.isLoggedIn)
+const isWarga = computed(() => auth.user?.peran === 'warga_donatur')
+const dashboardPath = computed(() => (auth.user ? dashboardPathForRole(auth.user.peran) : '/'))
 
 const validTabs = new Set(['map', 'dashboard', 'warehouse', 'distribution', 'donations', 'transparency'])
 const initialTab = validTabs.has(String(route.query.tab || '')) ? String(route.query.tab) : 'map'
@@ -148,8 +150,8 @@ function getInitials(name = '') {
 }
 
 const currentRoleId = computed(() => {
-  if (!auth.isAuthenticated.value || !auth.user.value) return 'guest'
-  const p = auth.user.value.peran
+  if (!isLoggedIn.value || !auth.user) return 'guest'
+  const p = auth.user.peran
   if (p === 'warga_donatur') return 'warga'
   if (p === 'petugas_gudang') return 'gudang'
   if (p === 'petugas_posko') return 'posko'
@@ -157,7 +159,7 @@ const currentRoleId = computed(() => {
 })
 
 const currentRole = computed(() => {
-  if (!auth.isAuthenticated.value || !auth.user.value) {
+  if (!isLoggedIn.value || !auth.user) {
     return {
       id: 'guest',
       name: 'Pengunjung Publik',
@@ -167,14 +169,14 @@ const currentRole = computed(() => {
       idAkun: null,
     }
   }
-  const u = auth.user.value
+  const u = auth.user
   return {
     id: currentRoleId.value,
-    name: u.nama_lengkap,
-    initials: getInitials(u.nama_lengkap),
+    name: u.namaLengkap,
+    initials: getInitials(u.namaLengkap),
     roleLabel: ROLE_LABELS[u.peran] || u.peran,
-    scope: u.nama_gudang || u.nama_posko || 'Indonesia · Terautentikasi',
-    idAkun: u.id_akun,
+    scope: u.namaGudang || u.namaPosko || 'Indonesia · Terautentikasi',
+    idAkun: u.idAkun,
     peran: u.peran,
   }
 })
@@ -188,8 +190,7 @@ function handleLogout() {
 function goToLogin(mode = 'login', targetTab = activeTab.value) {
   openMenu.value = null
   const redirect = targetTab && targetTab !== 'map' ? `/peta?tab=${targetTab}` : '/peta'
-  const query = mode === 'register' ? { mode: 'register', redirect } : { redirect }
-  router.push({ path: '/login', query })
+  router.push({ path: mode === 'register' ? '/daftar' : '/login', query: { redirect } })
 }
 
 const currentDisaster = computed(
@@ -260,38 +261,8 @@ function handleFocusLocation(locId) {
   selectedLocationId.value = locId
 }
 
-async function handleApproveRequest(reqId) {
-  if (!auth.isAuthenticated.value) {
-    showToast('Silakan masuk sebagai Koordinator BPBD untuk menyetujui permintaan.')
-    goToLogin('login', 'distribution')
-    return
-  }
-  try {
-    await approveRequestApi(reqId)
-    await loadFromDatabase()
-    showToast(`Permintaan ${reqId} berhasil disetujui.`)
-  } catch (err) {
-    showToast(`Gagal menyetujui: ${err.response?.data?.message || err.message}`)
-  }
-}
-
-async function handleDispatchFefo(reqId) {
-  if (!auth.isAuthenticated.value) {
-    showToast('Silakan masuk sebagai Petugas Gudang atau Koordinator untuk mengirim bantuan.')
-    goToLogin('login', 'distribution')
-    return
-  }
-  try {
-    const res = await dispatchFefoApi(reqId)
-    await loadFromDatabase()
-    showToast(`Bantuan ${res.batchCode} (${res.qtySend} unit) dikirim · Surat Jalan ${res.noSuratJalan}`)
-  } catch (err) {
-    showToast(`Gagal mengirim bantuan: ${err.response?.data?.message || err.message}`)
-  }
-}
-
 async function handleSubmitDonation(payload) {
-  if (!auth.isAuthenticated.value) {
+  if (!isLoggedIn.value) {
     showToast('Silakan masuk atau daftar sebagai Warga / Donatur terlebih dahulu.')
     goToLogin('login', 'donations')
     return
@@ -337,25 +308,25 @@ async function handleSubmitDonation(payload) {
       <div class="pointer-events-auto flex items-center gap-2">
         <button
           type="button"
-          @click.stop="router.push(auth.isAuthenticated.value ? auth.defaultHomeForUser() : '/')"
+          @click.stop="router.push(isLoggedIn ? dashboardPath : '/')"
           class="flex items-center gap-2 px-3 py-1.5 rounded-full moss-glass group focus:outline-none hover:bg-white transition-colors"
-          :title="auth.isAuthenticated.value ? 'Kembali ke Dashboard Anda' : 'Kembali ke Landing Page SIGRA'"
+          :title="isLoggedIn ? 'Kembali ke Dashboard Anda' : 'Kembali ke Landing Page SIGRA'"
         >
-          <svg viewBox="0 0 32 32" width="24" height="24" class="text-[#10291a] group-hover:scale-105 transition-transform">
-            <path d="M16 2l12 7v14l-12 7-12-7V9z" fill="currentColor" />
-            <path d="M16 8c-4 4-5 9-1 16 1-5 4-9 8-11-3 0-5 1-7 3 0-3 0-5 0-8z" fill="#c6f35c" />
+          <svg viewBox="0 0 256 256" width="24" height="24" class="text-[#10291a] group-hover:scale-105 transition-transform">
+            <path d="M128 12 L228.5 70 L228.5 186 L128 244 L27.5 186 L27.5 70 Z M204 79.9 L128 36 L52 79.9 L52 99.1 L168.7 166.5 L128 190 L52 146.1 L52 176.1 L128 220 L204 176.1 L204 156.9 L87.3 89.5 L128 66 L204 109.9 Z" fill="currentColor" fill-rule="evenodd" />
+          <path d="M204 79.9 L128 36 L52 79.9 L52 99.1 L168.7 166.5 L128 190 L52 146.1 L52 176.1 L128 220 L204 176.1 L204 156.9 L87.3 89.5 L128 66 L204 109.9 Z" fill="#c6f35c" />
           </svg>
           <span class="font-display text-[19px] font-semibold tracking-[-0.02em] text-[#10291a] leading-none">SIGRA</span>
         </button>
 
         <button
           type="button"
-          @click.stop="router.push(auth.isAuthenticated.value ? auth.defaultHomeForUser() : '/')"
+          @click.stop="router.push(isLoggedIn ? dashboardPath : '/')"
           class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full moss-glass text-[10px] font-mono-num uppercase tracking-[0.14em] text-[#2c4434] hover:text-[#10291a] transition-colors"
         >
-          <LayoutDashboard v-if="auth.isAuthenticated.value" class="w-3 h-3 text-[#4f8a12]" />
+          <LayoutDashboard v-if="isLoggedIn" class="w-3 h-3 text-[#4f8a12]" />
           <ArrowLeft v-else class="w-3 h-3" />
-          {{ auth.isAuthenticated.value ? 'Dashboard' : 'Landing' }}
+          {{ isLoggedIn ? 'Dashboard' : 'Landing' }}
         </button>
 
         <span
@@ -582,7 +553,7 @@ async function handleSubmitDonation(payload) {
         </button>
 
         <!-- Auth Controls: Guest (Masuk & Daftar) OR Authenticated Account Menu (NO role switcher) -->
-        <template v-if="!auth.isAuthenticated.value">
+        <template v-if="!isLoggedIn">
           <button
             type="button"
             @click="goToLogin('login')"
@@ -644,7 +615,7 @@ async function handleSubmitDonation(payload) {
 
         <!-- Authenticated Account Menu (Single Active Session, No Actor Switcher) -->
         <div
-          v-if="openMenu === 'account' && auth.isAuthenticated.value"
+          v-if="openMenu === 'account' && isLoggedIn"
           class="absolute top-13 right-0 w-68 rounded-2xl moss-glass-strong p-3 space-y-2.5 z-50"
         >
           <div class="px-2 py-1 border-b border-[#10291a]/10">
@@ -656,7 +627,7 @@ async function handleSubmitDonation(payload) {
           <div class="space-y-1.5">
             <button
               type="button"
-              @click="openMenu = null; router.push(auth.defaultHomeForUser())"
+              @click="openMenu = null; router.push(dashboardPath)"
               class="w-full px-3 py-2 rounded-xl bg-[#10291a] hover:bg-[#2c4434] text-[#c6f35c] text-[11px] font-mono-num uppercase tracking-wider font-semibold flex items-center justify-center gap-2 transition-colors"
             >
               <LayoutDashboard class="w-3.5 h-3.5" />
@@ -664,7 +635,7 @@ async function handleSubmitDonation(payload) {
             </button>
 
             <button
-              v-if="auth.isWarga.value"
+              v-if="isWarga"
               type="button"
               @click="openMenu = null; activeTab = 'donations'"
               class="w-full px-3 py-2 rounded-xl bg-[#c6f35c] hover:bg-[#a9dd3a] text-[#10291a] text-[11px] font-mono-num uppercase tracking-wider font-semibold flex items-center justify-center gap-2 transition-colors"
@@ -718,7 +689,7 @@ async function handleSubmitDonation(payload) {
       v-if="activeTab !== 'map'"
       :active-tab="activeTab"
       :role="currentRole"
-      :is-authenticated="auth.isAuthenticated.value"
+      :is-authenticated="isLoggedIn"
       :locations="locations"
       :batches="batches"
       :requests="requests"
@@ -728,8 +699,8 @@ async function handleSubmitDonation(payload) {
       :commodities="commodities"
       @close="activeTab = 'map'"
       @focus-location="handleFocusLocation"
-      @approve-request="handleApproveRequest"
-      @dispatch-fefo="handleDispatchFefo"
+      @approve-request="router.push('/admin/persetujuan')"
+      @dispatch-fefo="router.push('/gudang')"
       @submit-donation="handleSubmitDonation"
       @require-auth="(mode) => goToLogin(mode, activeTab)"
     />
