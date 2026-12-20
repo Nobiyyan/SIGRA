@@ -1,34 +1,51 @@
 SIGRA/
 ├── README.md
 ├── .gitignore
+├── SPEC_PERINGATAN_STOK.md           # spesifikasi & checklist fitur peringatan stok (BR-17 & BR-18)
 ├── package-lock.json
 ├── docs/
 │   ├── DESIGN.md                     # design system & moodboard
 │   └── struktur.docs                 # struktur proyek
 ├── database/
-│   ├── 01_schema.sql                 # tabel, constraint, index
-│   ├── 02_views.sql                  # view stok, pengungsi, transparansi, lacak donasi
-│   ├── 03_procedures.sql             # (masih kosong)
+│   ├── 01_schema.sql                 # tabel, constraint, index (3NF)
+│   ├── 02_views.sql                  # view stok, batch hampir kedaluwarsa, pengungsi, transparansi, lacak donasi
+│   ├── 03_procedures.sql             # stored procedure sp_cek_peringatan_stok
 │   ├── 04_triggers.sql               # (masih kosong)
 │   ├── 05_seed.sql                   # data dummy
-│   ├── sigra_3nf_mysql.sql           # skrip gabungan MySQL/MariaDB (3NF + data dummy)
-│   ├── sigra_3nf_sqlite.db           # database SQLite
+│   ├── sigra_3nf_mysql.sql           # skrip gabungan MySQL/MariaDB (3NF + views + procedures + data dummy)
+│   ├── sigra_3nf_sqlite.db           # database SQLite fallback
 │   └── erd/                          # (masih kosong)
 ├── backend/
 │   ├── .env.example
 │   ├── package.json
 │   ├── package-lock.json
 │   └── src/
-│       ├── index.js                  # entry point Express, /api/health
+│       ├── index.js                  # entry point Express, /api/health, mount routes
 │       ├── config/
-│       │   └── db.js                 # koneksi database (MySQL/SQLite)
+│       │   ├── db.js                 # koneksi database (MySQL + fallback SQLite)
+│       │   └── jwt.js                # buat & cek token JWT
+│       ├── middlewares/
+│       │   └── authMiddleware.js     # RBAC & validasi aktif DB untuk route operasional
 │       ├── routes/
-│       │   └── sigraRoutes.js        # overview, approve, dispatch, donasi
+│       │   ├── authRoutes.js         # /api/auth (login, register, me)
+│       │   ├── gudangRoutes.js       # /api/gudang (dashboard, alerts, batches, distributions, dll)
+│       │   ├── poskoRoutes.js        # /api/posko (dashboard, requests, confirm, refugees)
+│       │   ├── adminRoutes.js        # /api/admin (persetujuan, data master, peringatan stok, ambang)
+│       │   ├── notificationRoutes.js # /api/notifications (list, mark read, read-all)
+│       │   └── sigraRoutes.js        # /api (overview, donasi)
 │       ├── services/
-│       │   └── sigraService.js       # query SQL & logika bisnis
-│       ├── controllers/              # (masih kosong)
-│       ├── middlewares/              # (masih kosong)
-│       └── validators/               # (masih kosong)
+│       │   ├── auditHelper.js        # generator ID, audit_log, notifikasi, setting
+│       │   ├── adminMasterService.js # bencana, gudang, posko, akun
+│       │   ├── adminVerifikasiService.js # ringkasan, persetujuan permintaan & donasi
+│       │   ├── authService.js        # logika login & register
+│       │   ├── gudangService.js      # logika gudang, FEFO/FIFO, disposal
+│       │   ├── poskoService.js       # logika posko & pengungsi
+│       │   ├── stockAlertService.js  # evaluasi terpusat BR-17 & BR-18 + deduplikasi
+│       │   ├── notificationService.js # pengambilan & mark-as-read notifikasi
+│       │   └── sigraService.js       # query overview & logika bisnis
+│       ├── validators/
+│       │   └── sigraValidators.js    # schema Zod (termasuk ambang peringatan)
+│       └── controllers/              # (masih kosong)
 └── frontend/
     ├── .env.example
     ├── .gitignore
@@ -47,23 +64,42 @@ SIGRA/
         ├── App.vue
         ├── style.css
         ├── api/
-        │   └── sigraApi.js           # client Axios ke backend
+        │   ├── sigraApi.js           # client Axios utama + auth
+        │   ├── adminApi.js           # API admin
+        │   ├── gudangApi.js          # API petugas gudang
+        │   ├── poskoApi.js           # API petugas posko
+        │   └── alertApi.js           # API peringatan stok & notifikasi
+        ├── stores/
+        │   └── auth.js               # state autentikasi Pinia
         ├── assets/
         │   ├── hero.png
         │   ├── vite.svg
         │   └── vue.svg
         ├── components/
-        │   ├── HelloWorld.vue        # bawaan template Vite
-        │   ├── KalimantanDiorama3D.vue  # diorama 3D (Three.js)
-        │   ├── KalimantanMap2D.vue      # peta 2D (Leaflet)
-        │   ├── KalimantanMap3D.vue      # peta 3D (MapLibre + Three.js)
-        │   ├── LocationSceneArt.vue     # ilustrasi lokasi
-        │   └── SigraPanels.vue          # panel operasional
+        │   ├── AuthShell.vue              # layout halaman login/register
+        │   ├── DashboardMapHighlight.vue  # peta ringkas dashboard gudang/posko
+        │   ├── HelloWorld.vue             # bawaan template Vite
+        │   ├── KalimantanDiorama3D.vue    # diorama 3D lama (tidak terpakai)
+        │   ├── KalimantanMap2D.vue        # peta 2D (Leaflet)
+        │   ├── KalimantanMap3D.vue        # peta 3D (MapLibre + Three.js)
+        │   ├── LocationSceneArt.vue       # ilustrasi lokasi
+        │   ├── NotificationBell.vue       # lonceng notifikasi header + mark-as-read
+        │   ├── SigraPanels.vue            # panel operasional peta
+        │   ├── StockAlertsPanel.vue       # panel KPI, filter & tabel peringatan stok
+        │   ├── ThresholdSettingsModal.vue # modal pengaturan ambang (khusus Admin)
+        │   ├── admin/                     # komponen halaman admin
+        │   └── ui/                        # kerangka & komponen bersama (AppShell, AppModal, StatusBadge)
         ├── data/
-        │   ├── kalimantanData.js     # data dummy
+        │   ├── kalimantanData.js     # data fallback
         │   └── kalimantanGeo.js      # batas wilayah Kalimantan
         ├── pages/
-        │   ├── LandingPage.vue       # /
-        │   └── PetaKalimantanPage.vue   # /peta
+        │   ├── LandingPage.vue          # /
+        │   ├── PetaKalimantanPage.vue   # /peta
+        │   ├── LoginPage.vue            # /login
+        │   ├── RegisterPage.vue         # /daftar
+        │   ├── DashboardPage.vue        # /dashboard (warga_donatur)
+        │   ├── admin/                   # /admin (ringkasan, persetujuan, peringatan stok, lokasi, akun, bencana, pengungsi)
+        │   ├── GudangPage.vue           # /gudang (petugas_gudang)
+        │   └── PoskoPage.vue            # /posko (petugas_posko)
         └── router/
             └── index.js

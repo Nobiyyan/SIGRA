@@ -1,9 +1,8 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   AlertTriangle,
-  Bell,
   CheckCircle2,
   ClipboardCheck,
   ClipboardList,
@@ -11,10 +10,7 @@ import {
   Edit3,
   LayoutDashboard,
   Lock,
-  LogOut,
-  Map as MapIcon,
   Plus,
-  RefreshCw,
   ShieldAlert,
   Tent,
   Truck,
@@ -30,18 +26,18 @@ import {
   recordRefugeeUpdateApi,
   updatePoskoRequestApi,
 } from '../api/poskoApi.js'
+import AppShell from '../components/ui/AppShell.vue'
 import DashboardMapHighlight from '../components/DashboardMapHighlight.vue'
-import { fetchSigraOverview } from '../api/sigraApi.js'
-import { extractApiError } from '../api/httpClient.js'
-import { useAuthStore } from '../stores/authStore.js'
+import { fetchSigraOverview, apiErrorMessage } from '../api/sigraApi.js'
+import { useAuthStore } from '../stores/auth'
 
 const router = useRouter()
 const auth = useAuthStore()
+const isPosko = computed(() => auth.user?.peran === 'petugas_posko')
+const isGudang = computed(() => auth.user?.peran === 'petugas_gudang')
 
 const activeTab = ref('dashboard') // 'dashboard' | 'requests' | 'confirmations' | 'refugees'
-const loading = ref(false)
 const submitting = ref(false)
-const showNotif = ref(false)
 const toast = ref({ type: 'ok', text: '' })
 
 const dashboard = ref(null)
@@ -107,8 +103,7 @@ function notifyToast(text, type = 'ok') {
 }
 
 async function loadAll() {
-  if (!auth.isPosko.value) return
-  loading.value = true
+  if (!isPosko.value) return
   try {
     const [data, overview] = await Promise.all([
       fetchPoskoDashboardApi(),
@@ -135,18 +130,12 @@ async function loadAll() {
       }
     }
   } catch (err) {
-    notifyToast(extractApiError(err, 'Gagal memuat data posko'), 'err')
-  } finally {
-    loading.value = false
+    notifyToast(apiErrorMessage(err, 'Gagal memuat data posko'), 'err')
   }
 }
 
-onMounted(async () => {
-  await auth.refreshSession()
-  if (auth.isPosko.value) {
-    await loadAll()
-  }
-})
+// Segarkan data setiap pindah menu, karena peran lain bekerja bersamaan.
+watch(activeTab, loadAll)
 
 async function submitCreateRequest() {
   if (!dashboard.value?.posko?.can_create_request) {
@@ -167,7 +156,7 @@ async function submitCreateRequest() {
     reqForm.value.jumlah_diminta = 100
     await loadAll()
   } catch (err) {
-    notifyToast(extractApiError(err, 'Gagal mengajukan permintaan'), 'err')
+    notifyToast(apiErrorMessage(err, 'Gagal mengajukan permintaan'), 'err')
   } finally {
     submitting.value = false
   }
@@ -193,7 +182,7 @@ async function submitEditRequest() {
     editModal.value.open = false
     await loadAll()
   } catch (err) {
-    notifyToast(extractApiError(err, 'Gagal mengubah permintaan'), 'err')
+    notifyToast(apiErrorMessage(err, 'Gagal mengubah permintaan'), 'err')
   } finally {
     submitting.value = false
   }
@@ -206,7 +195,7 @@ async function handleCancelRequest(req) {
     notifyToast(`Permintaan ${res.id_permintaan} dibatalkan · Audit ${res.audit_id}`)
     await loadAll()
   } catch (err) {
-    notifyToast(extractApiError(err, 'Gagal membatalkan permintaan'), 'err')
+    notifyToast(apiErrorMessage(err, 'Gagal membatalkan permintaan'), 'err')
   } finally {
     submitting.value = false
   }
@@ -242,7 +231,7 @@ async function submitConfirmDelivery() {
     confirmModal.value.open = false
     await loadAll()
   } catch (err) {
-    notifyToast(extractApiError(err, 'Gagal menyimpan konfirmasi penerimaan'), 'err')
+    notifyToast(apiErrorMessage(err, 'Gagal menyimpan konfirmasi penerimaan'), 'err')
   } finally {
     submitting.value = false
   }
@@ -260,7 +249,7 @@ async function submitRefugeeUpdate() {
     notifyToast(`Data pengungsi ${res.id_data_pengungsi} diperbarui (total ${res.total_pengungsi} jiwa) · Audit ${res.audit_id}`)
     await loadAll()
   } catch (err) {
-    notifyToast(extractApiError(err, 'Gagal memperbarui data pengungsi'), 'err')
+    notifyToast(apiErrorMessage(err, 'Gagal memperbarui data pengungsi'), 'err')
   } finally {
     submitting.value = false
   }
@@ -272,16 +261,18 @@ function handleMapAction(actionTab) {
   }
 }
 
-function handleLogout() {
-  auth.logout()
-  router.push('/')
-}
+const menu = computed(() => [
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'requests', label: 'Permintaan Kebutuhan', icon: ClipboardList, hitung: dashboard.value?.metrics?.active_requests_count },
+  { id: 'confirmations', label: 'Konfirmasi Penerimaan', icon: ClipboardCheck, hitung: dashboard.value?.metrics?.in_transit_count },
+  { id: 'refugees', label: 'Pendataan Pengungsi', icon: Users },
+])
 </script>
 
 <template>
   <div class="min-h-screen bg-[#e7ebe8] text-[#10291a]">
     <!-- ==================== RBAC ACCESS GUARD ==================== -->
-    <div v-if="!auth.isPosko.value" class="min-h-screen flex items-center justify-center p-6">
+    <div v-if="!isPosko" class="min-h-screen flex items-center justify-center p-6">
       <div class="max-w-md w-full rounded-[22px] bg-white border border-[#10291a]/12 p-7 text-center shadow-xl space-y-4">
         <div class="w-12 h-12 rounded-2xl bg-[#10291a] text-[#c6f35c] flex items-center justify-center mx-auto">
           <ShieldAlert class="w-6 h-6" />
@@ -289,8 +280,8 @@ function handleLogout() {
         <span class="chip">Khusus Petugas Posko</span>
         <h1 class="font-display text-2xl font-medium text-[#10291a]">Akses Portal Posko Terbatas</h1>
         <p class="text-sm text-[#2c4434]/80">
-          <template v-if="auth.isAuthenticated.value">
-            Anda saat ini masuk sebagai <strong>{{ auth.user.value?.nama_lengkap }}</strong> ({{ auth.user.value?.peran }}).
+          <template v-if="auth.isLoggedIn">
+            Anda saat ini masuk sebagai <strong>{{ auth.user?.namaLengkap }}</strong> ({{ auth.user?.peran }}).
             Halaman ini hanya dapat diakses oleh <strong>Petugas Posko</strong>.
           </template>
           <template v-else>
@@ -306,7 +297,7 @@ function handleLogout() {
             Login Petugas Posko
           </button>
           <button
-            v-if="auth.isGudang.value"
+            v-if="isGudang"
             type="button"
             @click="router.push('/gudang')"
             class="px-5 py-2.5 rounded-lg bg-[#c6f35c] text-[#10291a] font-mono-num uppercase tracking-wider text-xs font-semibold"
@@ -319,126 +310,13 @@ function handleLogout() {
 
     <!-- ==================== PETUGAS POSKO WORKSPACE ==================== -->
     <template v-else>
-      <header class="sticky top-0 z-40 bg-[#e7ebe8]/90 backdrop-blur-xl border-b border-[#10291a]/10">
-        <div class="max-w-7xl mx-auto px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <button type="button" @click="activeTab = 'dashboard'" class="inline-flex items-center gap-2">
-              <svg viewBox="0 0 32 32" width="24" height="24" class="text-[#10291a]">
-                <path d="M16 2l12 7v14l-12 7-12-7V9z" fill="currentColor" />
-                <path d="M16 8c-4 4-5 9-1 16 1-5 4-9 8-11-3 0-5 1-7 3 0-3 0-5 0-8z" fill="#c6f35c" />
-              </svg>
-              <span class="font-display text-lg font-semibold tracking-tight">SIGRA</span>
-            </button>
-            <span class="text-[#10291a]/20">/</span>
-            <span class="chip">6.3 Petugas Posko</span>
-            <span v-if="dashboard?.posko" class="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold text-[#10291a]">
-              <Tent class="w-3.5 h-3.5 text-[#4f8a12]" />
-              {{ dashboard.posko.nama_posko }}
-              <span class="font-mono-num text-[11px] text-[#2c4434]/65">({{ dashboard.posko.id_posko }})</span>
-            </span>
-          </div>
-
-          <div class="flex items-center gap-2 relative">
-            <button
-              type="button"
-              @click="router.push('/peta')"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full moss-glass text-[11px] font-mono-num uppercase tracking-wider text-[#10291a] hover:bg-white"
-            >
-              <MapIcon class="w-3.5 h-3.5 text-[#4f8a12]" />
-              Peta 2D/3D
-            </button>
-
-            <button
-              type="button"
-              @click="loadAll"
-              class="w-9 h-9 rounded-full moss-glass flex items-center justify-center text-[#10291a] hover:bg-white"
-            >
-              <RefreshCw class="w-3.5 h-3.5" :class="{ 'animate-spin': loading }" />
-            </button>
-
-            <button
-              type="button"
-              @click="showNotif = !showNotif"
-              class="relative w-9 h-9 rounded-full moss-glass flex items-center justify-center text-[#10291a] hover:bg-white"
-            >
-              <Bell class="w-4 h-4" />
-              <span
-                v-if="(dashboard?.notifications || []).some((n) => Number(n.is_dibaca) === 0)"
-                class="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-[#d93829]"
-              />
-            </button>
-
-            <div class="hidden sm:flex items-center gap-2 pl-2 pr-3 py-1 rounded-full moss-glass text-xs">
-              <span class="w-6 h-6 rounded-full bg-[#10291a] text-[#c6f35c] flex items-center justify-center font-mono-num text-[10px] font-bold">
-                PP
-              </span>
-              <span class="font-medium">{{ auth.user.value?.nama_lengkap }}</span>
-            </div>
-
-            <button
-              type="button"
-              @click="handleLogout"
-              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#10291a] text-white text-[11px] font-mono-num uppercase tracking-wider hover:bg-[#2c4434]"
-            >
-              <LogOut class="w-3.5 h-3.5 text-[#c6f35c]" />
-              Keluar
-            </button>
-
-            <!-- Notifications Popover -->
-            <div
-              v-if="showNotif"
-              class="absolute right-0 top-12 w-80 sm:w-96 rounded-2xl moss-glass-strong p-3 space-y-2 z-50"
-            >
-              <div class="flex items-center justify-between pb-1.5 border-b border-[#10291a]/10">
-                <span class="text-xs font-semibold">Notifikasi Posko Anda</span>
-                <button type="button" @click="showNotif = false"><X class="w-4 h-4" /></button>
-              </div>
-              <div class="max-h-72 overflow-y-auto moss-scroll space-y-1.5">
-                <div
-                  v-for="n in dashboard?.notifications || []"
-                  :key="n.id_notifikasi"
-                  class="p-2.5 rounded-xl bg-white border border-[#10291a]/10 text-xs"
-                >
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="font-mono-num text-[10px] uppercase text-[#4f8a12] font-semibold">{{ n.jenis_notifikasi }}</span>
-                    <span class="font-mono-num text-[10px] text-[#2c4434]/55">{{ n.waktu_kirim }}</span>
-                  </div>
-                  <p class="text-[#2c4434] mt-1 leading-relaxed">{{ n.pesan }}</p>
-                </div>
-                <p v-if="(dashboard?.notifications || []).length === 0" class="text-xs text-center py-4 text-[#2c4434]/60">
-                  Belum ada notifikasi.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Tabs -->
-        <div class="max-w-7xl mx-auto px-5 pb-3 flex flex-wrap gap-1.5">
-          <button
-            v-for="tab in [
-              { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-              { id: 'requests', label: `Permintaan Kebutuhan (${dashboard?.metrics?.active_requests_count || 0})`, icon: ClipboardList },
-              { id: 'confirmations', label: `Konfirmasi Penerimaan (${dashboard?.metrics?.in_transit_count || 0})`, icon: ClipboardCheck },
-              { id: 'refugees', label: 'Pendataan Pengungsi', icon: Users },
-            ]"
-            :key="tab.id"
-            type="button"
-            @click="activeTab = tab.id"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-mono-num uppercase tracking-wider transition-colors"
-            :class="
-              activeTab === tab.id
-                ? 'bg-[#10291a] text-[#c6f35c] font-semibold'
-                : 'bg-white/75 text-[#2c4434] border border-[#10291a]/10 hover:bg-white'
-            "
-          >
-            <component :is="tab.icon" class="w-3.5 h-3.5" />
-            {{ tab.label }}
-          </button>
-        </div>
-      </header>
-
-      <main class="max-w-7xl mx-auto px-5 py-6 space-y-6">
+      <AppShell
+        v-model:aktif="activeTab"
+        :peran="dashboard?.posko?.nama_posko || 'Petugas Posko'"
+        :menu="menu"
+        :notifikasi="dashboard?.notifications"
+        :muat="loadAll"
+      >
         <!-- Toast -->
         <div
           v-if="toast.text"
@@ -910,7 +788,7 @@ function handleLogout() {
             </section>
           </div>
         </template>
-      </main>
+      </AppShell>
 
       <!-- ==================== MODAL: EDIT PERMINTAAN ==================== -->
       <div

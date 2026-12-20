@@ -1,17 +1,8 @@
 import { Router } from 'express';
-import {
-  demoLoginByAccountId,
-  listActiveAccountsForDemo,
-  loginWithCredentials,
-  registerWargaAccount,
-} from '../services/authService.js';
+import { z } from 'zod';
+import { signToken } from '../config/jwt.js';
 import { requireAuth } from '../middlewares/authMiddleware.js';
-import {
-  demoLoginSchema,
-  loginSchema,
-  parseOrThrow,
-  registerWargaSchema,
-} from '../validators/sigraValidators.js';
+import { AuthError, loginAkun, registerDonatur, findAkunById } from '../services/authService.js';
 
 const router = Router();
 
@@ -54,8 +45,25 @@ router.get('/accounts', async (_req, res) => {
   }
 });
 
-router.get('/me', requireAuth, (req, res) => {
-  res.json({ status: 'ok', data: req.user });
-});
+router.post(
+  '/register',
+  handle(async (req, res) => {
+    const input = registerSchema.parse(req.body ?? {});
+    const user = await registerDonatur(input);
+    res
+      .status(201)
+      .json({ status: 'ok', data: { token: signToken({ id_akun: user.idAkun, peran: user.peran }), user } });
+  })
+);
+
+router.get(
+  '/me',
+  requireAuth,
+  handle(async (req, res) => {
+    const user = await findAkunById(req.user.id_akun);
+    if (!user) throw new AuthError('Akun tidak ditemukan atau nonaktif.', 401);
+    res.json({ status: 'ok', data: user });
+  })
+);
 
 export default router;

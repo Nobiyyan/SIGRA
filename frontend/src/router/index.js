@@ -1,12 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import LandingPage from '../pages/LandingPage.vue'
 import PetaKalimantanPage from '../pages/PetaKalimantanPage.vue'
-import LoginPage from '../pages/LoginPage.vue'
-import AdminDashboardPage from '../pages/AdminDashboardPage.vue'
-import GudangPage from '../pages/GudangPage.vue'
-import PoskoPage from '../pages/PoskoPage.vue'
-import WargaDashboardPage from '../pages/WargaDashboardPage.vue'
-import { useAuthStore } from '../stores/authStore.js'
+import { dashboardPathForRole, useAuthStore } from '../stores/auth'
 
 const routes = [
   {
@@ -62,6 +57,32 @@ const routes = [
     component: WargaDashboardPage,
     meta: { requiresAuth: true, role: 'warga_donatur' },
   },
+  {
+    path: '/admin',
+    component: () => import('../pages/admin/AdminLayout.vue'),
+    meta: { requiresAuth: true, role: 'admin' },
+    children: [
+      { path: '', name: 'admin', component: () => import('../pages/admin/RingkasanPage.vue') },
+      { path: 'persetujuan', component: () => import('../pages/admin/PersetujuanPage.vue') },
+      { path: 'peringatan', component: () => import('../pages/admin/PeringatanPage.vue') },
+      { path: 'lokasi', component: () => import('../pages/admin/LokasiPage.vue') },
+      { path: 'akun', component: () => import('../pages/admin/AkunPage.vue') },
+      { path: 'bencana', component: () => import('../pages/admin/BencanaPage.vue') },
+      { path: 'pengungsi', component: () => import('../pages/admin/PengungsiPage.vue') },
+    ],
+  },
+  {
+    path: '/gudang',
+    name: 'gudang',
+    component: () => import('../pages/GudangPage.vue'),
+    meta: { requiresAuth: true, role: 'petugas_gudang' },
+  },
+  {
+    path: '/posko',
+    name: 'posko',
+    component: () => import('../pages/PoskoPage.vue'),
+    meta: { requiresAuth: true, role: 'petugas_posko' },
+  },
 ]
 
 export const router = createRouter({
@@ -80,10 +101,17 @@ router.beforeEach((to) => {
   if (to.meta.guestOnly && loggedIn) {
     return auth.defaultHomeForUser()
   }
-
-  // Protected role dashboards: unauthenticated users must sign in first
-  if (to.meta.requiresAuth && !loggedIn) {
-    return { path: '/login', query: { redirect: to.fullPath } }
+  if (to.meta.guestOnly && auth.isLoggedIn) {
+    return dashboardPathForRole(auth.user?.peran)
+  }
+  // /dashboard hanya untuk warga; peran lain diarahkan ke halamannya sendiri
+  if (to.path === '/dashboard' && auth.isLoggedIn) {
+    const target = dashboardPathForRole(auth.user?.peran)
+    if (target !== '/dashboard') return target
+  }
+  // Role guard for /admin, /gudang and /posko
+  if (to.meta.role && auth.isLoggedIn && auth.user?.peran !== to.meta.role) {
+    return dashboardPathForRole(auth.user?.peran)
   }
 
   // Role isolation: if logged in as a different role, redirect to their own Dashboard
