@@ -514,7 +514,7 @@ async function handleSubmitDonation(payload) {
             @click="mapMode = '2d'; selectedLocationId = null"
             class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full transition-colors"
             :class="mapMode === '2d' ? 'bg-[#10291a] text-[#c6f35c] font-semibold' : 'text-[#2c4434]/75 hover:text-[#10291a]'"
-            title="Peta 2D nyata (Indonesia · Demo Kalimantan)"
+            title="Peta 2D Indonesia"
           >
             <MapIcon class="w-3 h-3" />
             2D
@@ -524,7 +524,7 @@ async function handleSubmitDonation(payload) {
             @click="mapMode = '3d'; selectedLocationId = null"
             class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full transition-colors"
             :class="mapMode === '3d' ? 'bg-[#10291a] text-[#c6f35c] font-semibold' : 'text-[#2c4434]/75 hover:text-[#10291a]'"
-            title="Peta 3D Terrain (Indonesia · Demo Kalimantan)"
+            title="Peta 3D Terrain Indonesia"
           >
             <Cuboid class="w-3 h-3" />
             3D

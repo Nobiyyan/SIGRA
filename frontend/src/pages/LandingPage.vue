@@ -361,7 +361,7 @@ onBeforeUnmount(() => {
           <span class="ln"><span>bencana,</span></span>
           <span class="ln"><span class="hl">tepat sasaran.</span></span>
         </h1>
-        <p class="lead">Stok, distribusi, dan donasi bencana Indonesia dalam satu basis data — saat ini aktif di Kalimantan.</p>
+        <p class="lead">Stok, distribusi, dan donasi bencana Indonesia dalam satu basis data.</p>
         <div class="hero-cta">
           <button type="button" class="cta solid" @click="goMap">
             <span>Buka peta 3D</span><span class="cta-box">›</span>
@@ -374,7 +374,7 @@ onBeforeUnmount(() => {
         </div>
         <div class="hud">
           <pre class="mono">CAKUPAN · INDONESIA
-FOKUS AKTIF · KALIMANTAN
+SISTEM LOGISTIK NASIONAL
 LAT 0.5170° S · LON 117.145° E</pre>
         </div>
       </div>
