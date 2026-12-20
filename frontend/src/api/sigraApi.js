@@ -42,6 +42,11 @@ export async function fetchMeApi() {
   return data.data
 }
 
+export async function updateProfileApi(payload) {
+  const { data } = await api.patch('/auth/profile', payload)
+  return data.data
+}
+
 export async function fetchHealth() {
   const { data } = await api.get('/health')
   return data

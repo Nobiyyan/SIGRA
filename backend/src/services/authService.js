@@ -71,3 +71,24 @@ export async function registerDonatur({ namaLengkap, email, noTelepon, password 
   );
   return findAkunById(idAkun);
 }
+
+export async function updateProfilAkun(idAkun, { namaLengkap, noTelepon, passwordLama, passwordBaru }) {
+  const row = await queryOne(`SELECT id_akun, password_hash, is_aktif FROM akun WHERE id_akun = ?`, [idAkun]);
+  if (!row || !Number(row.is_aktif)) throw new AuthError('Akun tidak ditemukan atau nonaktif.', 404);
+
+  if (passwordBaru) {
+    const ok = await bcrypt.compare(passwordLama || '', row.password_hash);
+    if (!ok) throw new AuthError('Kata sandi lama tidak sesuai.', 400);
+    const hash = await bcrypt.hash(passwordBaru, 10);
+    await executeSql(
+      `UPDATE akun SET nama_lengkap = ?, no_telepon = ?, password_hash = ? WHERE id_akun = ?`,
+      [namaLengkap, noTelepon || null, hash, idAkun]
+    );
+  } else {
+    await executeSql(
+      `UPDATE akun SET nama_lengkap = ?, no_telepon = ? WHERE id_akun = ?`,
+      [namaLengkap, noTelepon || null, idAkun]
+    );
+  }
+  return findAkunById(idAkun);
+}

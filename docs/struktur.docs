@@ -2,6 +2,7 @@ SIGRA/
 ├── README.md
 ├── .gitignore
 ├── SPEC_PERINGATAN_STOK.md           # spesifikasi & checklist fitur peringatan stok (BR-17 & BR-18)
+├── SPEC_WARGA_DONATUR.md             # spesifikasi & checklist fitur aktor warga/donatur
 ├── package-lock.json
 ├── docs/
 │   ├── DESIGN.md                     # design system & moodboard
@@ -27,9 +28,10 @@ SIGRA/
 │       ├── middlewares/
 │       │   └── authMiddleware.js     # RBAC & validasi aktif DB untuk route operasional
 │       ├── routes/
-│       │   ├── authRoutes.js         # /api/auth (login, register, me)
+│       │   ├── authRoutes.js         # /api/auth (login, register, me, profile)
 │       │   ├── gudangRoutes.js       # /api/gudang (dashboard, alerts, batches, distributions, dll)
 │       │   ├── poskoRoutes.js        # /api/posko (dashboard, requests, confirm, refugees)
+│       │   ├── wargaRoutes.js        # /api/warga (endpoint publik & privat warga_donatur)
 │       │   ├── adminRoutes.js        # /api/admin (persetujuan, data master, peringatan stok, ambang)
 │       │   ├── notificationRoutes.js # /api/notifications (list, mark read, read-all)
 │       │   └── sigraRoutes.js        # /api (overview, donasi)
@@ -40,6 +42,7 @@ SIGRA/
 │       │   ├── authService.js        # logika login & register
 │       │   ├── gudangService.js      # logika gudang, FEFO/FIFO, disposal
 │       │   ├── poskoService.js       # logika posko & pengungsi
+│       │   ├── wargaService.js       # logika publik & warga/donatur
 │       │   ├── stockAlertService.js  # evaluasi terpusat BR-17 & BR-18 + deduplikasi
 │       │   ├── notificationService.js # pengambilan & mark-as-read notifikasi
 │       │   └── sigraService.js       # query overview & logika bisnis
@@ -68,6 +71,7 @@ SIGRA/
         │   ├── adminApi.js           # API admin
         │   ├── gudangApi.js          # API petugas gudang
         │   ├── poskoApi.js           # API petugas posko
+        │   ├── wargaApi.js           # API publik & warga/donatur
         │   └── alertApi.js           # API peringatan stok & notifikasi
         ├── stores/
         │   └── auth.js               # state autentikasi Pinia
@@ -97,7 +101,8 @@ SIGRA/
         │   ├── PetaKalimantanPage.vue   # /peta
         │   ├── LoginPage.vue            # /login
         │   ├── RegisterPage.vue         # /daftar
-        │   ├── DashboardPage.vue        # /dashboard (warga_donatur)
+        │   ├── DashboardPage.vue        # /dashboard (legacy)
+        │   ├── warga/                   # /dashboard/* (ringkasan, posko terdekat, donasi, lacak, transparansi, laporan, profil)
         │   ├── admin/                   # /admin (ringkasan, persetujuan, peringatan stok, lokasi, akun, bencana, pengungsi)
         │   ├── GudangPage.vue           # /gudang (petugas_gudang)
         │   └── PoskoPage.vue            # /posko (petugas_posko)

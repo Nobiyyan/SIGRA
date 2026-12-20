@@ -174,6 +174,40 @@ export const nearExpirySettingSchema = z.object({
     .max(365, 'Ambang hampir kedaluwarsa maksimal 365 hari'),
 });
 
+// ---------- Warga / Donatur ----------
+
+export const laporanWargaCreateSchema = z.object({
+  id_bencana: z.string('Bencana wajib dipilih').min(1, 'Bencana wajib dipilih'),
+  id_posko: z.string().nullish(),
+  lokasi_wilayah: z
+    .string('Lokasi wilayah wajib diisi')
+    .trim()
+    .min(5, 'Lokasi wilayah minimal 5 karakter')
+    .max(200),
+  jenis_masalah: z
+    .string('Jenis masalah wajib diisi')
+    .trim()
+    .min(3, 'Jenis masalah minimal 3 karakter')
+    .max(80),
+  deskripsi: z
+    .string('Deskripsi laporan wajib diisi')
+    .trim()
+    .min(10, 'Deskripsi laporan minimal 10 karakter')
+    .max(1000),
+});
+
+export const updateProfileSchema = z
+  .object({
+    namaLengkap: z.string('Nama lengkap wajib diisi').trim().min(3, 'Nama lengkap minimal 3 karakter').max(150),
+    noTelepon: telepon,
+    passwordLama: z.string().optional().or(z.literal('')),
+    passwordBaru: z.string().min(8, 'Kata sandi baru minimal 8 karakter').max(72).optional().or(z.literal('')),
+  })
+  .refine(
+    (data) => !data.passwordBaru || Boolean(data.passwordLama),
+    { message: 'Kata sandi lama wajib diisi untuk mengganti kata sandi.', path: ['passwordLama'] }
+  );
+
 export function parseOrThrow(schema, payload) {
   const res = schema.safeParse(payload);
   if (!res.success) {
