@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 360" width="440" height="360" role="img" aria-labelledby="title">
+  <title id="title">SIGRA Stacked Logo (Color)</title>
+  <g id="symbol" transform="translate(117.6, 20) scale(0.8)">
+    <path fill="#10291a" fill-rule="evenodd" d="M128 14 L226.7 71 L226.7 185 L128 242 L29.3 185 L29.3 71 Z M202 80.7 L128 38 L54 80.7 L54 98.3 L172.2 166.5 L128 192 L54 149.3 L54 175.3 L128 218 L202 175.3 L202 157.7 L83.8 89.5 L128 64 L202 106.7 Z"/>
+    <path fill="#c6f35c" d="M202 80.7 L128 38 L54 80.7 L54 98.3 L172.2 166.5 L128 192 L54 149.3 L54 175.3 L128 218 L202 175.3 L202 157.7 L83.8 89.5 L128 64 L202 106.7 Z"/>
+  </g>
+  <g id="wordmark" transform="translate(66.6,198) scale(0.7)" fill="#10291a">
+    <path d="M76 78 H18 L0 96 V121 L17 138 H56 V159 H0 V178 H58 L76 160 V135 L59 118 H20 V97 H76 Z"/>
+    <rect x="98" y="78" width="20" height="100"/>
+    <path d="M224 96 L206 78 H158 L140 96 V160 L158 178 H208 L224 162 V120 H182 V139 H204 V159 H160 V97 H224 Z"/>
+    <path fill-rule="evenodd" d="M248 78 H310 L328 96 V120 L310 138 H299 L330 178 H306 L277 138 H268 V178 H248 Z M268 97 V119 H304 L308 115 V101 L304 97 Z"/>
+    <path fill-rule="evenodd" d="M378 78 H402 L438 178 H415 L406 152 H374 L365 178 H342 Z M379 135 H401 L390 104 Z"/>
+  </g>
+</svg>

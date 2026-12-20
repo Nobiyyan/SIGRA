@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">SIGRA Logo Symbol (On Dark)</title>
+  <g id="symbol">
+    <path fill="#c6f35c" fill-rule="evenodd" d="M128 15 L225.9 71.5 L225.9 184.5 L128 241 L30.1 184.5 L30.1 71.5 Z M203 80.3 L128 37 L53 80.3 L53 98.7 L170.4 166.5 L128 191 L53 147.7 L53 175.7 L128 219 L203 175.7 L203 157.3 L85.6 89.5 L128 65 L203 108.3 Z"/>
+    <path fill="#10291a" d="M203 80.3 L128 37 L53 80.3 L53 98.7 L170.4 166.5 L128 191 L53 147.7 L53 175.7 L128 219 L203 175.7 L203 157.3 L85.6 89.5 L128 65 L203 108.3 Z"/>
+  </g>
+</svg>
