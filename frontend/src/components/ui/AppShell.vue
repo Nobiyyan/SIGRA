@@ -55,9 +55,9 @@ onMounted(async () => {
     <header class="bar">
       <div class="bar-in">
         <RouterLink :to="menu[0].to || route.path" class="logo" @click="menu[0].id && emit('update:aktif', menu[0].id)">
-          <svg viewBox="0 0 256 256" width="24" height="24" aria-hidden="true">
-            <path d="M128 12 L228.5 70 L228.5 186 L128 244 L27.5 186 L27.5 70 Z M204 79.9 L128 36 L52 79.9 L52 99.1 L168.7 166.5 L128 190 L52 146.1 L52 176.1 L128 220 L204 176.1 L204 156.9 L87.3 89.5 L128 66 L204 109.9 Z" fill="currentColor" fill-rule="evenodd" />
-          <path d="M204 79.9 L128 36 L52 79.9 L52 99.1 L168.7 166.5 L128 190 L52 146.1 L52 176.1 L128 220 L204 176.1 L204 156.9 L87.3 89.5 L128 66 L204 109.9 Z" fill="#c6f35c" />
+          <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+            <path d="M16 2l12 7v14l-12 7-12-7V9z" fill="currentColor" />
+            <path d="M16 8c-4 4-5 9-1 16 1-5 4-9 8-11-3 0-5 1-7 3 0-3 0-5 0-8z" fill="#c6f35c" />
           </svg>
           <span>SIGRA</span>
           <span class="peran">{{ peran }}</span>

@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { signToken } from '../config/jwt.js';
 import { requireAuth } from '../middlewares/authMiddleware.js';
-import { AuthError, loginAkun, registerDonatur, findAkunById } from '../services/authService.js';
+import { AuthError, loginAkun, registerDonatur, findAkunById, updateProfilAkun } from '../services/authService.js';
+import { updateProfileSchema } from '../validators/sigraValidators.js';
 
 const router = Router();
 
@@ -66,6 +67,16 @@ router.get(
   handle(async (req, res) => {
     const user = await findAkunById(req.user.id_akun);
     if (!user) throw new AuthError('Akun tidak ditemukan atau nonaktif.', 401);
+    res.json({ status: 'ok', data: user });
+  })
+);
+
+router.patch(
+  '/profile',
+  requireAuth,
+  handle(async (req, res) => {
+    const input = updateProfileSchema.parse(req.body ?? {});
+    const user = await updateProfilAkun(req.user.id_akun, input);
     res.json({ status: 'ok', data: user });
   })
 );

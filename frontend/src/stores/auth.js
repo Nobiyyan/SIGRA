@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { AUTH_STORAGE_KEY, loginApi, registerApi, fetchMeApi } from '../api/sigraApi'
+import { AUTH_STORAGE_KEY, loginApi, registerApi, fetchMeApi, updateProfileApi } from '../api/sigraApi'
 
 export const ROLE_LABELS = {
   admin: 'Admin / Koordinator BPBD',
@@ -48,6 +48,11 @@ export const useAuthStore = defineStore('auth', {
     },
     async register(payload) {
       this.setSession(await registerApi(payload))
+    },
+    async updateProfile(payload) {
+      this.user = await updateProfileApi(payload)
+      this.persist()
+      return this.user
     },
     /** Sinkronkan profil dari server; sesi dihapus bila token tidak berlaku lagi. */
     async refresh() {
