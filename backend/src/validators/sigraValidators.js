@@ -39,7 +39,7 @@ export const distributionSchema = z.object({
   id_permintaan: z.string().optional().nullable(),
   id_gudang_tujuan: z.string().optional().nullable(),
   id_komoditas: z.string().optional().nullable(),
-  id_admin_persetujuan: z.string().optional().nullable(),
+  id_pengajuan: z.string().optional().nullable(),
   jumlah: z.coerce.number().int().positive('Jumlah kirim harus lebih dari 0'),
   allocations: z
     .array(
@@ -234,3 +234,49 @@ export function parseOrThrow(schema, payload) {
   }
   return res.data;
 }
+
+// ---------- Admin: master komoditas, pengaturan, tindak lanjut, transfer ----------
+
+export const komoditasSchema = z.object({
+  nama_komoditas: z.string('Nama komoditas wajib diisi').trim().min(2, 'Nama komoditas minimal 2 karakter').max(150),
+  id_kategori: z.string('Kategori wajib dipilih').min(1, 'Kategori wajib dipilih'),
+  id_satuan: z.string('Satuan wajib dipilih').min(1, 'Satuan wajib dipilih'),
+  punya_kedaluwarsa: z.boolean('Pilih apakah barang ini punya tanggal kedaluwarsa'),
+  ambang_menipis: z
+    .number('Ambang menipis wajib diisi')
+    .int('Ambang menipis harus bilangan bulat')
+    .min(0, 'Ambang menipis tidak boleh negatif')
+    .max(1_000_000, 'Ambang menipis terlalu besar'),
+});
+
+export const kategoriSchema = z.object({
+  nama: z.string('Nama kategori wajib diisi').trim().toLowerCase().min(2, 'Nama kategori minimal 2 karakter').max(60),
+});
+
+export const satuanSchema = z.object({
+  nama: z.string('Nama satuan wajib diisi').trim().toLowerCase().min(1, 'Nama satuan wajib diisi').max(30),
+});
+
+export const pengaturanSchema = z.object({
+  nilai: z.record(z.string(), z.number('Nilai pengaturan harus berupa angka'), 'Data pengaturan tidak valid'),
+});
+
+export const tanggapanLaporanSchema = z.object({
+  status: z.enum(['diterima', 'diproses', 'selesai'], 'Status laporan tidak valid'),
+  tanggapan_admin: z.string().trim().max(1000, 'Tanggapan maksimal 1000 karakter').nullish(),
+});
+
+export const tindakLanjutSchema = z.object({
+  catatan: z
+    .string('Catatan tindak lanjut wajib diisi')
+    .trim()
+    .min(5, 'Catatan tindak lanjut minimal 5 karakter')
+    .max(1000, 'Catatan maksimal 1000 karakter'),
+});
+
+export const pengajuanTransferSchema = z.object({
+  id_gudang_tujuan: z.string('Gudang tujuan wajib dipilih').min(1, 'Gudang tujuan wajib dipilih'),
+  id_komoditas: z.string('Komoditas wajib dipilih').min(1, 'Komoditas wajib dipilih'),
+  jumlah: z.coerce.number().int('Jumlah harus bilangan bulat').positive('Jumlah harus lebih dari 0'),
+  alasan: z.string('Alasan transfer wajib diisi').trim().min(5, 'Alasan transfer minimal 5 karakter').max(500),
+});

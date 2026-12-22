@@ -22,6 +22,8 @@ import {
 import {
   confirmIncomingTransferApi,
   createDistributionApi,
+  createTransferRequestApi,
+  fetchTransferRequestsApi,
   fetchFefoPreviewApi,
   fetchGudangApprovedRequestsApi,
   fetchGudangDashboardApi,
@@ -82,9 +84,9 @@ const distModal = ref({
   open: false,
   mode: 'permintaan_posko', // 'permintaan_posko' | 'transfer_gudang'
   req: null,
+  pengajuan: null,
   id_gudang_tujuan: '',
   id_komoditas: '',
-  id_admin_persetujuan: '',
   jumlah: 1,
   maxAllowed: 999999,
   fefoLoading: false,
@@ -93,6 +95,19 @@ const distModal = ref({
   manualMap: {},
   alasan_override: '',
 })
+
+// Pengajuan transfer antar gudang (menunggu persetujuan admin)
+const transferRequests = ref([])
+const ajuanModal = ref({ open: false, id_gudang_tujuan: '', id_komoditas: '', jumlah: 50, alasan: '' })
+const ajuanKomoditas = computed(() =>
+  (dashboard.value?.commoditySummary || []).find((c) => c.id_komoditas === ajuanModal.value.id_komoditas) || null
+)
+const STATUS_TRANSFER = {
+  menunggu: ['Menunggu admin', 'bg-[#fef3c7] text-[#92400e]'],
+  disetujui: ['Disetujui, siap kirim', 'bg-[#c6f35c] text-[#10291a]'],
+  ditolak: ['Ditolak', 'bg-[#fbe9e6] text-[#b3261a]'],
+  dikirim: ['Sudah dikirim', 'bg-[#e7ebe8] text-[#2c4434]'],
+}
 
 // Tab 4: Printable Surat Jalan Modal & Transfer Confirm Modal
 const suratJalanModal = ref(null)
@@ -177,15 +192,17 @@ function notifyToast(text, type = 'ok') {
 async function loadAll() {
   if (!isGudang.value) return
   try {
-    const [dash, reqs, dists, overview] = await Promise.all([
+    const [dash, reqs, dists, overview, transfers] = await Promise.all([
       fetchGudangDashboardApi(),
       fetchGudangApprovedRequestsApi(),
       fetchGudangDistributionsApi(),
       fetchSigraOverview().catch(() => ({ locations: [], routes: [] })),
+      fetchTransferRequestsApi().catch(() => []),
     ])
     dashboard.value = dash
     approvedRequests.value = reqs
     distributions.value = dists
+    transferRequests.value = transfers
     mapLocations.value = overview.locations || []
     mapRoutes.value = overview.routes || []
 
@@ -304,9 +321,9 @@ async function openPoskoDistModal(req) {
     open: true,
     mode: 'permintaan_posko',
     req,
+    pengajuan: null,
     id_gudang_tujuan: '',
     id_komoditas: req.id_komoditas,
-    id_admin_persetujuan: '',
     jumlah: Math.max(1, maxSend),
     maxAllowed: req.sisa_diminta,
     fefoLoading: false,
@@ -318,19 +335,51 @@ async function openPoskoDistModal(req) {
   await refreshFefoPreview()
 }
 
-async function openTransferModal() {
-  const firstDest = dashboard.value?.otherWarehouses?.[0]?.id_gudang || ''
-  const firstComm = dashboard.value?.commoditySummary?.[0]?.id_komoditas || dashboard.value?.commodities?.[0]?.id_komoditas || ''
-  const firstAdmin = dashboard.value?.admins?.[0]?.id_akun || ''
+// Transfer antar gudang (BR-30): ajukan dulu ke admin, kirim setelah disetujui.
+function openAjuanTransfer() {
+  ajuanModal.value = {
+    open: true,
+    id_gudang_tujuan: dashboard.value?.otherWarehouses?.[0]?.id_gudang || '',
+    id_komoditas: dashboard.value?.commoditySummary?.[0]?.id_komoditas || '',
+    jumlah: 50,
+    alasan: '',
+  }
+}
+
+async function submitAjuanTransfer() {
+  const m = ajuanModal.value
+  if (!m.alasan || m.alasan.trim().length < 5) {
+    notifyToast('Alasan transfer wajib diisi minimal 5 karakter.', 'err')
+    return
+  }
+  submitting.value = true
+  try {
+    const res = await createTransferRequestApi({
+      id_gudang_tujuan: m.id_gudang_tujuan,
+      id_komoditas: m.id_komoditas,
+      jumlah: Number(m.jumlah),
+      alasan: m.alasan.trim(),
+    })
+    notifyToast(`Pengajuan ${res.id_pengajuan} terkirim. Barang bisa dikirim setelah disetujui admin.`)
+    ajuanModal.value.open = false
+    await loadAll()
+  } catch (err) {
+    notifyToast(apiErrorMessage(err, 'Gagal mengajukan transfer'), 'err')
+  } finally {
+    submitting.value = false
+  }
+}
+
+async function openTransferModal(pengajuan) {
   distModal.value = {
     open: true,
     mode: 'transfer_gudang',
     req: null,
-    id_gudang_tujuan: firstDest,
-    id_komoditas: firstComm,
-    id_admin_persetujuan: firstAdmin,
-    jumlah: 50,
-    maxAllowed: 999999,
+    pengajuan,
+    id_gudang_tujuan: pengajuan.id_gudang_tujuan,
+    id_komoditas: pengajuan.id_komoditas,
+    jumlah: pengajuan.jumlah,
+    maxAllowed: pengajuan.jumlah,
     fefoLoading: false,
     fefoData: null,
     manualOverride: false,
@@ -350,9 +399,7 @@ async function submitDistribution() {
   if (m.mode === 'permintaan_posko') {
     payload.id_permintaan = m.req.id_permintaan
   } else {
-    payload.id_gudang_tujuan = m.id_gudang_tujuan
-    payload.id_komoditas = m.id_komoditas
-    payload.id_admin_persetujuan = m.id_admin_persetujuan
+    payload.id_pengajuan = m.pengajuan.id_pengajuan
   }
 
   if (m.manualOverride) {
@@ -463,7 +510,10 @@ function handleMapAction(actionTab) {
 const menu = computed(() => [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'incoming', label: 'Catat Stok Masuk', icon: PackagePlus },
-  { id: 'distribution', label: 'Penyaluran', icon: Truck, hitung: approvedRequests.value.length },
+  {
+    id: 'distribution', label: 'Penyaluran', icon: Truck,
+    hitung: approvedRequests.value.length + transferRequests.value.filter((t) => t.status === 'disetujui').length,
+  },
   {
     id: 'shipments', label: 'Surat Jalan & Transfer', icon: FileText,
     hitung: distributions.value.incomingTransfers.filter((t) => t.status === 'dikirim').length,
@@ -952,13 +1002,55 @@ const menu = computed(() => [
             </div>
             <button
               type="button"
-              @click="openTransferModal"
+              @click="openAjuanTransfer"
               class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#10291a] hover:bg-[#2c4434] text-white font-mono-num uppercase tracking-wider text-xs font-medium"
             >
               <ArrowLeftRight class="w-4 h-4 text-[#c6f35c]" />
-              Transfer Antar Gudang
+              Ajukan Transfer Antar Gudang
             </button>
           </div>
+
+          <!-- Pengajuan transfer antar gudang: dikirim setelah disetujui admin (BR-30) -->
+          <section v-if="transferRequests.length" class="rounded-2xl bg-white border border-[#10291a]/10 p-5 space-y-3">
+            <div class="flex items-center gap-2">
+              <ArrowLeftRight class="w-4 h-4 text-[#2c4434]" />
+              <h2 class="font-display text-base font-semibold">Pengajuan Transfer Antar Gudang</h2>
+            </div>
+            <div class="space-y-2">
+              <div
+                v-for="t in transferRequests"
+                :key="t.id_pengajuan"
+                class="rounded-xl bg-[#f6f7f4] border border-[#10291a]/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+              >
+                <div class="space-y-1 text-xs">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-mono-num font-semibold text-[#2c4434]/75">{{ t.id_pengajuan }}</span>
+                    <span class="px-2 py-0.5 rounded font-mono-num text-[10px] uppercase font-semibold" :class="STATUS_TRANSFER[t.status][1]">
+                      {{ STATUS_TRANSFER[t.status][0] }}
+                    </span>
+                  </div>
+                  <div class="text-sm font-semibold text-[#10291a]">
+                    {{ t.jumlah }} {{ t.nama_satuan }} {{ t.nama_komoditas }} → {{ t.nama_gudang_tujuan }}
+                  </div>
+                  <div class="text-[#2c4434]/75">
+                    Alasan: {{ t.alasan }}
+                    <template v-if="t.status === 'ditolak'"> · <span class="text-[#b3261a]">Ditolak {{ t.nama_admin }}: {{ t.alasan_tolak }}</span></template>
+                    <template v-else-if="t.nama_admin"> · Diputuskan {{ t.nama_admin }}</template>
+                    <template v-if="t.no_surat_jalan"> · {{ t.no_surat_jalan }}</template>
+                  </div>
+                </div>
+                <button
+                  v-if="t.status === 'disetujui'"
+                  type="button"
+                  @click="openTransferModal(t)"
+                  class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#c6f35c] hover:bg-[#a9dd3a] text-[#10291a] font-mono-num uppercase tracking-wider text-xs font-semibold transition-colors"
+                >
+                  <Send class="w-3.5 h-3.5" />
+                  Kirim Barang
+                </button>
+              </div>
+            </div>
+          </section>
 
           <div class="space-y-3">
             <div
@@ -1238,6 +1330,77 @@ const menu = computed(() => [
         </template>
       </AppShell>
 
+      <!-- ==================== MODAL: AJUKAN TRANSFER ANTAR GUDANG ==================== -->
+      <div
+        v-if="ajuanModal.open"
+        class="print:hidden fixed inset-0 z-50 bg-[#10291a]/45 backdrop-blur-sm flex items-center justify-center p-4"
+        @click.self="ajuanModal.open = false"
+      >
+        <form
+          class="w-full max-w-lg max-h-[90vh] overflow-y-auto moss-scroll rounded-[22px] bg-white border border-[#10291a]/15 p-6 shadow-2xl space-y-4 text-xs"
+          @submit.prevent="submitAjuanTransfer"
+        >
+          <div class="flex items-start justify-between gap-3 pb-3 border-b border-[#10291a]/10">
+            <div>
+              <span class="chip">Transfer Antar Gudang</span>
+              <h3 class="font-display text-lg font-semibold mt-2">Ajukan Transfer Stok</h3>
+              <p class="text-[#2c4434]/75 mt-1">Admin akan memeriksa pengajuan ini. Barang baru bisa dikirim setelah disetujui.</p>
+            </div>
+            <button type="button" @click="ajuanModal.open = false" class="p-1.5 rounded-full hover:bg-[#e7ebe8]" aria-label="Tutup">
+              <X class="w-4 h-4" />
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2">
+              <label for="ajuan-tujuan" class="block font-mono-num uppercase text-[10px] text-[#2c4434]/75 mb-1">Gudang Tujuan</label>
+              <select id="ajuan-tujuan" v-model="ajuanModal.id_gudang_tujuan" class="w-full px-3 py-2 rounded-xl bg-[#f6f7f4] border border-[#10291a]/15">
+                <option v-for="g in dashboard?.otherWarehouses || []" :key="g.id_gudang" :value="g.id_gudang">
+                  {{ g.nama_gudang }} ({{ g.id_gudang }})
+                </option>
+              </select>
+            </div>
+            <div>
+              <label for="ajuan-komoditas" class="block font-mono-num uppercase text-[10px] text-[#2c4434]/75 mb-1">Komoditas</label>
+              <select id="ajuan-komoditas" v-model="ajuanModal.id_komoditas" class="w-full px-3 py-2 rounded-xl bg-[#f6f7f4] border border-[#10291a]/15">
+                <option v-for="c in dashboard?.commoditySummary || []" :key="c.id_komoditas" :value="c.id_komoditas">
+                  {{ c.nama_komoditas }} (tersedia {{ c.total_stok_tersedia }} {{ c.nama_satuan }})
+                </option>
+              </select>
+            </div>
+            <div>
+              <label for="ajuan-jumlah" class="block font-mono-num uppercase text-[10px] text-[#2c4434]/75 mb-1">
+                Jumlah<span v-if="ajuanKomoditas"> ({{ ajuanKomoditas.nama_satuan }})</span>
+              </label>
+              <input
+                id="ajuan-jumlah"
+                v-model.number="ajuanModal.jumlah"
+                type="number"
+                min="1"
+                :max="ajuanKomoditas?.total_stok_tersedia"
+                class="w-full px-3 py-2 rounded-xl bg-[#f6f7f4] border border-[#10291a]/15 font-mono-num"
+              />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="ajuan-alasan" class="block font-mono-num uppercase text-[10px] text-[#2c4434]/75 mb-1">Alasan Transfer</label>
+              <textarea
+                id="ajuan-alasan"
+                v-model="ajuanModal.alasan"
+                rows="2"
+                maxlength="500"
+                placeholder="Contoh: stok beras di gudang tujuan menipis, permintaan posko sekitar tinggi"
+                class="w-full px-3 py-2 rounded-xl bg-[#f6f7f4] border border-[#10291a]/15"
+              />
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2 border-t border-[#10291a]/10">
+            <button type="button" @click="ajuanModal.open = false" class="px-4 py-2 rounded-lg bg-[#e7ebe8] font-mono-num uppercase text-[11px]">Batal</button>
+            <button type="submit" :disabled="submitting" class="px-4 py-2 rounded-lg bg-[#10291a] text-[#c6f35c] font-mono-num uppercase text-[11px] font-semibold disabled:opacity-50">
+              {{ submitting ? 'Mengirim…' : 'Kirim Pengajuan' }}
+            </button>
+          </div>
+        </form>
+      </div>
+
       <!-- ==================== MODAL: DISTRIBUSI FEFO / TRANSFER ANTAR GUDANG ==================== -->
       <div
         v-if="distModal.open"
@@ -1247,7 +1410,7 @@ const menu = computed(() => [
         <div class="w-full max-w-2xl max-h-[90vh] overflow-y-auto moss-scroll rounded-[22px] bg-white border border-[#10291a]/15 p-6 shadow-2xl space-y-4 text-xs">
           <div class="flex items-start justify-between gap-3 pb-3 border-b border-[#10291a]/10">
             <div>
-              <span class="chip">{{ distModal.mode === 'transfer_gudang' ? 'Transfer Antar Gudang' : `Pengiriman Bantuan · ${distModal.req?.id_permintaan}` }}</span>
+              <span class="chip">{{ distModal.mode === 'transfer_gudang' ? `Transfer · ${distModal.pengajuan?.id_pengajuan}` : `Pengiriman Bantuan · ${distModal.req?.id_permintaan}` }}</span>
               <h3 class="font-display text-lg font-semibold mt-2">
                 {{ distModal.mode === 'transfer_gudang' ? 'Proses Transfer Stok Antar Gudang' : `Kirim ke ${distModal.req?.nama_posko}` }}
               </h3>
@@ -1257,44 +1420,32 @@ const menu = computed(() => [
             </button>
           </div>
 
-          <!-- Transfer-specific fields -->
-          <div v-if="distModal.mode === 'transfer_gudang'" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Transfer: data diambil dari pengajuan yang sudah disetujui admin, jadi tidak bisa diubah di sini -->
+          <div v-if="distModal.mode === 'transfer_gudang'" class="rounded-xl bg-[#f6f7f4] border border-[#10291a]/10 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block font-mono-num uppercase text-[10px] text-[#2c4434]/75 mb-1">Gudang Tujuan</label>
-              <select v-model="distModal.id_gudang_tujuan" class="w-full px-3 py-2 rounded-xl bg-[#f6f7f4] border border-[#10291a]/15">
-                <option v-for="g in dashboard?.otherWarehouses || []" :key="g.id_gudang" :value="g.id_gudang">
-                  {{ g.nama_gudang }} ({{ g.id_gudang }})
-                </option>
-              </select>
+              <div class="font-mono-num uppercase text-[10px] text-[#2c4434]/75">Gudang Tujuan</div>
+              <div class="font-semibold text-[#10291a] mt-0.5">{{ distModal.pengajuan?.nama_gudang_tujuan }}</div>
             </div>
             <div>
-              <label class="block font-mono-num uppercase text-[10px] text-[#2c4434]/75 mb-1">Persetujuan Koordinator</label>
-              <select v-model="distModal.id_admin_persetujuan" class="w-full px-3 py-2 rounded-xl bg-[#f6f7f4] border border-[#10291a]/15">
-                <option v-for="a in dashboard?.admins || []" :key="a.id_akun" :value="a.id_akun">
-                  {{ a.nama_lengkap }} ({{ a.id_akun }})
-                </option>
-              </select>
+              <div class="font-mono-num uppercase text-[10px] text-[#2c4434]/75">Disetujui</div>
+              <div class="font-semibold text-[#10291a] mt-0.5">{{ distModal.pengajuan?.nama_admin }}</div>
             </div>
-            <div class="sm:col-span-2">
-              <label class="block font-mono-num uppercase text-[10px] text-[#2c4434]/75 mb-1">Komoditas</label>
-              <select
-                v-model="distModal.id_komoditas"
-                @change="refreshFefoPreview"
-                class="w-full px-3 py-2 rounded-xl bg-[#f6f7f4] border border-[#10291a]/15"
-              >
-                <option v-for="c in dashboard?.commoditySummary || []" :key="c.id_komoditas" :value="c.id_komoditas">
-                  {{ c.nama_komoditas }} (tersedia {{ c.total_stok_tersedia }} {{ c.nama_satuan }})
-                </option>
-              </select>
+            <div>
+              <div class="font-mono-num uppercase text-[10px] text-[#2c4434]/75">Komoditas</div>
+              <div class="font-semibold text-[#10291a] mt-0.5">{{ distModal.pengajuan?.nama_komoditas }}</div>
+            </div>
+            <div>
+              <div class="font-mono-num uppercase text-[10px] text-[#2c4434]/75">Jumlah Disetujui</div>
+              <div class="font-semibold font-mono-num text-[#10291a] mt-0.5">{{ distModal.jumlah }} {{ distModal.pengajuan?.nama_satuan }}</div>
             </div>
           </div>
 
           <!-- Quantity input -->
-          <div class="grid grid-cols-2 gap-3 items-end">
+          <div v-if="distModal.mode === 'permintaan_posko'" class="grid grid-cols-2 gap-3 items-end">
             <div>
               <label class="block font-mono-num uppercase text-[10px] text-[#2c4434]/75 mb-1">
                 Jumlah Dikirim
-                <span v-if="distModal.mode === 'permintaan_posko'">(maks sisa {{ distModal.maxAllowed }})</span>
+                <span>(maks sisa {{ distModal.maxAllowed }})</span>
               </label>
               <input
                 v-model.number="distModal.jumlah"

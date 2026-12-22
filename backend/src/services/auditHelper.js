@@ -79,3 +79,30 @@ export async function getSettingNumber(db, key, fallback) {
   const val = Number(row?.nilai_pengaturan);
   return Number.isFinite(val) ? val : fallback;
 }
+
+/** Bobot skor prioritas (BR-39), batas menunggu, dan ambang status posko, dibaca dari pengaturan_sistem. `db` cukup punya queryAll. */
+export async function getParameterPrioritas(db) {
+  const rows = await db.queryAll(
+    `SELECT kunci_pengaturan, nilai_pengaturan FROM pengaturan_sistem
+     WHERE kunci_pengaturan LIKE 'bobot_prioritas_%' OR kunci_pengaturan LIKE 'ambang_peta_posko_%'
+        OR kunci_pengaturan = 'batas_persetujuan_permintaan_jam'`
+  );
+  const nilai = new Map(rows.map((r) => [r.kunci_pengaturan, Number(r.nilai_pengaturan)]));
+  const ambil = (k, d) => (Number.isFinite(nilai.get(k)) ? nilai.get(k) : d);
+  return {
+    kekurangan: ambil('bobot_prioritas_kekurangan', 0.4),
+    pengungsi: ambil('bobot_prioritas_pengungsi', 0.25),
+    rentan: ambil('bobot_prioritas_rentan', 0.2),
+    menunggu: ambil('bobot_prioritas_menunggu', 0.15),
+    batasJam: Math.max(1, ambil('batas_persetujuan_permintaan_jam', 24)),
+    amanPersen: ambil('ambang_peta_posko_aman_persen', 80),
+    menipisPersen: ambil('ambang_peta_posko_menipis_persen', 40),
+  };
+}
+
+/** Skor 0-100 dari faktor yang sudah dinormalisasi ke 0..1. */
+export function skorPrioritas(b, { kekurangan, pengungsiRelatif, proporsiRentan, lamaMenunggu }) {
+  return Number(
+    (100 * (b.kekurangan * kekurangan + b.pengungsi * pengungsiRelatif + b.rentan * proporsiRentan + b.menunggu * lamaMenunggu)).toFixed(1)
+  );
+}

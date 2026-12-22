@@ -69,7 +69,7 @@ onMounted(async () => {
         </div>
       </div>
 
-      <nav ref="tabs" class="tabs" aria-label="Menu utama">
+      <nav ref="tabs" class="tabs" :class="{ padat: menu.length > 8 }" aria-label="Menu utama">
         <component
           :is="m.to ? RouterLink : 'button'" v-for="m in menu" :key="m.to || m.id" class="adm-tab"
           v-bind="m.to ? { to: m.to, exactActiveClass: 'aktif' } : { type: 'button', class: { aktif: m.id === aktif }, 'aria-current': m.id === aktif ? 'page' : undefined }"
@@ -110,6 +110,9 @@ onMounted(async () => {
 .adm-tab:hover { color: var(--ink); }
 .adm-tab.aktif { border-color: var(--ink); color: var(--ink); font-weight: 500; }
 .adm-tab:focus-visible { outline-offset: -2px; }
+/* Menu panjang (admin) dirapatkan agar tetap muat satu baris di layar laptop. */
+.tabs.padat { gap: 0; }
+.tabs.padat .adm-tab { gap: 6px; padding-inline: 9px; font-size: 13.5px; }
 .hitung { min-width: 20px; padding: 1px 6px; border-radius: 99px; background: var(--status-kritis); color: #fff; font-size: 12px; font-weight: 600; text-align: center; }
 .isi { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; max-width: 1280px; margin: 0 auto; padding: 24px 20px 64px; }
 .ulang { margin-left: 8px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }

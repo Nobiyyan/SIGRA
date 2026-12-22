@@ -47,3 +47,13 @@ export async function recordStockAdjustmentApi(payload) {
   const { data } = await api.post('/gudang/adjustments', payload)
   return data.data
 }
+
+export async function fetchTransferRequestsApi() {
+  const { data } = await api.get('/gudang/transfer-requests')
+  return data.data
+}
+
+export async function createTransferRequestApi(payload) {
+  const { data } = await api.post('/gudang/transfer-requests', payload)
+  return data.data
+}

@@ -5,9 +5,9 @@ const props = defineProps({ status: { type: String, required: true } })
 
 const NADA = {
   kritis: 'bad', ditolak: 'bad', 'tanggap darurat': 'bad', selisih: 'bad',
-  menipis: 'warn', diajukan: 'warn', 'dipenuhi sebagian': 'warn', aktif: 'warn', belum: 'warn',
+  menipis: 'warn', diajukan: 'warn', menunggu: 'warn', baru: 'warn', 'dipenuhi sebagian': 'warn', aktif: 'warn', belum: 'warn',
   aman: 'ok', disetujui: 'ok', dipenuhi: 'ok', diverifikasi: 'ok', 'masuk gudang': 'ok',
-  didistribusikan: 'ok', 'diterima posko': 'ok', diterima: 'ok', sudah: 'ok',
+  didistribusikan: 'ok', 'diterima posko': 'ok', diterima: 'ok', sudah: 'ok', ditangani: 'ok',
 }
 const nada = computed(() => NADA[props.status] || 'mute')
 </script>

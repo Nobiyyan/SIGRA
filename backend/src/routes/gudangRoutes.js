@@ -12,6 +12,7 @@ import {
   recordStockAdjustment,
 } from '../services/gudangService.js';
 import { computeStockAlerts } from '../services/stockAlertService.js';
+import { ajukanTransfer, listPengajuanGudang } from '../services/transferService.js';
 import { queryAll, queryOne } from '../config/db.js';
 import {
   confirmReceiptSchema,
@@ -19,6 +20,7 @@ import {
   fefoPreviewSchema,
   incomingBatchSchema,
   parseOrThrow,
+  pengajuanTransferSchema,
   stockAdjustmentSchema,
 } from '../validators/sigraValidators.js';
 
@@ -88,6 +90,26 @@ router.post('/distributions', async (req, res) => {
   try {
     const payload = parseOrThrow(distributionSchema, req.body || {});
     const data = await createDistributionOrTransfer(req.user, payload);
+    res.status(201).json({ status: 'ok', data });
+  } catch (err) {
+    res.status(err.statusCode || 400).json({ status: 'error', message: err.message });
+  }
+});
+
+// Pengajuan transfer antar gudang: diajukan di sini, diputuskan admin (BR-30)
+router.get('/transfer-requests', async (req, res) => {
+  try {
+    const data = await listPengajuanGudang(req.user);
+    res.json({ status: 'ok', data });
+  } catch (err) {
+    res.status(err.statusCode || 400).json({ status: 'error', message: err.message });
+  }
+});
+
+router.post('/transfer-requests', async (req, res) => {
+  try {
+    const payload = parseOrThrow(pengajuanTransferSchema, req.body || {});
+    const data = await ajukanTransfer(req.user, payload);
     res.status(201).json({ status: 'ok', data });
   } catch (err) {
     res.status(err.statusCode || 400).json({ status: 'error', message: err.message });

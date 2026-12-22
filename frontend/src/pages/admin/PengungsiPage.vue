@@ -2,9 +2,10 @@
 import { ref, computed, onMounted } from 'vue'
 import { History } from 'lucide-vue-next'
 import AppModal from '../../components/ui/AppModal.vue'
+import KolomUrut from '../../components/ui/KolomUrut.vue'
 import { fetchPengungsi } from '../../api/adminApi'
 import { apiErrorMessage } from '../../api/sigraApi'
-import { angka, tanggal } from './useAdmin'
+import { angka, cocok, tanggal, useUrut } from './useAdmin'
 
 const data = ref(null)
 const galatMuat = ref('')
@@ -21,9 +22,16 @@ onMounted(async () => {
 const KELOMPOK = [
   ['jumlah_dewasa', 'Dewasa'], ['jumlah_anak', 'Anak'], ['jumlah_bayi', 'Bayi'], ['jumlah_lansia', 'Lansia'],
 ]
-const jumlah = (k) => (data.value?.posko || []).reduce((s, p) => s + (p[k] || 0), 0)
+const jumlah = (k) => tampil.value.reduce((s, p) => s + (p[k] || 0), 0)
 const riwayat = computed(() => (data.value?.riwayat || []).filter((r) => r.id_posko === dipilih.value?.id_posko))
 const persen = (p) => Math.round((100 * p.total_pengungsi) / p.kapasitas_pengungsi)
+const cari = ref('')
+const bencana = ref('')
+const daftarBencana = computed(() => [...new Set((data.value?.posko || []).map((p) => p.nama_bencana))])
+const tampil = computed(() =>
+  (data.value?.posko || []).filter((p) => (!bencana.value || p.nama_bencana === bencana.value) && cocok(cari.value, p.nama_posko, p.nama_bencana))
+)
+const urut = useUrut(tampil, 'total_pengungsi', 'desc', { persen: persen })
 const teksSelisih = (n) => (n === null ? '-' : n > 0 ? `+${n}` : String(n))
 </script>
 
@@ -44,17 +52,28 @@ const teksSelisih = (n) => (n === null ? '-' : n > 0 ? `+${n}` : String(n))
       <div class="utama"><span>Total pengungsi</span><strong>{{ angka(jumlah('total_pengungsi')) }}</strong></div>
     </section>
 
+    <div class="adm-saring">
+      <input v-model="cari" type="search" class="adm-input" placeholder="Cari posko atau bencana" aria-label="Cari posko" />
+      <select v-model="bencana" class="adm-input" aria-label="Saring bencana">
+        <option value="">Semua bencana</option>
+        <option v-for="b in daftarBencana" :key="b" :value="b">{{ b }}</option>
+      </select>
+    </div>
+
     <section class="adm-card adm-tablewrap">
       <table class="adm-table">
         <thead>
           <tr>
-            <th>Posko</th><th>Keterisian</th>
-            <th v-for="[k, label] in KELOMPOK" :key="k" class="num">{{ label }}</th>
-            <th class="num">Total</th><th>Diperbarui</th><th />
+            <KolomUrut label="Posko" kolom="nama_posko" :urut="urut" />
+            <KolomUrut label="Keterisian" kolom="persen" :urut="urut" />
+            <KolomUrut v-for="[k, label] in KELOMPOK" :key="k" :label="label" :kolom="k" :urut="urut" num />
+            <KolomUrut label="Total" kolom="total_pengungsi" :urut="urut" num />
+            <KolomUrut label="Diperbarui" kolom="terakhir_diperbarui" :urut="urut" />
+            <th />
           </tr>
         </thead>
         <tbody>
-          <tr v-for="p in data.posko" :key="p.id_posko">
+          <tr v-for="p in urut.hasil.value" :key="p.id_posko">
             <td><b>{{ p.nama_posko }}</b><br /><span class="adm-muted kecil">{{ p.nama_bencana }}</span></td>
             <td>
               <div class="terisi">
@@ -69,6 +88,7 @@ const teksSelisih = (n) => (n === null ? '-' : n > 0 ? `+${n}` : String(n))
           </tr>
         </tbody>
       </table>
+      <p v-if="!tampil.length" class="adm-empty">Tidak ada posko yang cocok.</p>
     </section>
   </template>
 

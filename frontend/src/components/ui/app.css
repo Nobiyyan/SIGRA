@@ -101,3 +101,19 @@ textarea.adm-input { min-height: 76px; resize: vertical; }
 }
 
 .adm-btn:focus-visible, .adm-input:focus-visible, .adm-seg button:focus-visible { outline: 2px solid var(--lime-ink); outline-offset: 2px; }
+
+/* Baris pencarian + saringan di atas tabel admin */
+.adm-saring { display: flex; flex-wrap: wrap; gap: 10px; }
+.adm-saring > .adm-input { flex: 0 1 220px; width: auto; background: #fff; }
+.adm-saring > .adm-input[type='search'] { flex: 1 1 280px; max-width: 360px; }
+@media (max-width: 600px) {
+  .adm-saring > .adm-input, .adm-saring > .adm-input[type='search'] { flex: 1 1 100%; max-width: none; }
+}
+
+/* Judul kolom yang bisa diklik untuk mengurutkan */
+.adm-sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.adm-sort svg { opacity: 0.45; }
+.adm-sort:hover svg, th[aria-sort='ascending'] .adm-sort svg, th[aria-sort='descending'] .adm-sort svg { opacity: 1; }
+th[aria-sort='ascending'], th[aria-sort='descending'] { color: var(--ink); }
+.adm-sort:focus-visible { outline: 2px solid var(--lime-ink); outline-offset: 2px; }
+.adm-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--ink); color: var(--lime); font-family: var(--mono); font-size: 10.5px; font-weight: 600; }
