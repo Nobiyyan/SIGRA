@@ -22,3 +22,23 @@ export const simpanMaster = (jenis, kode, payload) =>
   data(kode ? api.put(`/admin/${jenis}/${id(kode)}`, payload) : api.post(`/admin/${jenis}`, payload))
 export const setStatusMaster = (jenis, kode, isAktif) =>
   data(api.patch(`/admin/${jenis}/${id(kode)}/status`, { is_aktif: isAktif }))
+
+/** Komoditas beserta kategori & satuan. `jenis`: 'komoditas' | 'kategori' | 'satuan' */
+export const fetchKomoditas = () => data(api.get('/admin/komoditas'))
+export const simpanReferensi = (jenis, kode, payload) =>
+  data(kode ? api.put(`/admin/${jenis}/${id(kode)}`, payload) : api.post(`/admin/${jenis}`, payload))
+export const hapusReferensi = (jenis, kode) => data(api.delete(`/admin/${jenis}/${id(kode)}`))
+
+export const fetchPengaturan = () => data(api.get('/admin/pengaturan'))
+export const simpanPengaturan = (nilai) => data(api.patch('/admin/pengaturan', { nilai }))
+
+export const fetchTransfer = () => data(api.get('/admin/transfer'))
+export const setujuiTransfer = (idPengajuan) => data(api.post(`/admin/transfer/${id(idPengajuan)}/setujui`))
+export const tolakTransfer = (idPengajuan, alasan) =>
+  data(api.post(`/admin/transfer/${id(idPengajuan)}/tolak`, { alasan }))
+
+export const fetchLaporanWarga = () => data(api.get('/admin/laporan-warga'))
+export const tanggapiLaporan = (idLaporan, payload) => data(api.patch(`/admin/laporan-warga/${id(idLaporan)}`, payload))
+export const fetchSelisih = () => data(api.get('/admin/selisih'))
+export const tindakLanjutSelisih = (idKonfirmasi, catatan) =>
+  data(api.post(`/admin/selisih/${id(idKonfirmasi)}/tindak-lanjut`, { catatan }))

@@ -1,9 +1,11 @@
 import { queryAll, withTransaction } from '../config/db.js';
 import { httpError } from '../utils/httpError.js';
 import {
+  getParameterPrioritas,
   nextPrefixedId,
   notifyActiveAdmins,
   nowDateTimeStr,
+  skorPrioritas,
   todayDateStr,
   writeAuditLog,
 } from './auditHelper.js';
@@ -80,6 +82,7 @@ export async function getSigraOverview() {
     notifikasiRows,
     auditRows,
     transparansiRows,
+    bobot,
   ] = await Promise.all([
     queryAll('SELECT * FROM bencana ORDER BY id_bencana'),
     queryAll('SELECT * FROM gudang WHERE is_aktif = 1 ORDER BY id_gudang'),
@@ -149,6 +152,7 @@ export async function getSigraOverview() {
        LIMIT 35`
     ),
     queryAll('SELECT * FROM vw_transparansi_publik'),
+    getParameterPrioritas({ queryAll }),
   ]);
 
   // Map helper lookups
@@ -244,7 +248,7 @@ export async function getSigraOverview() {
     );
     const fulfillmentPct = totalReq > 0 ? Math.min(100, Math.round((totalGood / totalReq) * 100)) : 100;
     const status =
-      totalReq === 0 ? 'aman' : fulfillmentPct >= 80 ? 'aman' : fulfillmentPct >= 40 ? 'menipis' : 'kritis';
+      totalReq === 0 ? 'aman' : fulfillmentPct >= bobot.amanPersen ? 'aman' : fulfillmentPct >= bobot.menipisPersen ? 'menipis' : 'kritis';
 
     const totalPengungsi = Number(png?.total_pengungsi || 0);
     const totalRentan = Number(png?.total_rentan || 0);
@@ -253,11 +257,11 @@ export async function getSigraOverview() {
     const pengungsiRelatif = totalPengungsi / maxBnc;
     const proporsiRentan = totalPengungsi > 0 ? totalRentan / totalPengungsi : 0;
     const oldestWaitHours = reqs.reduce((m, r) => Math.max(m, hoursAgo(r.tgl_pengajuan)), 0);
-    const lamaMenunggu = Math.min(1, oldestWaitHours / 24);
+    const lamaMenunggu = Math.min(1, oldestWaitHours / bobot.batasJam);
 
     const priorityScore =
       totalReq > 0
-        ? Number((100 * (0.4 * kekurangan + 0.25 * pengungsiRelatif + 0.2 * proporsiRentan + 0.15 * lamaMenunggu)).toFixed(1))
+        ? skorPrioritas(bobot, { kekurangan, pengungsiRelatif, proporsiRentan, lamaMenunggu })
         : 15.0;
 
     const pngHours = hoursAgo(png?.terakhir_diperbarui);
@@ -431,7 +435,7 @@ export async function getSigraOverview() {
       priorityLabel: score >= 70 ? 'kritis' : score >= 40 ? 'tinggi' : 'normal',
       status: r.status,
       submittedAgo: formatAgo(waitH),
-      overdue24h: r.status === 'diajukan' && waitH > 24,
+      overdue24h: r.status === 'diajukan' && waitH > bobot.batasJam,
       recommendedBatch: fefoCandidate
         ? `${fefoCandidate.id_batch} (${fefoCandidate.tgl_kedaluwarsa ? `FEFO · exp ${fefoCandidate.tgl_kedaluwarsa}` : 'FIFO · non-exp'})`
         : 'Stok gudang habis',
