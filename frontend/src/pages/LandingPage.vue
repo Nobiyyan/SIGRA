@@ -6,7 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 import {
   Boxes, ClipboardList, Truck, Hourglass, BellRing, Gauge,
-  ShieldCheck, Warehouse, Tent, HandHeart, Plus,
+  ShieldCheck, Warehouse, Tent, HandHeart, Menu, X,
 } from 'lucide-vue-next'
 import { useAuthStore } from '../stores/auth'
 import { KALIMANTAN_HOLES } from '../data/kalimantanGeo'
@@ -15,26 +15,30 @@ gsap.registerPlugin(ScrollTrigger)
 
 const router = useRouter()
 const auth = useAuthStore()
-const goMap = () => router.push('/peta')
+const goMap = () => {
+  mobileMenuOpen.value = false
+  router.push('/peta')
+}
 const root = ref(null)
 const activePin = ref(1)
-const openCard = ref(null)
+const mobileMenuOpen = ref(false)
 
 let lenis = null
 let tickerFn = null
 let mm = null
 
 function jump(id) {
+  mobileMenuOpen.value = false
   const el = document.getElementById(id)
   if (!el) return
   if (lenis) lenis.scrollTo(el, { offset: -60 })
   else el.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
-// Di perangkat sentuh, kartu dibuka dengan ketukan; di perangkat dengan kursor cukup hover.
-function toggleCard(key) {
-  if (!window.matchMedia('(hover: none)').matches) return
-  openCard.value = openCard.value === key ? null : key
+function onKeydown(e) {
+  if (e.key === 'Escape' && mobileMenuOpen.value) {
+    mobileMenuOpen.value = false
+  }
 }
 
 /* ================= DATA (contoh) ================= */
@@ -366,9 +370,11 @@ onMounted(() => {
     }
   )
   document.fonts?.ready.then(() => ScrollTrigger.refresh())
+  window.addEventListener('keydown', onKeydown)
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
   mm?.revert()
   if (lenis) {
     gsap.ticker.remove(tickerFn)
@@ -381,8 +387,10 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" class="ml">
+    <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
+
     <!-- NAV -->
-    <nav class="nav">
+    <nav class="nav" aria-label="Navigasi utama">
       <a class="logo" href="#top" @click.prevent="jump('top')">
         <svg viewBox="0 0 256 256" width="26" height="26" aria-hidden="true">
           <path d="M128 12 L228.5 70 L228.5 186 L128 244 L27.5 186 L27.5 70 Z M204 79.9 L128 36 L52 79.9 L52 99.1 L168.7 166.5 L128 190 L52 146.1 L52 176.1 L128 220 L204 176.1 L204 156.9 L87.3 89.5 L128 66 L204 109.9 Z" fill="currentColor" fill-rule="evenodd" />
@@ -400,12 +408,45 @@ onBeforeUnmount(() => {
         <RouterLink v-if="auth.isLoggedIn" to="/dashboard" class="login-btn">Dashboard</RouterLink>
         <RouterLink v-else to="/login" class="login-btn">Masuk</RouterLink>
         <a class="cta" href="/peta" @click.prevent="goMap">
-          <span>Peta 3D</span><span class="cta-box">›</span>
+          <span>Peta 3D</span><span class="cta-box" aria-hidden="true">›</span>
         </a>
+        <button
+          type="button"
+          class="menu-toggle"
+          aria-controls="mobile-nav"
+          :aria-expanded="mobileMenuOpen"
+          :aria-label="mobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'"
+          @click="mobileMenuOpen = !mobileMenuOpen"
+        >
+          <X v-if="mobileMenuOpen" :size="20" aria-hidden="true" />
+          <Menu v-else :size="20" aria-hidden="true" />
+        </button>
       </div>
       <i class="progress" aria-hidden="true"></i>
     </nav>
 
+    <!-- MOBILE DRAWER NAV -->
+    <div
+      v-show="mobileMenuOpen"
+      id="mobile-nav"
+      class="mobile-nav"
+      role="region"
+      aria-label="Menu navigasi seluler"
+    >
+      <a href="#alur" @click.prevent="jump('alur')">Alur FEFO</a>
+      <a href="#prioritas" @click.prevent="jump('prioritas')">Prioritas</a>
+      <a href="#fitur" @click.prevent="jump('fitur')">Fitur</a>
+      <a href="#peran" @click.prevent="jump('peran')">Peran</a>
+      <div class="mobile-nav-cta">
+        <RouterLink v-if="auth.isLoggedIn" to="/dashboard" class="login-btn" @click="mobileMenuOpen = false">Dashboard</RouterLink>
+        <RouterLink v-else to="/login" class="login-btn" @click="mobileMenuOpen = false">Masuk</RouterLink>
+        <button type="button" class="cta solid" @click="goMap">
+          <span>Buka peta 3D</span><span class="cta-box" aria-hidden="true">›</span>
+        </button>
+      </div>
+    </div>
+
+    <main id="main-content">
     <!-- HERO -->
     <header id="top" class="hero">
       <div class="hero-copy">
@@ -472,6 +513,7 @@ LAT 0.5170° S · LON 117.145° E</pre>
               :class="[p.tone, { on: activePin === p.id, flip: p.x > 660 }]"
               :style="{ left: p.x / 10 + '%', top: p.y / 9 + '%' }"
               :aria-label="`${p.label}: ${p.value}`"
+              :aria-pressed="activePin === p.id"
               @click="activePin = activePin === p.id ? null : p.id"
             >
               <span class="dot">+</span>
@@ -620,13 +662,11 @@ LAT 0.5170° S · LON 117.145° E</pre>
         <h2 data-rv>Satu basis data, dari gudang sampai posko.</h2>
       </div>
       <div class="cards">
-        <button v-for="f in features" :key="f.t" type="button" class="card" :class="{ open: openCard === f.t }"
-          :aria-expanded="openCard === f.t" data-rv @click="toggleCard(f.t)">
-          <span class="card-ic"><component :is="f.icon" :size="22" :stroke-width="1.8" /></span>
-          <span class="card-plus" aria-hidden="true"><Plus :size="14" /></span>
-          <span class="card-t">{{ f.t }}</span>
-          <span class="card-d"><span>{{ f.d }}</span></span>
-        </button>
+        <article v-for="f in features" :key="f.t" class="card" data-rv>
+          <span class="card-ic" aria-hidden="true"><component :is="f.icon" :size="22" :stroke-width="1.8" /></span>
+          <h3 class="card-t">{{ f.t }}</h3>
+          <p class="card-d">{{ f.d }}</p>
+        </article>
       </div>
     </section>
 
@@ -637,13 +677,11 @@ LAT 0.5170° S · LON 117.145° E</pre>
         <h2 data-rv>Tiap peran, datanya sendiri.</h2>
       </div>
       <div class="cards four">
-        <button v-for="a in actors" :key="a.t" type="button" class="card alt" :class="{ open: openCard === a.t }"
-          :aria-expanded="openCard === a.t" data-rv @click="toggleCard(a.t)">
-          <span class="card-ic"><component :is="a.icon" :size="22" :stroke-width="1.8" /></span>
-          <span class="card-plus" aria-hidden="true"><Plus :size="14" /></span>
-          <span class="card-t">{{ a.t }}</span>
-          <span class="card-d"><span>{{ a.d }}</span></span>
-        </button>
+        <article v-for="a in actors" :key="a.t" class="card alt" data-rv>
+          <span class="card-ic" aria-hidden="true"><component :is="a.icon" :size="22" :stroke-width="1.8" /></span>
+          <h3 class="card-t">{{ a.t }}</h3>
+          <p class="card-d">{{ a.d }}</p>
+        </article>
       </div>
     </section>
 
@@ -656,16 +694,21 @@ LAT 0.5170° S · LON 117.145° E</pre>
           <span class="ln"><span>dari atas.</span></span>
         </h2>
         <button type="button" class="cta solid" data-rv @click="goMap">
-          <span>Buka peta 3D</span><span class="cta-box">›</span>
+          <span>Buka peta 3D</span><span class="cta-box" aria-hidden="true">›</span>
         </button>
       </div>
-      <footer class="foot mono">SIGRA · Siaga Segera · Proyek UAS Basis Data</footer>
     </section>
+    </main>
+
+    <footer class="foot mono">SIGRA · Siaga Segera · Proyek UAS Basis Data</footer>
   </div>
 </template>
 
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap');
+
+/* Offset sticky navbar agar fokus keyboard & anchor tidak tertutup (WCAG 2.2 AA) */
+html { scroll-padding-top: 76px; }
 
 /* Lenis smooth scroll */
 html.lenis, html.lenis body { height: auto; }
@@ -675,16 +718,23 @@ html.lenis, html.lenis body { height: auto; }
 
 <style scoped>
 .ml {
-  --ink: #10291a; --ink2: #2c4434; --muted: #5a6d61;
+  --ink: #10291a; --ink2: #2c4434; --muted: #4b5d52;
   --mist: #e7ebe8; --stage: #dfe3e0; --paper: #f6f7f4;
-  --lime: #c6f35c; --lime2: #a9dd3a; --lime-ink: #4f8a12;
+  --lime: #c6f35c; --lime2: #a9dd3a; --lime-ink: #3d6e0d;
   --line: rgba(16, 41, 26, 0.12);
-  --kritis: #d93829; --menipis: #d97706; --aman: #4f8a12;
+  --kritis: #d93829; --menipis: #b45309; --aman: #3d6e0d;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   font-family: 'Inter Tight', system-ui, sans-serif;
   color: var(--ink); background: var(--mist);
   -webkit-font-smoothing: antialiased; overflow-x: clip;
 }
+.skip-link {
+  position: fixed; left: 16px; top: -64px; z-index: 100;
+  padding: 10px 16px; border-radius: 6px; background: var(--ink); color: #fff;
+  font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px;
+  text-decoration: none; transition: top 0.2s var(--ease);
+}
+.skip-link:focus { top: 12px; outline: 2px solid var(--lime); outline-offset: 2px; }
 .ml *, .ml *::before, .ml *::after { box-sizing: border-box; }
 .mono, .chip, .menu a, .cta, .tag, .login-btn {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
@@ -707,9 +757,29 @@ h1, h2, h3, h4, p, ul { margin: 0; }
 .menu a { position: relative; color: var(--ink); text-decoration: none; font-size: 11px; }
 .menu a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -5px; height: 2px; background: var(--lime2); transform: scaleX(0); transform-origin: right; transition: transform 0.35s var(--ease); }
 .menu a:hover::after { transform: scaleX(1); transform-origin: left; }
-.nav-actions { display: flex; align-items: center; gap: 18px; }
-.login-btn { display: inline-flex; align-items: center; height: 30px; padding: 0 14px; border: 1px solid var(--ink); border-radius: 4px; color: var(--ink); text-decoration: none; font-size: 11px; transition: background 0.25s, color 0.25s; }
+.nav-actions { display: flex; align-items: center; gap: 14px; }
+.login-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 0 16px; border: 1px solid var(--ink); border-radius: 5px; color: var(--ink); text-decoration: none; font-size: 11px; transition: background 0.25s, color 0.25s; }
 .login-btn:hover { background: var(--ink); color: #fff; }
+.menu-toggle {
+  display: none; align-items: center; justify-content: center;
+  width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 6px;
+  background: rgba(246, 248, 245, 0.9); color: var(--ink); cursor: pointer;
+}
+.mobile-nav {
+  position: fixed; top: 60px; left: 0; right: 0; z-index: 49;
+  display: grid; gap: 4px; padding: 14px clamp(16px, 4vw, 32px) 20px;
+  background: rgba(246, 248, 245, 0.96); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--line); box-shadow: 0 18px 40px rgba(16, 41, 26, 0.12);
+}
+.mobile-nav > a {
+  display: flex; align-items: center; min-height: 44px; padding: 0 4px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace; text-transform: uppercase;
+  letter-spacing: 0.14em; font-size: 12px; color: var(--ink); text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+.mobile-nav-cta { display: grid; gap: 10px; margin-top: 12px; }
+.mobile-nav-cta .login-btn, .mobile-nav-cta .cta.solid { width: 100%; min-height: 44px; justify-content: space-between; padding: 0 12px 0 18px; }
+.mobile-nav-cta .login-btn { justify-content: center; }
 
 .cta { display: inline-flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--ink); text-decoration: none; font-size: 11.5px; }
 .cta-box { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 3px; background: var(--lime); color: var(--ink); font-size: 15px; line-height: 1; transition: transform 0.3s var(--ease); }
@@ -766,15 +836,15 @@ h1, h2, h3, h4, p, ul { margin: 0; }
   to { transform: rotate(var(--sway-deg, 2.2deg)); }
 }
 
-.pin { position: absolute; margin: -11px 0 0 -11px; padding: 0; border: 0; background: none; cursor: pointer; z-index: 2; }
+.pin { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; z-index: 2; }
 .dot { position: relative; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--lime); color: var(--ink); font-size: 14px; line-height: 1; animation: ping 2.4s infinite; transition: transform 0.3s var(--ease); }
 .pin:hover .dot, .pin.on .dot { transform: scale(1.2) rotate(90deg); }
 .pin.kritis .dot { background: var(--kritis); color: #fff; animation-name: pingR; }
 .pin.menipis .dot { background: var(--menipis); color: #fff; animation-name: pingA; }
-.tip { position: absolute; left: 32px; top: 50%; transform: translate(-6px, -50%) scale(0.96); transform-origin: left; white-space: nowrap; padding: 8px 12px; border-radius: 10px; background: var(--paper); border: 1px solid var(--line); display: grid; gap: 2px; text-align: left; opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.35s var(--ease); box-shadow: 0 10px 30px rgba(16, 41, 26, 0.12); }
+.tip { position: absolute; left: 42px; top: 50%; transform: translate(-6px, -50%) scale(0.96); transform-origin: left; white-space: nowrap; padding: 8px 12px; border-radius: 10px; background: var(--paper); border: 1px solid var(--line); display: grid; gap: 2px; text-align: left; opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.35s var(--ease); box-shadow: 0 10px 30px rgba(16, 41, 26, 0.12); }
 .tip b { font-weight: 500; font-size: 13px; }
 .tip em { font-style: normal; font-size: 10px; color: var(--lime-ink); }
-.pin.flip .tip { left: auto; right: 32px; transform: translate(6px, -50%) scale(0.96); transform-origin: right; text-align: right; }
+.pin.flip .tip { left: auto; right: 42px; transform: translate(6px, -50%) scale(0.96); transform-origin: right; text-align: right; }
 .pin.on, .pin:hover { z-index: 5; }
 .pin.on .tip, .pin:hover .tip, .pin:focus-visible .tip { opacity: 1; transform: translate(0, -50%) scale(1); }
 .pin.flip.on .tip, .pin.flip:hover .tip, .pin.flip:focus-visible .tip { transform: translate(0, -50%) scale(1); }
@@ -855,32 +925,23 @@ h1, h2, h3, h4, p, ul { margin: 0; }
 .sbar i.normal { background: var(--lime2); }
 .score { font-size: 10.5px; color: rgba(255, 255, 255, 0.7); }
 
-/* KARTU FITUR & PERAN: ikon + judul, detail muncul saat hover / ketuk */
+/* KARTU FITUR & PERAN: selalu terbaca sekilas (scannable), hover memberi aksen visual */
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .cards.four { grid-template-columns: repeat(4, 1fr); }
 .card {
-  position: relative; display: flex; flex-direction: column; justify-content: flex-end;
-  height: clamp(200px, 17vw, 240px); padding: 22px; border: 1px solid var(--line); border-radius: 22px;
-  background: var(--paper); color: var(--ink); font: inherit; text-align: left; cursor: pointer; overflow: hidden;
-  transition: background 0.5s var(--ease), color 0.5s var(--ease), border-color 0.5s;
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px;
+  min-height: clamp(210px, 18vw, 250px); padding: 84px 22px 22px; border: 1px solid var(--line); border-radius: 22px;
+  background: var(--paper); color: var(--ink); text-align: left; overflow: hidden;
+  transition: background 0.4s var(--ease), color 0.4s var(--ease), border-color 0.4s, transform 0.35s var(--ease);
 }
 .card.alt { background: #fff; }
-.card-ic { position: absolute; top: 22px; left: 22px; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 12px; background: var(--lime); color: var(--ink); transition: transform 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); }
-.card-plus { position: absolute; top: 22px; right: 22px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; border: 1px solid currentColor; opacity: 0.35; transition: transform 0.5s var(--ease), opacity 0.3s; }
-.card-t { font-size: clamp(20px, 1.8vw, 26px); font-weight: 500; line-height: 1.05; letter-spacing: -0.03em; }
-.card-d { display: grid; grid-template-rows: 0fr; margin-top: 0; transition: grid-template-rows 0.5s var(--ease), margin-top 0.5s var(--ease); }
-.card-d > span { min-height: 0; overflow: hidden; font-size: 14px; line-height: 1.4; opacity: 0; transition: opacity 0.3s; }
-.card.open, .card:focus-visible { background: var(--ink); color: #fff; border-color: transparent; }
-.card.open .card-d, .card:focus-visible .card-d { grid-template-rows: 1fr; margin-top: 10px; }
-.card.open .card-d > span, .card:focus-visible .card-d > span { opacity: 0.75; transition-delay: 0.12s; }
-.card.open .card-ic, .card:focus-visible .card-ic { transform: rotate(-8deg) scale(1.08); }
-.card.open .card-plus, .card:focus-visible .card-plus { transform: rotate(45deg); opacity: 0.9; }
+.card-ic { position: absolute; top: 22px; left: 22px; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 12px; background: var(--lime); color: var(--ink); transition: transform 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.card-t { font-size: clamp(20px, 1.8vw, 25px); font-weight: 500; line-height: 1.08; letter-spacing: -0.03em; }
+.card-d { font-size: 14px; line-height: 1.45; color: var(--ink2); transition: color 0.35s var(--ease); }
 @media (hover: hover) {
-  .card:hover { background: var(--ink); color: #fff; border-color: transparent; }
-  .card:hover .card-d { grid-template-rows: 1fr; margin-top: 10px; }
-  .card:hover .card-d > span { opacity: 0.75; transition-delay: 0.12s; }
-  .card:hover .card-ic { transform: rotate(-8deg) scale(1.08); }
-  .card:hover .card-plus { transform: rotate(45deg); opacity: 0.9; }
+  .card:hover { background: var(--ink); color: #fff; border-color: transparent; transform: translateY(-2px); }
+  .card:hover .card-d { color: rgba(255, 255, 255, 0.82); }
+  .card:hover .card-ic { transform: rotate(-8deg) scale(1.06); }
 }
 
 /* PERAN */
@@ -892,10 +953,11 @@ h1, h2, h3, h4, p, ul { margin: 0; }
 .end-in::before { content: ''; position: absolute; z-index: -1; width: 70%; aspect-ratio: 1; right: -15%; top: -40%; border-radius: 50%; background: radial-gradient(closest-side, rgba(198, 243, 92, 0.75), transparent); animation: drift 12s ease-in-out infinite alternate; }
 @keyframes drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(-30%, 25%) scale(1.15); } }
 .end h2 { font-size: clamp(40px, 6vw, 96px); max-width: none; }
-.foot { margin-top: 28px; font-size: 10px; color: var(--muted); padding: 0 8px; }
+.foot { background: var(--paper); font-size: 10px; color: var(--muted); padding: 4px clamp(20px, 2vw, 40px) 24px; }
 
 @media (max-width: 900px) {
   .menu { display: none; }
+  .menu-toggle { display: inline-flex; }
   .hero { grid-template-columns: 1fr; min-height: auto; padding-top: 88px; }
   .hero-art { order: -1; max-width: 520px; width: 100%; }
   .fern { width: 46%; right: -4%; bottom: -6%; }
@@ -911,13 +973,13 @@ h1, h2, h3, h4, p, ul { margin: 0; }
   .cards, .cards.four { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 520px) {
-  .nav-actions .cta { display: none; }
+  .nav-actions .cta, .nav-actions .login-btn { display: none; }
   .cards, .cards.four { grid-template-columns: 1fr; }
-  .card { height: auto; min-height: 168px; padding-top: 86px; }
+  .card { min-height: 176px; padding-top: 84px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dot, .frond, .end-in::before, .scroll-cue i::after { animation: none; }
   .truck { display: none; }
 }
-.cta:focus-visible, .pin:focus-visible, .menu a:focus-visible, .login-btn:focus-visible, .card:focus-visible, .scroll-cue:focus-visible { outline: 2px solid var(--lime-ink); outline-offset: 3px; }
+.cta:focus-visible, .pin:focus-visible, .menu a:focus-visible, .login-btn:focus-visible, .menu-toggle:focus-visible, .mobile-nav a:focus-visible, .scroll-cue:focus-visible { outline: 2px solid var(--lime-ink); outline-offset: 3px; }
 </style>
