@@ -1,0 +1,1 @@
+SIGRA (Siaga Segera): koordinasi stok gudang per batch kedaluwarsa, pengiriman otomatis berdasarkan skor prioritas wilayah kritis, dan pelacakan donasi bencana secara transparan dalam satu platform.

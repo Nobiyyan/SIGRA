@@ -1,0 +1,1077 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <title>SIGRA — Launch Video Composition (1920x1080 @ 30fps)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #e7ebe8;
+      font-family: 'Inter Tight', 'Segoe UI Variable Display', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+      color: #10291a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', 'Cascadia Mono', 'Consolas', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    #stage {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+    }
+    .scene {
+      position: absolute;
+      inset: 0;
+      display: none;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+    }
+    .scene.active { display: flex; }
+
+    /* Shared UI primitives */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      height: 36px;
+      padding: 0 16px;
+      border-radius: 6px;
+      background: #c6f35c;
+      color: #10291a;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      width: fit-content;
+    }
+    .brand-bar {
+      position: absolute;
+      top: 56px;
+      left: 88px;
+      right: 88px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 10;
+    }
+    .brand-id {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .brand-meta {
+      font-size: 15px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #4b5d52;
+    }
+
+    /* ================= SCENE 1: HOOK ================= */
+    #s1 {
+      background: radial-gradient(75% 75% at 75% 45%, #f2f5f2 0%, #e7ebe8 68%, #dce2de 100%);
+      align-items: center;
+      padding: 0 120px;
+    }
+    .s1-grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(16, 41, 26, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(16, 41, 26, 0.04) 1px, transparent 1px);
+      background-size: 96px 96px;
+      pointer-events: none;
+    }
+    .s1-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+      max-width: 1480px;
+    }
+    .s1-h1 {
+      font-size: 126px;
+      line-height: 0.96;
+      font-weight: 600;
+      letter-spacing: -0.045em;
+      color: #10291a;
+    }
+    .mask-line {
+      display: block;
+      overflow: hidden;
+      padding-bottom: 10px;
+      margin-bottom: -10px;
+    }
+    .mask-line > span { display: inline-block; }
+    .hl-wrap {
+      position: relative;
+      display: inline-block;
+      padding: 0 8px;
+    }
+    .hl-bar {
+      position: absolute;
+      left: 0;
+      bottom: 8px;
+      height: 36px;
+      width: 100%;
+      background: #c6f35c;
+      z-index: -1;
+      transform-origin: left center;
+      border-radius: 4px;
+    }
+    .s1-sub {
+      font-size: 32px;
+      line-height: 1.38;
+      color: #2c4434;
+      max-width: 44ch;
+      font-weight: 400;
+    }
+
+    /* ================= SCENE 2: MAP REVEAL ================= */
+    #s2 {
+      background: radial-gradient(80% 70% at 72% 45%, #eef2ee 0%, #e4e9e5 75%);
+      align-items: center;
+      padding: 96px 88px 64px;
+      gap: 56px;
+    }
+    .s2-left {
+      flex: 0 0 680px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      z-index: 3;
+    }
+    .s2-h2 {
+      font-size: 76px;
+      line-height: 0.98;
+      font-weight: 600;
+      letter-spacing: -0.04em;
+      color: #10291a;
+    }
+    .s2-desc {
+      font-size: 25px;
+      line-height: 1.42;
+      color: #2c4434;
+    }
+    .s2-legend {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .leg-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid rgba(16, 41, 26, 0.12);
+      font-size: 18px;
+      font-weight: 500;
+      color: #10291a;
+    }
+    .leg-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+    .s2-hud {
+      margin-top: 8px;
+      padding: 16px 20px;
+      border-left: 4px solid #a9dd3a;
+      background: rgba(255, 255, 255, 0.72);
+      border-radius: 0 12px 12px 0;
+      font-size: 16px;
+      line-height: 1.65;
+      color: #2c4434;
+      width: fit-content;
+    }
+    .s2-right {
+      position: relative;
+      flex: 1;
+      height: 860px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .map-frame {
+      position: relative;
+      width: 960px;
+      height: 864px;
+    }
+    .map-frame svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      display: block;
+    }
+    .map-pin {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      margin: -14px 0 0 -14px;
+      border-radius: 50%;
+      border: 3px solid #ffffff;
+      box-shadow: 0 6px 18px rgba(16, 41, 26, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 700;
+      color: #10291a;
+    }
+    .map-pin.aman { background: #c6f35c; }
+    .map-pin.kritis { background: #d93829; color: #ffffff; }
+    .map-pin.menipis { background: #b45309; color: #ffffff; }
+    .map-tip {
+      position: absolute;
+      background: #ffffff;
+      border: 2px solid rgba(217, 56, 41, 0.35);
+      border-radius: 16px;
+      padding: 16px 22px;
+      box-shadow: 0 20px 44px rgba(16, 41, 26, 0.16);
+      white-space: nowrap;
+      z-index: 8;
+    }
+    .map-tip-title { font-size: 22px; font-weight: 600; color: #10291a; margin-bottom: 4px; }
+    .map-tip-meta { font-size: 16px; font-weight: 600; color: #b91c1c; letter-spacing: 0.08em; }
+
+    /* ================= SCENE 3: EXPIRY ALLOCATION (FEFO) ================= */
+    #s3 {
+      background: #f6f7f4;
+      flex-direction: column;
+      justify-content: center;
+      padding: 110px 96px 76px;
+      gap: 44px;
+    }
+    .s3-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 48px;
+    }
+    .s3-head { display: flex; flex-direction: column; gap: 18px; }
+    .s3-h2 {
+      font-size: 72px;
+      line-height: 0.98;
+      font-weight: 600;
+      letter-spacing: -0.04em;
+      color: #10291a;
+    }
+    .s3-steps {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 16px;
+      border-top: 2px solid rgba(16, 41, 26, 0.12);
+      padding-top: 18px;
+    }
+    .s3-step { display: flex; flex-direction: column; gap: 6px; }
+    .s3-step-n { font-size: 15px; font-weight: 600; color: #3d6e0d; }
+    .s3-step-t { font-size: 21px; font-weight: 500; color: #10291a; }
+    .s3-body {
+      display: grid;
+      grid-template-columns: 0.85fr 1.15fr;
+      gap: 64px;
+      align-items: center;
+    }
+    .s3-counter-wrap { display: flex; flex-direction: column; gap: 16px; }
+    .s3-big {
+      display: flex;
+      align-items: baseline;
+      gap: 18px;
+    }
+    .s3-num {
+      font-size: 164px;
+      line-height: 0.9;
+      font-weight: 600;
+      letter-spacing: -0.05em;
+      color: #10291a;
+    }
+    .s3-unit { font-size: 28px; color: #4b5d52; font-weight: 500; }
+    .s3-caption { font-size: 21px; line-height: 1.45; color: #2c4434; max-width: 34ch; }
+    .s3-cards { display: flex; flex-direction: column; gap: 18px; }
+    .batch-card {
+      padding: 24px 28px;
+      border-radius: 20px;
+      background: #ffffff;
+      border: 2px solid rgba(16, 41, 26, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 10px 26px rgba(16, 41, 26, 0.05);
+    }
+    .batch-card.pick { border-color: #4f8a12; }
+    .batch-row { display: flex; justify-content: space-between; align-items: center; }
+    .batch-code { font-size: 18px; font-weight: 600; color: #4b5d52; letter-spacing: 0.08em; }
+    .batch-badge {
+      padding: 5px 14px;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .batch-badge.on { background: #c6f35c; color: #10291a; }
+    .batch-badge.off { background: #e7ebe8; color: #4b5d52; }
+    .batch-exp { font-size: 26px; font-weight: 600; color: #10291a; letter-spacing: -0.02em; }
+    .batch-track { height: 12px; border-radius: 6px; background: rgba(16, 41, 26, 0.1); overflow: hidden; }
+    .batch-fill { height: 100%; border-radius: 6px; background: #a9dd3a; transform-origin: left center; }
+    .batch-qty { font-size: 18px; color: #2c4434; font-weight: 500; }
+
+    /* ================= SCENE 4: DARK COMMAND + DONATION TRACK ================= */
+    #s4 {
+      background: #10291a;
+      color: #ffffff;
+      padding: 112px 84px 68px;
+      gap: 36px;
+      align-items: stretch;
+    }
+    .s4-col {
+      flex: 1;
+      border-radius: 24px;
+      padding: 38px 42px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .s4-left {
+      background: #173423;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .s4-right {
+      background: #f6f7f4;
+      color: #10291a;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      position: relative;
+      justify-content: flex-start;
+      gap: 28px;
+    }
+    .s4-h2 {
+      font-size: 46px;
+      line-height: 1.04;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+    }
+    .s4-stat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 20px 24px;
+      border-radius: 16px;
+      background: rgba(16, 41, 26, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .s4-pct { font-size: 72px; line-height: 1; font-weight: 600; color: #c6f35c; letter-spacing: -0.04em; }
+    .s4-pct-lbl { font-size: 17px; color: rgba(255, 255, 255, 0.78); margin-top: 4px; }
+    .s4-bars { display: flex; flex-direction: column; gap: 18px; }
+    .s4-bar-item { display: flex; flex-direction: column; gap: 8px; }
+    .s4-bar-top { display: flex; justify-content: space-between; align-items: center; font-size: 22px; font-weight: 500; }
+    .s4-tag {
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .s4-tag.kritis { background: #d93829; color: #ffffff; }
+    .s4-tag.tinggi { background: #b45309; color: #ffffff; }
+    .s4-tag.normal { background: #3d6e0d; color: #ffffff; }
+    .s4-track { height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+    .s4-fill { height: 100%; border-radius: 5px; transform-origin: left center; }
+    .s4-fill.kritis { background: #ef4444; }
+    .s4-fill.tinggi { background: #f59e0b; }
+    .s4-fill.normal { background: #c6f35c; }
+
+    /* Right panel: Public Donation Tracker */
+    .s4-search-row {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+    .s4-input {
+      flex: 1;
+      height: 64px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 2px solid rgba(16, 41, 26, 0.2);
+      padding: 0 22px;
+      display: flex;
+      align-items: center;
+      font-size: 24px;
+      font-weight: 600;
+      color: #10291a;
+      letter-spacing: 0.06em;
+    }
+    .s4-caret {
+      display: inline-block;
+      width: 3px;
+      height: 28px;
+      background: #10291a;
+      margin-left: 3px;
+    }
+    .s4-btn {
+      height: 64px;
+      padding: 0 28px;
+      border-radius: 12px;
+      background: #10291a;
+      color: #ffffff;
+      font-size: 19px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .s4-result {
+      padding: 24px 26px;
+      border-radius: 18px;
+      background: #ffffff;
+      border: 2px solid rgba(79, 138, 18, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      box-shadow: 0 14px 30px rgba(16, 41, 26, 0.08);
+    }
+    .s4-res-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+    .s4-res-code { font-size: 16px; font-weight: 600; color: #3d6e0d; letter-spacing: 0.1em; }
+    .s4-res-title { font-size: 30px; font-weight: 600; color: #10291a; margin-top: 4px; }
+    .s4-res-meta { font-size: 18px; color: #4b5d52; margin-top: 4px; }
+    .s4-stages {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .s4-stg {
+      padding: 12px 10px;
+      border-radius: 10px;
+      background: #eef2ee;
+      border: 1px solid rgba(16, 41, 26, 0.12);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      color: #4b5d52;
+    }
+    .s4-stg.done { background: #ecf9d4; border-color: #6ea820; color: #10291a; }
+    .s4-stg.cur { background: #c6f35c; border-color: #4f8a12; color: #10291a; }
+    .sim-cursor {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      z-index: 20;
+      pointer-events: none;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25));
+    }
+
+    /* ================= SCENE 5: OUTRO ================= */
+    #s5 {
+      background: #10291a;
+      color: #ffffff;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 32px;
+      text-align: center;
+    }
+    .s5-halo {
+      position: absolute;
+      width: 980px;
+      height: 980px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(198, 243, 92, 0.22) 0%, rgba(198, 243, 92, 0.06) 42%, transparent 72%);
+      pointer-events: none;
+    }
+    .s5-lockup {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+    .s5-wordmark {
+      font-size: 112px;
+      font-weight: 600;
+      letter-spacing: -0.04em;
+      color: #ffffff;
+      line-height: 1;
+    }
+    .s5-sub {
+      position: relative;
+      z-index: 2;
+      font-size: 34px;
+      font-weight: 400;
+      color: rgba(255, 255, 255, 0.86);
+      letter-spacing: -0.01em;
+    }
+    .s5-cta {
+      position: relative;
+      z-index: 2;
+      margin-top: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 32px;
+      border-radius: 12px;
+      background: #c6f35c;
+      color: #10291a;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <!-- Persistent Top Bar (hidden in Scene 5) -->
+    <div id="top-bar" class="brand-bar">
+      <div class="brand-id" id="bar-brand">
+        <svg viewBox="0 0 256 256" width="38" height="38" aria-hidden="true">
+          <path id="bar-hex" fill="#10291a" fill-rule="evenodd" d="M128 14 L226.7 71 L226.7 185 L128 242 L29.3 185 L29.3 71 Z M202 80.7 L128 38 L54 80.7 L54 98.3 L172.2 166.5 L128 192 L54 149.3 L54 175.3 L128 218 L202 175.3 L202 157.7 L83.8 89.5 L128 64 L202 106.7 Z"/>
+          <path id="bar-s" fill="#c6f35c" d="M202 80.7 L128 38 L54 80.7 L54 98.3 L172.2 166.5 L128 192 L54 149.3 L54 175.3 L128 218 L202 175.3 L202 157.7 L83.8 89.5 L128 64 L202 106.7 Z"/>
+        </svg>
+        <span>SIGRA</span>
+      </div>
+      <div class="brand-meta mono" id="bar-meta">SIAGA SEGERA · INDONESIA</div>
+    </div>
+
+    <!-- SCENE 1: HOOK (0.00s - 3.27s) -->
+    <section id="s1" class="scene">
+      <div class="s1-grid-bg"></div>
+      <div class="s1-content">
+        <div id="s1-chip" class="chip mono">Siaga Segera · Indonesia</div>
+        <h1 class="s1-h1">
+          <span class="mask-line"><span id="s1-l1">Logistik bencana,</span></span>
+          <span class="mask-line">
+            <span id="s1-l2" class="hl-wrap">tepat sasaran.<span id="s1-hl" class="hl-bar"></span></span>
+          </span>
+        </h1>
+        <p id="s1-sub" class="s1-sub">
+          Koordinasi stok gudang, prioritas wilayah kritis, dan transparansi donasi bencana dalam satu platform.
+        </p>
+      </div>
+    </section>
+
+    <!-- SCENE 2: LIVE MAP REVEAL (3.27s - 8.74s) -->
+    <section id="s2" class="scene">
+      <div class="s2-left" id="s2-left">
+        <span class="chip mono">Peta Logistik 3D</span>
+        <h2 class="s2-h2">Pantau gudang &amp; posko dari atas.</h2>
+        <p class="s2-desc">
+          Lihat kondisi stok, jalur distribusi aktif, dan tingkat pemenuhan posko secara langsung.
+        </p>
+        <div class="s2-legend">
+          <span class="leg-pill"><i class="leg-dot" style="background:#a9dd3a"></i>Gudang Induk</span>
+          <span class="leg-pill"><i class="leg-dot" style="background:#d93829"></i>Posko Kritis</span>
+          <span class="leg-pill"><i class="leg-dot" style="background:#b45309"></i>Stok Menipis</span>
+        </div>
+        <div class="s2-hud mono">
+          CAKUPAN · INDONESIA<br />
+          6 TITIK TERHUBUNG · 5 KORIDOR DISTRIBUSI
+        </div>
+      </div>
+
+      <div class="s2-right">
+        <div class="map-frame" id="s2-map-frame">
+          <svg id="s2-svg" viewBox="0 0 1000 900"></svg>
+          <div id="s2-pins"></div>
+          <div id="s2-tip" class="map-tip" style="right: 26%; top: 44%; opacity: 0;">
+            <div class="map-tip-title">Posko Samarinda</div>
+            <div class="map-tip-meta mono">SKOR 87.4 · KRITIS</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE 3: SMART EXPIRY ALLOCATION (8.74s - 13.11s) -->
+    <section id="s3" class="scene">
+      <div class="s3-top">
+        <div class="s3-head" id="s3-head">
+          <span class="chip mono">Prioritas Kedaluwarsa</span>
+          <h2 class="s3-h2">Yang cepat kedaluwarsa, keluar duluan.</h2>
+        </div>
+      </div>
+
+      <div class="s3-steps" id="s3-steps">
+        <div class="s3-step"><span class="s3-step-n mono">01</span><span class="s3-step-t">Stok per batch</span></div>
+        <div class="s3-step"><span class="s3-step-n mono">02</span><span class="s3-step-t">Permintaan posko</span></div>
+        <div class="s3-step"><span class="s3-step-n mono">03</span><span class="s3-step-t">Persetujuan admin</span></div>
+        <div class="s3-step"><span class="s3-step-n mono">04</span><span class="s3-step-t">Alokasi otomatis</span></div>
+        <div class="s3-step"><span class="s3-step-n mono">05</span><span class="s3-step-t">Konfirmasi terima</span></div>
+      </div>
+
+      <div class="s3-body">
+        <div class="s3-counter-wrap">
+          <div class="s3-big">
+            <span id="s3-count" class="s3-num mono">0</span>
+            <span class="s3-unit">dus air mineral</span>
+          </div>
+          <p class="s3-caption">
+            Diambil otomatis dari batch dengan masa simpan terdekat sebelum menyentuh stok jangka panjang.
+          </p>
+        </div>
+
+        <div class="s3-cards">
+          <div class="batch-card pick" id="b-card-0">
+            <div class="batch-row">
+              <span class="batch-code mono">BCH-011</span>
+              <span class="batch-badge on mono" id="b-badge-0">Dipilih</span>
+            </div>
+            <div class="batch-exp">Kedaluwarsa 9 hari lagi</div>
+            <div class="batch-track"><div class="batch-fill" id="b-fill-0"></div></div>
+            <div class="batch-qty mono" id="b-qty-0">0 / 250 dus</div>
+          </div>
+
+          <div class="batch-card pick" id="b-card-1">
+            <div class="batch-row">
+              <span class="batch-code mono">BCH-014</span>
+              <span class="batch-badge on mono" id="b-badge-1">Dipilih</span>
+            </div>
+            <div class="batch-exp">Kedaluwarsa 41 hari lagi</div>
+            <div class="batch-track"><div class="batch-fill" id="b-fill-1"></div></div>
+            <div class="batch-qty mono" id="b-qty-1">0 / 400 dus</div>
+          </div>
+
+          <div class="batch-card" id="b-card-2">
+            <div class="batch-row">
+              <span class="batch-code mono">BCH-019</span>
+              <span class="batch-badge off mono">Masih lama</span>
+            </div>
+            <div class="batch-exp">Kedaluwarsa 118 hari lagi</div>
+            <div class="batch-track"><div class="batch-fill" style="transform:scaleX(0)"></div></div>
+            <div class="batch-qty mono">0 / 500 dus</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE 4: DARK PRIORITY COMMAND + PUBLIC DONATION TRACKING (13.11s - 17.47s) -->
+    <section id="s4" class="scene">
+      <div class="s4-col s4-left" id="s4-left">
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <span class="chip mono">Prioritas Wilayah</span>
+          <h2 class="s4-h2">Yang paling butuh, dikirim lebih dulu.</h2>
+        </div>
+
+        <div class="s4-stat-row">
+          <div>
+            <div id="s4-pct" class="s4-pct mono">84%</div>
+            <div class="s4-pct-lbl">Pemenuhan logistik · 7 hari terakhir</div>
+          </div>
+          <svg viewBox="0 0 220 64" width="240" height="68" aria-hidden="true">
+            <polyline id="s4-spark" fill="none" stroke="#c6f35c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"
+              pathLength="1" points="0,56 30,50 60,52 90,38 120,40 150,24 180,18 214,8" />
+            <circle id="s4-spark-dot" cx="214" cy="8" r="5" fill="#c6f35c" />
+          </svg>
+        </div>
+
+        <div class="s4-bars">
+          <div class="s4-bar-item">
+            <div class="s4-bar-top"><span>Posko Samarinda</span><span class="s4-tag kritis mono">Kritis · 87.4</span></div>
+            <div class="s4-track"><div class="s4-fill kritis" id="p-bar-0" style="width:87.4%"></div></div>
+          </div>
+          <div class="s4-bar-item">
+            <div class="s4-bar-top"><span>Posko Sebangau</span><span class="s4-tag kritis mono">Kritis · 81.2</span></div>
+            <div class="s4-track"><div class="s4-fill kritis" id="p-bar-1" style="width:81.2%"></div></div>
+          </div>
+          <div class="s4-bar-item">
+            <div class="s4-bar-top"><span>Posko Sintang</span><span class="s4-tag tinggi mono">Tinggi · 52.6</span></div>
+            <div class="s4-track"><div class="s4-fill tinggi" id="p-bar-2" style="width:52.6%"></div></div>
+          </div>
+          <div class="s4-bar-item">
+            <div class="s4-bar-top"><span>Posko Pontianak</span><span class="s4-tag normal mono">Normal · 31.9</span></div>
+            <div class="s4-track"><div class="s4-fill normal" id="p-bar-3" style="width:31.9%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="s4-col s4-right" id="s4-right">
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <span class="chip mono">Transparansi Publik</span>
+          <h2 class="s4-h2">Lacak kode donasi secara real-time.</h2>
+          <p style="font-size:20px;line-height:1.45;color:#2c4434;">
+            Warga &amp; donatur dapat memantau perjalanan bantuan dari gudang hingga diterima posko tanpa perlu login.
+          </p>
+        </div>
+
+        <div class="s4-search-row">
+          <div class="s4-input mono">
+            <span id="s4-typed"></span><span id="s4-caret" class="s4-caret"></span>
+          </div>
+          <div id="s4-lacak-btn" class="s4-btn mono">Lacak ›</div>
+        </div>
+
+        <div id="s4-result" class="s4-result">
+          <div class="s4-res-top">
+            <div>
+              <div class="s4-res-code mono">DON-2026-001</div>
+              <div class="s4-res-title">200 kg Beras Medium</div>
+              <div class="s4-res-meta">Donatur Publik · Posko GOR Segiri Samarinda</div>
+            </div>
+            <span class="chip mono" style="height:32px;font-size:13px;">Diterima Posko</span>
+          </div>
+          <div class="s4-stages">
+            <div class="s4-stg mono" id="stg-0">Diajukan</div>
+            <div class="s4-stg mono" id="stg-1">Verifikasi</div>
+            <div class="s4-stg mono" id="stg-2">Gudang</div>
+            <div class="s4-stg mono" id="stg-3">Dikirim</div>
+            <div class="s4-stg mono" id="stg-4">Diterima</div>
+          </div>
+          <div class="mono" style="font-size:14px;color:#4b5d52;padding-top:8px;border-top:1px solid rgba(16,41,26,0.1);">
+            TERKONFIRMASI PETUGAS POSKO · KONDISI BAIK 100%
+          </div>
+        </div>
+
+        <!-- Simulated Pointer Cursor -->
+        <svg id="s4-cursor" class="sim-cursor" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M6 4 L6 26 L12.5 20.5 L17 29 L20.5 27.2 L16 18.8 L24 18.8 Z" fill="#10291a" stroke="#ffffff" stroke-width="2" stroke-linejoin="round" />
+        </svg>
+      </div>
+    </section>
+
+    <!-- SCENE 5: OUTRO (17.47s - 20.00s) -->
+    <section id="s5" class="scene">
+      <div id="s5-halo" class="s5-halo"></div>
+      <div id="s5-lockup" class="s5-lockup">
+        <svg viewBox="0 0 256 256" width="124" height="124" aria-hidden="true">
+          <path fill="#c6f35c" fill-rule="evenodd" d="M128 14 L226.7 71 L226.7 185 L128 242 L29.3 185 L29.3 71 Z M202 80.7 L128 38 L54 80.7 L54 98.3 L172.2 166.5 L128 192 L54 149.3 L54 175.3 L128 218 L202 175.3 L202 157.7 L83.8 89.5 L128 64 L202 106.7 Z"/>
+          <path fill="#10291a" d="M202 80.7 L128 38 L54 80.7 L54 98.3 L172.2 166.5 L128 192 L54 149.3 L54 175.3 L128 218 L202 175.3 L202 157.7 L83.8 89.5 L128 64 L202 106.7 Z"/>
+        </svg>
+        <span class="s5-wordmark">SIGRA</span>
+      </div>
+      <div id="s5-sub" class="s5-sub">Siaga Segera · Logistik Bencana Indonesia</div>
+      <div id="s5-cta" class="s5-cta mono">Peta 3D · Prioritas Wilayah · Transparan</div>
+    </section>
+  </div>
+
+  <script src="assets/audio-energy.js"></script>
+  <script src="assets/kalimantan-path.js"></script>
+  <script>
+    const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+    const seg = (t, a, b) => clamp((t - a) / (b - a));
+    const easeOutExpo = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
+    const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+    const easeOutBack = (x) => {
+      const c1 = 1.70158, c3 = c1 + 1;
+      return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+    };
+
+    // Build Kalimantan map SVG once from real KALIMANTAN_HOLES
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const SCALE = 86;
+    const proj = (lon, lat) => [r1(62 + (lon - 108.8187) * SCALE), r1(40 + (4.401 - lat) * SCALE)];
+    const islandD = window.KALIMANTAN_HOLES
+      .map((ring) => 'M' + ring.map(([lon, lat]) => proj(lon, lat).join(' ')).join('L') + 'Z')
+      .join('');
+
+    function curve(points, bend = 0.18) {
+      const p = points.map(([lon, lat]) => proj(lon, lat));
+      let d = `M${p[0][0]} ${p[0][1]}`;
+      for (let i = 1; i < p.length; i++) {
+        const [ax, ay] = p[i - 1], [bx, by] = p[i];
+        const cx = r1((ax + bx) / 2 - (by - ay) * bend), cy = r1((ay + by) / 2 + (bx - ax) * bend);
+        d += ` Q${cx} ${cy} ${bx} ${by}`;
+      }
+      return d;
+    }
+
+    const CITY = {
+      samarinda: [117.15, -0.5],
+      balikpapan: [116.83, -1.27],
+      banjarmasin: [114.59, -3.32],
+      palangkaraya: [113.92, -2.21],
+      sintang: [111.49, 0.07],
+      pontianak: [109.34, -0.02],
+    };
+
+    const PINS = [
+      { id: 1, at: CITY.samarinda, tone: 'kritis', beat: 5.34 },
+      { id: 2, at: CITY.balikpapan, tone: 'aman', beat: 4.39 },
+      { id: 3, at: CITY.banjarmasin, tone: 'aman', beat: 4.39 },
+      { id: 4, at: CITY.palangkaraya, tone: 'kritis', beat: 4.91 },
+      { id: 5, at: CITY.sintang, tone: 'menipis', beat: 4.91 },
+      { id: 6, at: CITY.pontianak, tone: 'aman', beat: 5.34 },
+    ].map((p) => { const [x, y] = proj(...p.at); return { ...p, x, y }; });
+
+    const ROUTES = [
+      { d: curve([CITY.balikpapan, CITY.samarinda], 0.22), color: '#d93829' },
+      { d: curve([CITY.balikpapan, CITY.banjarmasin], 0.14), color: '#c6f35c' },
+      { d: curve([CITY.banjarmasin, CITY.palangkaraya], -0.14), color: '#d93829' },
+      { d: curve([CITY.palangkaraya, CITY.sintang], 0.10), color: '#c6f35c' },
+      { d: curve([CITY.pontianak, CITY.sintang], -0.12), color: '#c6f35c' },
+    ];
+
+    const s2Svg = document.getElementById('s2-svg');
+    const mix = (a, b, t) => Math.round(a + (b - a) * t);
+    const cliffHtml = Array.from({ length: 5 }, (_, i) => {
+      const t = i / 4;
+      const y = (i + 1) * 10;
+      const c = `rgb(${mix(44, 14, t)},${mix(68, 27, t)},${mix(52, 19, t)})`;
+      return `<path d="${islandD}" fill="${c}" transform="translate(0 ${y})" />`;
+    }).reverse().join('');
+
+    const routesHtml = ROUTES.map((r, i) => `
+      <path id="rt-glow-${i}" d="${r.d}" fill="none" stroke="${r.color}" stroke-width="11" stroke-linecap="round" opacity="0.18" pathLength="1" />
+      <path id="rt-${i}" d="${r.d}" fill="none" stroke="${r.color}" stroke-width="4.2" stroke-linecap="round" pathLength="1" />
+    `).join('');
+
+    s2Svg.innerHTML = `
+      <defs>
+        <linearGradient id="m-moss" x1="0" y1="0" x2="0.4" y2="1">
+          <stop offset="0%" stop-color="#84a842" />
+          <stop offset="55%" stop-color="#567530" />
+          <stop offset="100%" stop-color="#2d4a26" />
+        </linearGradient>
+        <radialGradient id="m-sh" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#10291a" stop-opacity="0.24" />
+          <stop offset="65%" stop-color="#10291a" stop-opacity="0.08" />
+          <stop offset="100%" stop-color="#10291a" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+      <ellipse cx="500" cy="855" rx="400" ry="52" fill="url(#m-sh)" />
+      ${cliffHtml}
+      <path d="${islandD}" fill="url(#m-moss)" />
+      <path d="${islandD}" fill="none" stroke="#c6f35c" stroke-opacity="0.58" stroke-width="2.2" />
+      ${routesHtml}
+    `;
+
+    const pinsBox = document.getElementById('s2-pins');
+    pinsBox.innerHTML = PINS.map((p, i) => `
+      <div id="mpin-${i}" class="map-pin ${p.tone}" style="left:${p.x / 10}%;top:${p.y / 9}%;">+</div>
+    `).join('');
+
+    function getEnergy(t) {
+      const idx = Math.max(0, Math.min(window.AUDIO_ENERGY.length - 1, Math.round(t * 30)));
+      return window.AUDIO_ENERGY[idx] || 0;
+    }
+
+    const $ = (id) => document.getElementById(id);
+
+    // Pure function of time t in [0, 20.0)
+    window.renderFrame = function renderFrame(t) {
+      const energy = getEnergy(t);
+
+      // Determine active scene (strict display:none for inactive scenes; beat-locked cuts)
+      // Scene 1: 0.00 - 3.27
+      // Scene 2: 3.27 - 8.74  (// beat-locked: 8.74s)
+      // Scene 3: 8.74 - 13.11 (// beat-locked: 13.11s)
+      // Scene 4: 13.11 - 17.47 (// beat-locked: 17.47s)
+      // Scene 5: 17.47 - 20.00
+      const activeIdx = t < 3.27 ? 1 : t < 8.74 ? 2 : t < 13.11 ? 3 : t < 17.47 ? 4 : 5;
+      for (let i = 1; i <= 5; i++) {
+        $(`s${i}`).classList.toggle('active', i === activeIdx);
+      }
+
+      // Top bar theme
+      const topBar = $('top-bar');
+      if (activeIdx === 5) {
+        topBar.style.display = 'none';
+      } else {
+        topBar.style.display = 'flex';
+        const isDark = activeIdx === 4;
+        $('bar-brand').style.color = isDark ? '#ffffff' : '#10291a';
+        $('bar-meta').style.color = isDark ? 'rgba(255,255,255,0.68)' : '#4b5d52';
+        $('bar-hex').setAttribute('fill', isDark ? '#c6f35c' : '#10291a');
+        $('bar-s').setAttribute('fill', isDark ? '#10291a' : '#c6f35c');
+      }
+
+      // ================= SCENE 1 =================
+      if (activeIdx === 1) {
+        const out = seg(t, 3.02, 3.25);
+        $('s1').style.opacity = 1 - out;
+
+        const cIn = easeOutCubic(seg(t, 0.12, 0.50));
+        $('s1-chip').style.opacity = cIn;
+        $('s1-chip').style.transform = `translateY(${(1 - cIn) * 20}px)`;
+
+        // beat-grid: 0.56s
+        const l1 = easeOutExpo(seg(t, 0.45, 0.98));
+        $('s1-l1').style.transform = `translateY(${(1 - l1) * 115}%)`;
+
+        const l2 = easeOutExpo(seg(t, 0.62, 1.16));
+        $('s1-l2').style.transform = `translateY(${(1 - l2) * 115}%)`;
+
+        const hl = easeOutCubic(seg(t, 1.05, 1.55));
+        $('s1-hl').style.transform = `scaleX(${hl})`;
+
+        const sub = easeOutCubic(seg(t, 1.09, 1.58));
+        $('s1-sub').style.opacity = sub;
+        $('s1-sub').style.transform = `translateY(${(1 - sub) * 24}px)`;
+      }
+
+      // ================= SCENE 2 =================
+      if (activeIdx === 2) {
+        const sIn = easeOutCubic(seg(t, 3.27, 3.55));
+        const sOut = seg(t, 8.52, 8.74);
+        $('s2').style.opacity = sIn * (1 - sOut);
+
+        const leftIn = easeOutExpo(seg(t, 3.32, 3.95));
+        $('s2-left').style.opacity = leftIn;
+        $('s2-left').style.transform = `translateY(${(1 - leftIn) * 32}px)`;
+
+        const mapIn = easeOutExpo(seg(t, 3.35, 4.15));
+        const bob = Math.sin((t - 3.27) * 1.4) * 6;
+        $('s2-map-frame').style.opacity = mapIn;
+        $('s2-map-frame').style.transform = `translateY(${(1 - mapIn) * 44 + bob}px) scale(${0.93 + 0.07 * mapIn})`;
+
+        // Routes draw cleanly
+        ROUTES.forEach((_, i) => {
+          const p = easeOutCubic(seg(t, 3.85 + i * 0.16, 4.65 + i * 0.16));
+          const el = $(`rt-${i}`);
+          const gl = $(`rt-glow-${i}`);
+          el.style.strokeDasharray = '1';
+          el.style.strokeDashoffset = String(1 - p);
+          gl.style.strokeDasharray = '1';
+          gl.style.strokeDashoffset = String(1 - p);
+          gl.style.opacity = String(0.14 + energy * 0.14);
+        });
+
+        // Pins pop on beat-grid (4.39s, 4.91s, 5.34s)
+        PINS.forEach((p, i) => {
+          const k = seg(t, p.beat - 0.05, p.beat + 0.30);
+          const sc = k > 0 ? easeOutBack(k) : 0;
+          const el = $(`mpin-${i}`);
+          el.style.opacity = k > 0 ? 1 : 0;
+          el.style.transform = `scale(${sc})`;
+        });
+
+        // Posko Samarinda critical tooltip pops at 6.00s beat
+        const tipK = easeOutBack(seg(t, 5.98, 6.38));
+        const tipAlpha = seg(t, 5.98, 6.22);
+        $('s2-tip').style.opacity = tipAlpha;
+        $('s2-tip').style.transform = `translateY(${(1 - tipK) * 18}px) scale(${0.92 + 0.08 * tipK})`;
+      }
+
+      // ================= SCENE 3 =================
+      if (activeIdx === 3) {
+        // beat-locked: 8.74s
+        const sIn = easeOutCubic(seg(t, 8.74, 9.02));
+        const sOut = seg(t, 12.90, 13.11);
+        $('s3').style.opacity = sIn * (1 - sOut);
+
+        const hIn = easeOutExpo(seg(t, 8.76, 9.32));
+        $('s3-head').style.opacity = hIn;
+        $('s3-head').style.transform = `translateY(${(1 - hIn) * 28}px)`;
+
+        // Counter rolls 0 -> 250 -> 600 matching batches
+        const b0 = easeOutCubic(seg(t, 9.55, 10.35));
+        const b1 = easeOutCubic(seg(t, 10.35, 11.20));
+        const totalDus = Math.round(b0 * 250 + b1 * 350);
+        $('s3-count').textContent = String(totalDus);
+
+        // beat-grid: card 0 at 9.29s, card 1 at 9.83s, card 2 at 10.37s
+        const c0 = easeOutExpo(seg(t, 9.25, 9.70));
+        $('b-card-0').style.opacity = c0;
+        $('b-card-0').style.transform = `translateX(${(1 - c0) * 60}px)`;
+        $('b-fill-0').style.transform = `scaleX(${b0})`;
+        $('b-qty-0').textContent = `${Math.round(b0 * 250)} / 250 dus`;
+        $('b-badge-0').style.opacity = seg(t, 10.15, 10.35);
+
+        const c1 = easeOutExpo(seg(t, 9.80, 10.25));
+        $('b-card-1').style.opacity = c1;
+        $('b-card-1').style.transform = `translateX(${(1 - c1) * 60}px)`;
+        $('b-fill-1').style.transform = `scaleX(${b1 * (350 / 400)})`;
+        $('b-qty-1').textContent = `${Math.round(b1 * 350)} / 400 dus`;
+        $('b-badge-1').style.opacity = seg(t, 10.95, 11.15);
+
+        const c2 = easeOutExpo(seg(t, 10.35, 10.80));
+        const c2Dim = 1 - 0.52 * seg(t, 11.10, 11.50);
+        $('b-card-2').style.opacity = c2 * c2Dim;
+        $('b-card-2').style.transform = `translateX(${(1 - c2) * 60}px)`;
+      }
+
+      // ================= SCENE 4 =================
+      if (activeIdx === 4) {
+        // beat-locked: 13.11s
+        const sIn = easeOutCubic(seg(t, 13.11, 13.42));
+        const sOut = seg(t, 17.24, 17.47);
+        $('s4').style.opacity = sIn * (1 - sOut);
+
+        const lIn = easeOutExpo(seg(t, 13.14, 13.70));
+        $('s4-left').style.transform = `translateY(${(1 - lIn) * 32}px)`;
+        $('s4-right').style.transform = `translateY(${(1 - lIn) * 44}px)`;
+
+        // Priority bars & sparkline
+        const sp = easeOutCubic(seg(t, 13.40, 14.50));
+        $('s4-spark').style.strokeDasharray = '1';
+        $('s4-spark').style.strokeDashoffset = String(1 - sp);
+        $('s4-spark-dot').style.opacity = seg(t, 14.35, 14.55);
+        $('s4-pct').textContent = `${Math.round(84 * sp)}%`;
+
+        for (let i = 0; i < 4; i++) {
+          const bk = easeOutExpo(seg(t, 13.45 + i * 0.14, 14.35 + i * 0.14));
+          $(`p-bar-${i}`).style.transform = `scaleX(${bk})`;
+        }
+
+        // Simulated typing: "DON-2026-001" (13.45s -> 14.30s)
+        const codeStr = 'DON-2026-001';
+        const chars = Math.floor(seg(t, 13.45, 14.32) * codeStr.length);
+        $('s4-typed').textContent = codeStr.slice(0, chars);
+        $('s4-caret').style.opacity = t < 14.70 && Math.floor(t * 4) % 2 === 0 ? 1 : 0;
+
+        // Simulated cursor glides to Lacak button & clicks at 14.73s (// beat-grid: 14.73s)
+        const curMove = easeOutCubic(seg(t, 14.15, 14.68));
+        const clickPress = seg(t, 14.70, 14.76) * (1 - seg(t, 14.78, 14.88));
+        const curX = 480 + curMove * 245;
+        const curY = 470 - curMove * 168;
+        $('s4-cursor').style.left = `${curX}px`;
+        $('s4-cursor').style.top = `${curY}px`;
+        $('s4-cursor').style.opacity = seg(t, 14.05, 14.25) * (1 - seg(t, 15.60, 15.95));
+        $('s4-cursor').style.transform = `scale(${1 - clickPress * 0.18})`;
+        $('s4-lacak-btn').style.transform = `scale(${1 - clickPress * 0.06})`;
+        $('s4-lacak-btn').style.background = clickPress > 0.2 ? '#2c4434' : '#10291a';
+
+        // Result card pops after click at 14.78s
+        const resIn = easeOutBack(seg(t, 14.76, 15.22));
+        $('s4-result').style.opacity = seg(t, 14.76, 14.98);
+        $('s4-result').style.transform = `translateY(${(1 - resIn) * 26}px)`;
+
+        // 5 stages illuminate smoothly
+        for (let i = 0; i < 5; i++) {
+          const stgEl = $(`stg-${i}`);
+          const lit = t >= 14.95 + i * 0.14;
+          stgEl.classList.toggle('done', lit && i < 4);
+          stgEl.classList.toggle('cur', lit && i === 4);
+        }
+      }
+
+      // ================= SCENE 5 =================
+      if (activeIdx === 5) {
+        // beat-locked: 17.47s
+        const sIn = easeOutCubic(seg(t, 17.47, 17.75));
+        $('s5').style.opacity = sIn;
+
+        // Subtle audio-reactive lime halo breathing
+        const haloScale = 0.94 + energy * 0.14;
+        $('s5-halo').style.transform = `scale(${haloScale})`;
+        $('s5-halo').style.opacity = String(0.72 + energy * 0.28);
+
+        const lk = easeOutExpo(seg(t, 17.47, 18.02));
+        $('s5-lockup').style.opacity = lk;
+        $('s5-lockup').style.transform = `translateY(${(1 - lk) * 32}px) scale(${0.92 + 0.08 * lk})`;
+
+        // beat-grid: 18.02s
+        const sub = easeOutCubic(seg(t, 18.00, 18.45));
+        $('s5-sub').style.opacity = sub;
+        $('s5-sub').style.transform = `translateY(${(1 - sub) * 20}px)`;
+
+        // beat-locked: 18.56s
+        const cta = easeOutBack(seg(t, 18.54, 18.96));
+        $('s5-cta').style.opacity = seg(t, 18.54, 18.80);
+        $('s5-cta').style.transform = `translateY(${(1 - cta) * 18}px) scale(${0.94 + 0.06 * cta})`;
+      }
+    };
+
+    // Default static render for browser preview at strongest settled moment
+    window.renderFrame(6.60);
+  </script>
+</body>
+</html>
