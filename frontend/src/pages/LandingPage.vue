@@ -1,14 +1,15 @@
 <script setup>
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 import {
   Boxes, ClipboardList, Truck, Hourglass, BellRing, Gauge,
-  ShieldCheck, Warehouse, Tent, HandHeart, Menu, X,
+  ShieldCheck, Warehouse, Tent, HandHeart, Menu, X, Search, ArrowRight, CheckCircle2,
 } from 'lucide-vue-next'
 import { useAuthStore } from '../stores/auth'
+import { fetchSigraOverview } from '../api/sigraApi'
 import { KALIMANTAN_HOLES } from '../data/kalimantanGeo'
 import SigraLogo from '../components/SigraLogo.vue'
 
@@ -42,8 +43,8 @@ function onKeydown(e) {
   }
 }
 
-/* ================= DATA (contoh) ================= */
-const steps = ['Barang masuk', 'Stok per batch', 'Permintaan', 'Persetujuan', 'Distribusi FEFO', 'Diterima', 'Laporan']
+/* ================= DATA (live + fallback) ================= */
+const steps = ['Barang masuk', 'Stok per batch', 'Permintaan', 'Persetujuan', 'Distribusi prioritas', 'Diterima', 'Laporan']
 
 const batches = [
   { code: 'BCH-011', left: 'Kedaluwarsa 9 hari lagi', qty: 250, take: 250 },
@@ -63,24 +64,63 @@ const features = [
   { icon: Boxes, t: 'Stok per batch', d: 'Tiap barang masuk tercatat per batch, lengkap dengan tanggal kedaluwarsa.' },
   { icon: ClipboardList, t: 'Permintaan posko', d: 'Posko mengajukan kebutuhan, admin menyetujui atau menolak.' },
   { icon: Truck, t: 'Distribusi & transfer', d: 'Kirim stok ke posko atau antargudang, lengkap dengan surat jalan.' },
-  { icon: Hourglass, t: 'Alokasi FEFO', d: 'Batch yang paling cepat kedaluwarsa otomatis diambil lebih dulu.' },
+  { icon: Hourglass, t: 'Prioritas kedaluwarsa', d: 'Batch yang paling cepat kedaluwarsa otomatis dipilih keluar lebih dulu.' },
   { icon: BellRing, t: 'Peringatan stok', d: 'Notifikasi saat stok menipis atau batch hampir kedaluwarsa.' },
   { icon: Gauge, t: 'Skor prioritas', d: 'Skor 0–100 menentukan posko mana yang dikirimi lebih dulu.' },
 ]
 
 const actors = [
-  { icon: ShieldCheck, t: 'Admin BPBD', d: 'Menyetujui permintaan, menetapkan prioritas, dan mengawasi seluruh data.' },
-  { icon: Warehouse, t: 'Petugas gudang', d: 'Mencatat stok masuk, memproses distribusi, dan mencatat disposal.' },
-  { icon: Tent, t: 'Petugas posko', d: 'Mengajukan permintaan, konfirmasi penerimaan, dan data pengungsi.' },
-  { icon: HandHeart, t: 'Warga & donatur', d: 'Berdonasi, melacak kode donasi, dan memantau transparansi.' },
+  { icon: ShieldCheck, t: 'Admin BPBD', d: 'Menyetujui permintaan, menetapkan prioritas, dan mengawasi seluruh data.', to: '/login', cta: 'Masuk portal admin' },
+  { icon: Warehouse, t: 'Petugas gudang', d: 'Mencatat stok masuk, memproses distribusi, dan mengelola barang rusak.', to: '/login', cta: 'Masuk portal gudang' },
+  { icon: Tent, t: 'Petugas posko', d: 'Mengajukan permintaan, konfirmasi penerimaan, dan data pengungsi.', to: '/login', cta: 'Masuk portal posko' },
+  { icon: HandHeart, t: 'Warga & donatur', d: 'Berdonasi, melacak kode donasi, dan memantau transparansi.', to: '/daftar', cta: 'Mulai berdonasi' },
 ]
 
-const stats = [
-  { to: 7, label: 'Tahap alur FEFO' },
-  { to: 100, label: 'Skala skor prioritas' },
-  { to: 4, label: 'Peran terisolasi' },
-  { to: 5, label: 'Tahap lacak donasi' },
+const liveCounts = ref({
+  posko: 12,
+  gudang: 5,
+  pengungsi: 2630,
+  donasi: 28,
+})
+
+const stats = computed(() => [
+  { to: liveCounts.value.posko, label: 'Posko aktif terpantau' },
+  { to: liveCounts.value.gudang, label: 'Gudang logistik terhubung' },
+  { to: liveCounts.value.pengungsi, label: 'Pengungsi terdata' },
+  { to: liveCounts.value.donasi, label: 'Donasi warga terlacak' },
+])
+
+/* Quick Lacak Donasi (Publik tanpa login) */
+const DONATION_STAGES = ['Diajukan', 'Diverifikasi', 'Masuk Gudang', 'Didistribusikan', 'Diterima Posko']
+const SAMPLE_DONATIONS = [
+  { code: 'DON-2026-001', donorName: 'Hendra Wijaya', commodity: 'Beras Medium', qty: 200, unit: 'kg', target: 'Posko GOR Segiri Samarinda', stageIndex: 4, status: 'diterima posko', updatedAt: '2026-12-12 10:00' },
+  { code: 'DON-2026-006', donorName: 'Nadia Putri', commodity: 'Selimut Tebal', qty: 150, unit: 'pcs', target: 'Posko Samarinda Seberang', stageIndex: 3, status: 'didistribusikan', updatedAt: '2026-12-14 09:20' },
+  { code: 'DON-2026-024', donorName: 'Hamba Allah (Anonim)', commodity: 'Popok Bayi', qty: 70, unit: 'pak', target: 'Posko Balai Kota Banjarmasin', stageIndex: 0, status: 'diajukan', updatedAt: '2026-12-16 11:30' },
 ]
+const publicDonations = ref([...SAMPLE_DONATIONS])
+const trackCode = ref('')
+const trackResult = ref(null)
+const trackError = ref('')
+
+function cariDonasi(codeArg = null) {
+  const query = (typeof codeArg === 'string' ? codeArg : trackCode.value).trim().toUpperCase()
+  if (typeof codeArg === 'string') trackCode.value = query
+  trackError.value = ''
+  if (!query) {
+    trackResult.value = null
+    trackError.value = 'Masukkan kode donasi terlebih dahulu (contoh: DON-2026-001).'
+    return
+  }
+  const found = publicDonations.value.find((d) => String(d.code || '').toUpperCase() === query)
+  if (!found) {
+    trackResult.value = null
+    trackError.value = `Kode donasi "${query}" tidak ditemukan. Periksa kembali kode atau coba contoh di bawah.`
+    return
+  }
+  trackResult.value = found
+}
+
+const fmtNum = (n) => Number(n || 0).toLocaleString('id-ID')
 
 const statement = 'Dari data tersebar ke distribusi yang cepat, tepat, dan transparan.'.split(' ')
 
@@ -218,10 +258,10 @@ function countUp(el, vars = {}) {
   el.textContent = '0'
   return gsap.to(o, {
     v: Number(el.dataset.to),
-    duration: 1.6,
+    duration: 1.4,
     ease: 'power2.out',
     ...vars,
-    onUpdate: () => { el.textContent = Math.round(o.v) },
+    onUpdate: () => { el.textContent = fmtNum(Math.round(o.v)) },
   })
 }
 
@@ -308,7 +348,7 @@ function buildDesktop(q) {
 
   const tl = gsap.timeline({
     defaults: { ease: 'none' },
-    scrollTrigger: { trigger: q('.fefo-sec')[0], start: 'top top', end: '+=1150', pin: true, scrub: 0.6, anticipatePin: 1 },
+    scrollTrigger: { trigger: q('.fefo-sec')[0], start: 'top top', end: '+=760', pin: true, scrub: 0.5, anticipatePin: 1 },
   })
   // langkah 1–5 menyala sampai "Distribusi FEFO"
   tl.to(fill, { scaleX: 4 / n, duration: 4 }, 0)
@@ -346,6 +386,27 @@ function buildMobile(q) {
 }
 
 onMounted(() => {
+  // Muat angka publik & daftar donasi terbaru dari backend (non-blocking, fallback jika offline)
+  fetchSigraOverview()
+    .then((ov) => {
+      if (!ov) return
+      const locs = ov.locations || []
+      const poskoCount = locs.filter((l) => l.type === 'posko').length
+      const gudangCount = locs.filter((l) => l.type === 'gudang').length
+      const totalPengungsi = locs.reduce((s, l) => s + Number(l.refugees?.total || 0), 0)
+      const dons = ov.donations || []
+      if (poskoCount > 0) {
+        liveCounts.value = {
+          posko: poskoCount,
+          gudang: gudangCount,
+          pengungsi: totalPengungsi,
+          donasi: dons.length,
+        }
+      }
+      if (dons.length) publicDonations.value = dons
+    })
+    .catch(() => { /* fallback angka & sampel tetap tampil */ })
+
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   if (!reduce) {
     lenis = new Lenis({ duration: 1.1 })
@@ -397,10 +458,11 @@ onBeforeUnmount(() => {
         <span>SIGRA</span>
       </a>
       <div class="menu">
-        <a href="#alur" @click.prevent="jump('alur')">Alur FEFO</a>
+        <a href="#alur" @click.prevent="jump('alur')">Alur Distribusi</a>
         <a href="#prioritas" @click.prevent="jump('prioritas')">Prioritas</a>
         <a href="#fitur" @click.prevent="jump('fitur')">Fitur</a>
         <a href="#peran" @click.prevent="jump('peran')">Peran</a>
+        <a href="#lacak" @click.prevent="jump('lacak')">Lacak Donasi</a>
       </div>
       <div class="nav-actions">
         <RouterLink v-if="auth.isLoggedIn" to="/dashboard" class="login-btn">Dashboard</RouterLink>
@@ -431,10 +493,11 @@ onBeforeUnmount(() => {
       role="region"
       aria-label="Menu navigasi seluler"
     >
-      <a href="#alur" @click.prevent="jump('alur')">Alur FEFO</a>
+      <a href="#alur" @click.prevent="jump('alur')">Alur Distribusi</a>
       <a href="#prioritas" @click.prevent="jump('prioritas')">Prioritas</a>
       <a href="#fitur" @click.prevent="jump('fitur')">Fitur</a>
       <a href="#peran" @click.prevent="jump('peran')">Peran</a>
+      <a href="#lacak" @click.prevent="jump('lacak')">Lacak Donasi</a>
       <div class="mobile-nav-cta">
         <RouterLink v-if="auth.isLoggedIn" to="/dashboard" class="login-btn" @click="mobileMenuOpen = false">Dashboard</RouterLink>
         <RouterLink v-else to="/login" class="login-btn" @click="mobileMenuOpen = false">Masuk</RouterLink>
@@ -448,23 +511,24 @@ onBeforeUnmount(() => {
     <!-- HERO -->
     <header id="top" class="hero">
       <div class="hero-copy">
-        <span class="chip">Siaga Segera · Studi Kasus Kalimantan</span>
+        <span class="chip">Siaga Segera · Indonesia</span>
         <h1>
           <span class="ln"><span>Logistik</span></span>
           <span class="ln"><span>bencana,</span></span>
           <span class="ln"><span class="hl">tepat sasaran.</span></span>
         </h1>
-        <p class="lead">Stok, distribusi, dan donasi bencana terpadu dalam satu basis data relasional.</p>
+        <p class="lead">Stok, distribusi, dan donasi bencana Indonesia dalam satu platform terpadu.</p>
         <div class="hero-cta">
           <button type="button" class="cta solid" @click="goMap">
             <span>Buka peta 3D</span><span class="cta-box" aria-hidden="true">›</span>
           </button>
           <RouterLink v-if="auth.isLoggedIn" to="/dashboard" class="cta quiet">Dashboard {{ auth.firstName }}</RouterLink>
           <RouterLink v-else to="/daftar" class="cta quiet">Daftar donatur</RouterLink>
+          <a href="#lacak" class="cta quiet" @click.prevent="jump('lacak')">Lacak donasi</a>
         </div>
         <div class="hud">
-          <pre class="mono">CAKUPAN · KALIMANTAN
-ARSITEKTUR LOGISTIK NASIONAL
+          <pre class="mono">CAKUPAN · INDONESIA
+SISTEM LOGISTIK NASIONAL
 LAT 0.5170° S · LON 117.145° E</pre>
         </div>
       </div>
@@ -567,7 +631,7 @@ LAT 0.5170° S · LON 117.145° E</pre>
     <!-- ANGKA -->
     <section id="angka" class="strip">
       <div v-for="s in stats" :key="s.label" class="strip-i" data-rv>
-        <div class="strip-n"><span class="cnt" :data-to="s.to">{{ s.to }}</span></div>
+        <div class="strip-n"><span class="cnt" :data-to="s.to">{{ fmtNum(s.to) }}</span></div>
         <div class="strip-l">{{ s.label }}</div>
       </div>
     </section>
@@ -580,10 +644,10 @@ LAT 0.5170° S · LON 117.145° E</pre>
       </h2>
     </section>
 
-    <!-- ALUR FEFO -->
+    <!-- ALUR DISTRIBUSI -->
     <section id="alur" class="sec fefo-sec">
       <div class="sec-head">
-        <span class="chip" data-rv>Alur FEFO</span>
+        <span class="chip" data-rv>Prioritas kedaluwarsa</span>
         <h2 data-rv>Yang cepat kedaluwarsa, keluar duluan.</h2>
       </div>
 
@@ -672,11 +736,82 @@ LAT 0.5170° S · LON 117.145° E</pre>
         <h2 data-rv>Tiap peran, datanya sendiri.</h2>
       </div>
       <div class="cards four">
-        <article v-for="a in actors" :key="a.t" class="card alt" data-rv>
+        <RouterLink v-for="a in actors" :key="a.t" :to="a.to" class="card alt card-link" data-rv>
           <span class="card-ic" aria-hidden="true"><component :is="a.icon" :size="22" :stroke-width="1.8" /></span>
           <h3 class="card-t">{{ a.t }}</h3>
           <p class="card-d">{{ a.d }}</p>
-        </article>
+          <span class="card-cta mono">
+            <span>{{ a.cta }}</span>
+            <ArrowRight :size="14" aria-hidden="true" />
+          </span>
+        </RouterLink>
+      </div>
+    </section>
+
+    <!-- LACAK DONASI CEPAT (PUBLIK TANPA LOGIN) -->
+    <section id="lacak" class="sec track-sec">
+      <div class="track-box" data-rv>
+        <div class="track-head">
+          <span class="chip">Transparansi publik</span>
+          <h2>Lacak kode donasi tanpa perlu masuk.</h2>
+          <p class="track-sub">Masukkan kode donasi untuk memantau status bantuan secara real-time dari pengajuan hingga diterima posko.</p>
+        </div>
+
+        <form class="track-form" @submit.prevent="cariDonasi()">
+          <label for="track-input" class="sr-only">Kode donasi</label>
+          <div class="track-input-wrap">
+            <Search :size="18" class="track-ic" aria-hidden="true" />
+            <input
+              id="track-input"
+              v-model="trackCode"
+              type="text"
+              class="track-input"
+              placeholder="Contoh: DON-2026-001"
+              autocomplete="off"
+            />
+          </div>
+          <button type="submit" class="cta solid">
+            <span>Lacak sekarang</span><span class="cta-box" aria-hidden="true">›</span>
+          </button>
+        </form>
+
+        <div class="track-samples">
+          <span class="mono muted">Coba kode:</span>
+          <button
+            v-for="s in publicDonations.slice(0, 3)"
+            :key="s.code"
+            type="button"
+            class="sample-pill mono"
+            @click="cariDonasi(s.code)"
+          >
+            {{ s.code }}
+          </button>
+        </div>
+
+        <p v-if="trackError" class="track-err" role="alert">{{ trackError }}</p>
+
+        <div v-if="trackResult" class="track-card" role="status" aria-live="polite">
+          <div class="track-card-top">
+            <div>
+              <span class="mono track-code">{{ trackResult.code }}</span>
+              <h3>{{ fmtNum(trackResult.qty) }} {{ trackResult.unit }} {{ trackResult.commodity }}</h3>
+              <p class="muted">Donatur: <b>{{ trackResult.donorName }}</b> · Tujuan: <b>{{ trackResult.target }}</b></p>
+            </div>
+            <span class="chip">{{ trackResult.status }}</span>
+          </div>
+          <ol class="track-steps" aria-label="Tahapan donasi">
+            <li
+              v-for="(lbl, idx) in DONATION_STAGES"
+              :key="lbl"
+              class="track-step"
+              :class="{ done: idx <= (trackResult.stageIndex ?? 0), cur: idx === (trackResult.stageIndex ?? 0) }"
+            >
+              <CheckCircle2 :size="15" aria-hidden="true" />
+              <span class="mono">{{ lbl }}</span>
+            </li>
+          </ol>
+          <p v-if="trackResult.updatedAt" class="mono muted track-time">Terakhir diperbarui: {{ trackResult.updatedAt }}</p>
+        </div>
       </div>
     </section>
 
@@ -685,7 +820,7 @@ LAT 0.5170° S · LON 117.145° E</pre>
       <div class="end-in">
         <span class="chip" data-rv>Peta diorama 3D</span>
         <h2>
-          <span class="ln"><span>Pantau Kalimantan</span></span>
+          <span class="ln"><span>Pantau Indonesia</span></span>
           <span class="ln"><span>dari atas.</span></span>
         </h2>
         <button type="button" class="cta solid" data-rv @click="goMap">
@@ -695,7 +830,31 @@ LAT 0.5170° S · LON 117.145° E</pre>
     </section>
     </main>
 
-    <footer class="foot mono">SIGRA · Siaga Segera · Proyek UAS Basis Data</footer>
+    <footer class="foot">
+      <div class="foot-grid">
+        <div class="foot-brand">
+          <a class="logo" href="#top" @click.prevent="jump('top')">
+            <SigraLogo :size="24" />
+            <span>SIGRA</span>
+          </a>
+          <p>Siaga Segera — Platform terpadu manajemen stok, distribusi prioritas, dan transparansi donasi bencana di Indonesia.</p>
+        </div>
+        <div class="foot-col">
+          <span class="foot-h mono">Navigasi</span>
+          <a href="#alur" @click.prevent="jump('alur')">Alur Distribusi</a>
+          <a href="#prioritas" @click.prevent="jump('prioritas')">Prioritas Wilayah</a>
+          <a href="#lacak" @click.prevent="jump('lacak')">Lacak Donasi</a>
+          <RouterLink to="/peta">Peta Interaktif 3D</RouterLink>
+        </div>
+        <div class="foot-col">
+          <span class="foot-h mono">Akses Portal</span>
+          <RouterLink to="/login">Masuk Portal Petugas &amp; Admin</RouterLink>
+          <RouterLink to="/daftar">Daftar sebagai Donatur</RouterLink>
+          <span class="foot-meta mono">Transparan · Real-Time · Indonesia</span>
+        </div>
+      </div>
+      <div class="foot-bot mono">SIGRA · Siaga Segera · Manajemen Logistik Tanggap Darurat Indonesia</div>
+    </footer>
   </div>
 </template>
 
@@ -928,17 +1087,71 @@ h1, h2, h3, h4, p, ul { margin: 0; }
   transition: background 0.4s var(--ease), color 0.4s var(--ease), border-color 0.4s, transform 0.35s var(--ease);
 }
 .card.alt { background: #fff; }
+.card-link { text-decoration: none; cursor: pointer; }
+.card-cta {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 6px;
+  font-size: 10.5px; color: var(--lime-ink); transition: color 0.3s, gap 0.3s var(--ease);
+}
 .card-ic { position: absolute; top: 22px; left: 22px; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 12px; background: var(--lime); color: var(--ink); transition: transform 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
 .card-t { font-size: clamp(20px, 1.8vw, 25px); font-weight: 500; line-height: 1.08; letter-spacing: -0.03em; }
 .card-d { font-size: 14px; line-height: 1.45; color: var(--ink2); transition: color 0.35s var(--ease); }
 @media (hover: hover) {
   .card:hover { background: var(--ink); color: #fff; border-color: transparent; transform: translateY(-2px); }
   .card:hover .card-d { color: rgba(255, 255, 255, 0.82); }
+  .card:hover .card-cta { color: var(--lime); gap: 10px; }
   .card:hover .card-ic { transform: rotate(-8deg) scale(1.06); }
 }
 
 /* PERAN */
 .peran { background: var(--paper); border-radius: 22px 22px 0 0; }
+
+/* LACAK DONASI CEPAT */
+.track-sec { background: var(--paper); padding-top: 12px; padding-bottom: clamp(44px, 6vw, 84px); }
+.track-box {
+  display: grid; gap: 20px; padding: clamp(24px, 4vw, 48px);
+  border-radius: 22px; background: #fff; border: 1px solid var(--line);
+  box-shadow: 0 14px 40px rgba(16, 41, 26, 0.05);
+}
+.track-head { display: grid; gap: 12px; justify-items: start; }
+.track-head h2 { font-weight: 500; font-size: clamp(26px, 3vw, 42px); line-height: 1.05; letter-spacing: -0.04em; }
+.track-sub { max-width: 56ch; font-size: 15px; line-height: 1.5; color: var(--ink2); }
+.track-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
+.track-input-wrap { position: relative; flex: 1 1 280px; max-width: 440px; }
+.track-ic { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.track-input {
+  width: 100%; height: 48px; padding: 0 16px 0 42px; border-radius: 6px;
+  border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+  font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; letter-spacing: 0.06em;
+}
+.track-input:focus { outline: 2px solid var(--lime-ink); outline-offset: 2px; background: #fff; }
+.track-samples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 11px; }
+.sample-pill {
+  min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--paper); color: var(--ink); font-size: 10.5px; cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+.sample-pill:hover { background: var(--lime); border-color: var(--lime2); }
+.track-err { padding: 10px 14px; border-radius: 8px; background: #fee2e2; color: #991b1b; font-size: 13.5px; }
+.track-card {
+  display: grid; gap: 16px; padding: 20px; border-radius: 16px;
+  background: var(--paper); border: 1px solid rgba(79, 138, 18, 0.35);
+}
+.track-card-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.track-code { font-size: 11px; color: var(--lime-ink); }
+.track-card-top h3 { font-size: 20px; font-weight: 500; margin: 4px 0; letter-spacing: -0.02em; }
+.track-card-top p { font-size: 13.5px; }
+.track-steps {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+}
+.track-step {
+  display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 8px;
+  background: #fff; border: 1px solid var(--line); color: var(--muted); font-size: 10px;
+}
+.track-step.done { border-color: rgba(79, 138, 18, 0.45); color: var(--ink); background: #f2fce2; }
+.track-step.cur { background: var(--lime); color: var(--ink); font-weight: 600; }
+.track-time { font-size: 10.5px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
 
 /* PENUTUP */
 .end { background: var(--paper); padding: 0 clamp(12px, 2vw, 32px) 24px; }
@@ -946,7 +1159,18 @@ h1, h2, h3, h4, p, ul { margin: 0; }
 .end-in::before { content: ''; position: absolute; z-index: -1; width: 70%; aspect-ratio: 1; right: -15%; top: -40%; border-radius: 50%; background: radial-gradient(closest-side, rgba(198, 243, 92, 0.75), transparent); animation: drift 12s ease-in-out infinite alternate; }
 @keyframes drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(-30%, 25%) scale(1.15); } }
 .end h2 { font-size: clamp(40px, 6vw, 96px); max-width: none; }
-.foot { background: var(--paper); font-size: 11px; color: var(--muted); padding: 4px clamp(20px, 2vw, 40px) 24px; }
+
+/* FOOTER 3 KOLOM */
+.foot { background: var(--paper); border-top: 1px solid var(--line); padding: 40px clamp(20px, 5vw, 80px) 28px; color: var(--ink2); }
+.foot-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 32px; padding-bottom: 28px; }
+.foot-brand { display: grid; gap: 12px; align-content: start; }
+.foot-brand p { max-width: 38ch; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
+.foot-col { display: grid; gap: 10px; align-content: start; }
+.foot-h { font-size: 10.5px; color: var(--muted); margin-bottom: 2px; }
+.foot-col a { font-size: 13.5px; color: var(--ink); text-decoration: none; width: fit-content; }
+.foot-col a:hover { color: var(--lime-ink); text-decoration: underline; }
+.foot-meta { font-size: 10px; color: var(--lime-ink); margin-top: 4px; }
+.foot-bot { padding-top: 18px; border-top: 1px solid var(--line); font-size: 10.5px; color: var(--muted); }
 
 @media (max-width: 900px) {
   .menu { display: none; }
@@ -964,6 +1188,8 @@ h1, h2, h3, h4, p, ul { margin: 0; }
   .step::before { top: 5px; left: -4px; }
   .fefo, .tele-in { grid-template-columns: 1fr; }
   .cards, .cards.four { grid-template-columns: repeat(2, 1fr); }
+  .track-steps { grid-template-columns: repeat(2, 1fr); }
+  .foot-grid { grid-template-columns: 1fr; gap: 24px; }
 }
 @media (max-width: 520px) {
   .nav-actions .cta, .nav-actions .login-btn { display: none; }
@@ -974,5 +1200,5 @@ h1, h2, h3, h4, p, ul { margin: 0; }
   .dot, .frond, .end-in::before, .scroll-cue i::after { animation: none; }
   .truck { display: none; }
 }
-.cta:focus-visible, .pin:focus-visible, .menu a:focus-visible, .login-btn:focus-visible, .menu-toggle:focus-visible, .mobile-nav a:focus-visible, .scroll-cue:focus-visible { outline: 2px solid var(--lime-ink); outline-offset: 3px; }
+.cta:focus-visible, .pin:focus-visible, .menu a:focus-visible, .login-btn:focus-visible, .menu-toggle:focus-visible, .mobile-nav a:focus-visible, .scroll-cue:focus-visible, .card-link:focus-visible, .sample-pill:focus-visible, .foot a:focus-visible { outline: 2px solid var(--lime-ink); outline-offset: 3px; }
 </style>
