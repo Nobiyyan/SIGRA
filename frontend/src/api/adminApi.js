@@ -5,6 +5,7 @@ const data = (promise) => promise.then((res) => res.data.data)
 
 export const fetchAdminDashboard = () => data(api.get('/admin/dashboard'))
 export const fetchPengungsi = () => data(api.get('/admin/pengungsi'))
+export const fetchAuditLogs = (params = {}) => data(api.get('/admin/audit-log', { params }))
 
 export const fetchPersetujuan = () => data(api.get('/admin/persetujuan'))
 export const fetchPrioritas = () => data(api.get('/admin/prioritas'))

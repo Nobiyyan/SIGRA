@@ -461,3 +461,79 @@ export async function simpanPenetapanPrioritas(user, { id_bencana, urutan, alasa
     };
   });
 }
+
+/** Daftar riwayat audit log untuk Admin (BR-46) dengan filter tabel, aksi, pelaku, tanggal, dan pencarian. */
+export async function getAuditLogs(filters = {}) {
+  const { tabel = '', aksi = '', id_akun = '', search = '', dari = '', sampai = '' } = filters;
+  const limit = Math.min(500, Math.max(20, Number(filters.limit) || 200));
+
+  const conds = [];
+  const params = [];
+
+  if (tabel) {
+    conds.push('al.nama_tabel = ?');
+    params.push(tabel);
+  }
+  if (aksi && ['INSERT', 'UPDATE', 'DELETE'].includes(String(aksi).toUpperCase())) {
+    conds.push('al.aksi = ?');
+    params.push(String(aksi).toUpperCase());
+  }
+  if (id_akun) {
+    conds.push('al.id_akun = ?');
+    params.push(id_akun);
+  }
+  if (dari) {
+    conds.push('al.waktu_kejadian >= ?');
+    params.push(`${dari} 00:00:00`);
+  }
+  if (sampai) {
+    conds.push('al.waktu_kejadian <= ?');
+    params.push(`${sampai} 23:59:59`);
+  }
+  if (search && String(search).trim()) {
+    const q = `%${String(search).trim().toLowerCase()}%`;
+    conds.push(
+      `(LOWER(al.id_audit) LIKE ? OR LOWER(al.id_record) LIKE ? OR LOWER(al.nama_tabel) LIKE ?
+        OR LOWER(COALESCE(al.nilai_lama, '')) LIKE ? OR LOWER(COALESCE(al.nilai_baru, '')) LIKE ?
+        OR LOWER(a.nama_lengkap) LIKE ?)`
+    );
+    params.push(q, q, q, q, q, q);
+  }
+
+  const whereClause = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
+
+  const [logs, tablesRows, actorsRows] = await Promise.all([
+    queryAll(
+      `SELECT al.id_audit, al.id_akun, a.nama_lengkap, a.peran, a.email,
+              al.waktu_kejadian, al.nama_tabel, al.id_record, al.aksi,
+              al.nilai_lama, al.nilai_baru
+       FROM audit_log al
+       JOIN akun a ON a.id_akun = al.id_akun
+       ${whereClause}
+       ORDER BY al.waktu_kejadian DESC, al.id_audit DESC
+       LIMIT ?`,
+      [...params, limit]
+    ),
+    queryAll('SELECT DISTINCT nama_tabel FROM audit_log ORDER BY nama_tabel'),
+    queryAll(
+      `SELECT DISTINCT a.id_akun, a.nama_lengkap, a.peran
+       FROM audit_log al
+       JOIN akun a ON a.id_akun = al.id_akun
+       ORDER BY a.nama_lengkap`
+    ),
+  ]);
+
+  const summary = {
+    total: logs.length,
+    insert: logs.filter((l) => l.aksi === 'INSERT').length,
+    update: logs.filter((l) => l.aksi === 'UPDATE').length,
+    delete: logs.filter((l) => l.aksi === 'DELETE').length,
+  };
+
+  return {
+    logs,
+    summary,
+    tables: tablesRows.map((r) => r.nama_tabel),
+    actors: actorsRows,
+  };
+}
