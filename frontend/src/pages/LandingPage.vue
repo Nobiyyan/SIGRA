@@ -182,9 +182,10 @@ const rivers = [
   { d: curve([[113.6, -0.6], [113.9, -2.0], [114.1, -3.25]], 0.06), w: 1.8, c: '#a7d8e0' }, // Kahayan
 ]
 const mix = (a, b, t) => Math.round(a + (b - a) * t)
-const cliff = Array.from({ length: 14 }, (_, i) => {
-  const t = i / 13
-  return { y: (i + 1) * 3.6, c: `rgb(${mix(44, 14, t)},${mix(68, 27, t)},${mix(52, 19, t)})` }
+/* 5 lapis tebing (cukup tebal & solid, jauh lebih ringan dari 14 salinan poligon GeoJSON) */
+const cliff = Array.from({ length: 5 }, (_, i) => {
+  const t = i / 4
+  return { y: (i + 1) * 10, c: `rgb(${mix(44, 14, t)},${mix(68, 27, t)},${mix(52, 19, t)})` }
 }).reverse()
 /* petak hutan/vegetasi: [lon, lat, rx, ry, warna, opasitas] */
 const blobs = [
@@ -239,15 +240,15 @@ function buildFrond({ x, y = 468, r, len, arch, count, maxW, grad, layer, swayD,
 }
 
 const fronds = [
-  // Lapisan belakang (soft depth-of-field blur)
-  buildFrond({ x: 110, r: -34, len: 390, arch: -52, count: 16, maxW: 78, grad: 'url(#fg-back)', layer: 'back', swayD: 7.4, swayDelay: -2.1, swayDeg: 1.5 }),
-  buildFrond({ x: 560, r: 28, len: 365, arch: 46, count: 15, maxW: 74, grad: 'url(#fg-back)', layer: 'back', swayD: 6.8, swayDelay: -4.2, swayDeg: 1.6 }),
+  // Lapisan belakang (kedalaman tanpa SVG blur agar 60 FPS)
+  buildFrond({ x: 110, r: -34, len: 390, arch: -52, count: 11, maxW: 78, grad: 'url(#fg-back)', layer: 'back', swayD: 7.4, swayDelay: -2.1, swayDeg: 1.5 }),
+  buildFrond({ x: 560, r: 28, len: 365, arch: 46, count: 11, maxW: 74, grad: 'url(#fg-back)', layer: 'back', swayD: 6.8, swayDelay: -4.2, swayDeg: 1.6 }),
   // Lapisan tengah (pakis utama kaya gradasi lumut)
-  buildFrond({ x: 225, r: -20, len: 360, arch: -36, count: 17, maxW: 72, grad: 'url(#fg-mid)', layer: 'mid', swayD: 5.8, swayDelay: -1.1, swayDeg: 2.2 }),
-  buildFrond({ x: 455, r: 16, len: 335, arch: 38, count: 16, maxW: 68, grad: 'url(#fg-mid)', layer: 'mid', swayD: 6.2, swayDelay: -3.0, swayDeg: 2.1 }),
+  buildFrond({ x: 225, r: -20, len: 360, arch: -36, count: 13, maxW: 72, grad: 'url(#fg-mid)', layer: 'mid', swayD: 5.8, swayDelay: -1.1, swayDeg: 2.2 }),
+  buildFrond({ x: 455, r: 16, len: 335, arch: 38, count: 12, maxW: 68, grad: 'url(#fg-mid)', layer: 'mid', swayD: 6.2, swayDelay: -3.0, swayDeg: 2.1 }),
   // Lapisan depan (ramping, ujung diterpa cahaya lime)
-  buildFrond({ x: 340, r: -4, len: 295, arch: -18, count: 15, maxW: 58, grad: 'url(#fg-front)', layer: 'front', swayD: 4.9, swayDelay: -0.6, swayDeg: 2.6 }),
-  buildFrond({ x: 635, r: 36, len: 270, arch: 30, count: 13, maxW: 54, grad: 'url(#fg-front)', layer: 'front', swayD: 5.3, swayDelay: -2.5, swayDeg: 2.4 }),
+  buildFrond({ x: 340, r: -4, len: 295, arch: -18, count: 12, maxW: 58, grad: 'url(#fg-front)', layer: 'front', swayD: 4.9, swayDelay: -0.6, swayDeg: 2.6 }),
+  buildFrond({ x: 635, r: 36, len: 270, arch: 30, count: 10, maxW: 54, grad: 'url(#fg-front)', layer: 'front', swayD: 5.3, swayDelay: -2.5, swayDeg: 2.4 }),
 ]
 
 /* ================= ANIMASI =================
@@ -266,19 +267,19 @@ function countUp(el, vars = {}) {
 }
 
 function buildCommon(q) {
-  // Hero masuk
-  gsap.timeline({ defaults: { ease: 'expo.out', duration: 1.1 } })
-    .from(q('.hero .chip'), { autoAlpha: 0, y: 16, duration: 0.8 })
-    .from(q('.hero .ln > span'), { yPercent: 115, stagger: 0.1 }, 0.1)
-    .from(q('.hero .hl'), { backgroundSize: '0% 100%', duration: 1.2, ease: 'power3.inOut' }, 0.7)
-    .from(q('.hero .lead, .hero-cta, .hud, .scroll-cue'), { autoAlpha: 0, y: 20, stagger: 0.08, duration: 0.9 }, 0.5)
-    .from(q('.island'), { autoAlpha: 0, scale: 0.9, y: 40, duration: 1.5 }, 0.15)
-    .from(q('.fern'), { yPercent: 35, autoAlpha: 0, duration: 1.5 }, 0.35)
+  // Hero masuk (GPU-accelerated force3D agar mulus saat refresh)
+  gsap.timeline({ defaults: { ease: 'expo.out', duration: 0.9, force3D: true } })
+    .from(q('.hero .chip'), { autoAlpha: 0, y: 14, duration: 0.65 })
+    .from(q('.hero .ln > span'), { yPercent: 110, stagger: 0.08 }, 0.05)
+    .from(q('.hero .hl'), { backgroundSize: '0% 100%', duration: 0.9, ease: 'power3.inOut' }, 0.5)
+    .from(q('.hero .lead, .hero-cta, .hud, .scroll-cue'), { autoAlpha: 0, y: 16, stagger: 0.06, duration: 0.75 }, 0.35)
+    .from(q('.island'), { autoAlpha: 0, scale: 0.94, y: 28, duration: 1.0 }, 0.1)
+    .from(q('.fern'), { yPercent: 25, autoAlpha: 0, duration: 1.0 }, 0.25)
     .fromTo(q('.route'), { strokeDasharray: 1, strokeDashoffset: 1 },
-      { strokeDashoffset: 0, duration: 1.3, ease: 'power2.inOut', stagger: 0.25 }, 0.9)
-    .from(q('.pin'), { scale: 0, autoAlpha: 0, duration: 0.6, ease: 'back.out(2.5)', stagger: 0.12 }, 1.1)
+      { strokeDashoffset: 0, duration: 1.0, ease: 'power2.inOut', stagger: 0.18 }, 0.65)
+    .from(q('.pin'), { scale: 0, autoAlpha: 0, duration: 0.5, ease: 'back.out(2.2)', stagger: 0.08 }, 0.8)
 
-  gsap.to(q('.float'), { y: -14, duration: 3.2, ease: 'sine.inOut', yoyo: true, repeat: -1 })
+  gsap.to(q('.float'), { y: -12, duration: 3.4, ease: 'sine.inOut', yoyo: true, repeat: -1, force3D: true })
 
   // Progres baca di navbar
   gsap.to(q('.progress'), {
@@ -543,10 +544,14 @@ LAT 0.5170° S · LON 117.145° E</pre>
                   <stop offset="0.55" stop-color="#567530" />
                   <stop offset="1" stop-color="#2d4a26" />
                 </linearGradient>
+                <radialGradient id="sg-shadow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#10291a" stop-opacity="0.24" />
+                  <stop offset="60%" stop-color="#10291a" stop-opacity="0.1" />
+                  <stop offset="100%" stop-color="#10291a" stop-opacity="0" />
+                </radialGradient>
                 <clipPath id="sg-clip"><path :d="islandD" /></clipPath>
-                <filter id="sg-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="22" /></filter>
               </defs>
-              <ellipse class="shadow" cx="500" cy="850" rx="380" ry="40" fill="#10291a" opacity="0.2" filter="url(#sg-blur)" />
+              <ellipse class="shadow" cx="500" cy="852" rx="400" ry="54" fill="url(#sg-shadow)" />
               <path v-for="(c, i) in cliff" :key="i" :d="islandD" :fill="c.c" :transform="`translate(0 ${c.y})`" />
               <path :d="islandD" fill="url(#sg-moss)" />
               <g clip-path="url(#sg-clip)">
@@ -597,17 +602,10 @@ LAT 0.5170° S · LON 117.145° E</pre>
               <stop offset="55%" stop-color="#4e7e30" />
               <stop offset="100%" stop-color="#b4e64c" />
             </linearGradient>
-            <filter id="fern-dof" x="-15%" y="-15%" width="130%" height="130%">
-              <feGaussianBlur stdDeviation="2.6" />
-            </filter>
-            <filter id="fern-shadow" x="-15%" y="-15%" width="130%" height="130%">
-              <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#0b1f13" flood-opacity="0.22" />
-            </filter>
           </defs>
 
           <g v-for="(f, i) in fronds" :key="i" :transform="`translate(${f.x} ${f.y}) rotate(${f.r})`"
-            :filter="f.layer === 'back' ? 'url(#fern-dof)' : f.layer === 'mid' ? 'url(#fern-shadow)' : undefined"
-            :opacity="f.layer === 'back' ? 0.58 : f.layer === 'mid' ? 0.94 : 1"
+            :opacity="f.layer === 'back' ? 0.42 : f.layer === 'mid' ? 0.9 : 1"
           >
             <g class="frond" :style="{ '--sway-d': f.swayD + 's', '--sway-delay': f.swayDelay + 's', '--sway-deg': f.swayDeg + 'deg' }">
               <path :d="f.stem" stroke="#142b1c" :stroke-width="f.layer === 'front' ? 2.8 : 3.6" fill="none" stroke-linecap="round" />
@@ -948,7 +946,7 @@ h1, h2, h3, h4, p, ul { margin: 0; }
   padding: 96px clamp(20px, 5vw, 80px) 72px;
   background: repeating-radial-gradient(ellipse at 78% 46%, rgba(16, 41, 26, 0.045) 0 1px, transparent 1px 22px), radial-gradient(80% 70% at 70% 40%, #eef1ee, var(--stage) 75%);
 }
-.hero-copy { display: grid; gap: 26px; justify-items: start; position: relative; z-index: 2; }
+.hero-copy { display: grid; gap: 26px; justify-items: start; position: relative; z-index: 2; will-change: transform, opacity; }
 .hero h1 { font-weight: 500; font-size: clamp(52px, 7.4vw, 112px); line-height: 0.9; letter-spacing: -0.05em; }
 .hl { padding: 0 0.04em; background: linear-gradient(transparent 60%, var(--lime) 60% 90%, transparent 90%) left / 100% 100% no-repeat; }
 .lead { max-width: 34ch; font-size: clamp(16px, 1.45vw, 20px); line-height: 1.35; letter-spacing: -0.01em; color: var(--ink2); }
@@ -956,9 +954,9 @@ h1, h2, h3, h4, p, ul { margin: 0; }
 .hud { padding: 10px 14px; border-left: 2px solid var(--lime2); border-top: 2px solid var(--lime2); }
 .hud pre { margin: 0; font-size: 11px; line-height: 1.7; color: var(--ink2); }
 
-.hero-art { position: relative; }
-.island { position: relative; width: 100%; aspect-ratio: 10 / 9; }
-.float { position: absolute; inset: 0; }
+.hero-art { position: relative; will-change: transform; }
+.island { position: relative; width: 100%; aspect-ratio: 10 / 9; contain: layout style; }
+.float { position: absolute; inset: 0; will-change: transform; }
 .float svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .route-glow { fill: none; stroke-width: 9; stroke-linecap: round; opacity: 0.16; }
 .route-glow.red { stroke: var(--kritis); }
@@ -977,6 +975,7 @@ h1, h2, h3, h4, p, ul { margin: 0; }
   pointer-events: none;
   z-index: 3;
   overflow: visible;
+  will-change: transform;
 }
 .frond {
   transform-box: fill-box;
