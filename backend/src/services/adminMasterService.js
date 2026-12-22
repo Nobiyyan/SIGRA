@@ -1,4 +1,4 @@
-/** Data master yang dikelola admin: bencana, gudang, posko, dan akun. */
+/** Data master yang dikelola admin: bencana, gudang, posko, akun, serta komoditas beserta kategori dan satuannya. */
 import bcrypt from 'bcryptjs';
 import { queryAll, withTransaction } from '../config/db.js';
 import { httpError } from '../utils/httpError.js';
@@ -311,5 +311,166 @@ export async function setStatusAkun(user, id, isAktif) {
     const lama = await ambil(tx, 'akun', 'id_akun', id, 'Akun');
     await updateRow(tx, user, 'akun', 'id_akun', lama, { is_aktif: isAktif ? 1 : 0 });
     return { id_akun: id, is_aktif: isAktif };
+  });
+}
+
+// ---------------------------------------------------------------- Komoditas, kategori, satuan
+
+// Berapa kali komoditas sudah dipakai di data transaksi; yang sudah dipakai tidak boleh dihapus.
+const PEMAKAIAN_KOMODITAS = `(SELECT COUNT(*) FROM batch_stok x WHERE x.id_komoditas = k.id_komoditas)
+     + (SELECT COUNT(*) FROM permintaan_posko x WHERE x.id_komoditas = k.id_komoditas)
+     + (SELECT COUNT(*) FROM donasi x WHERE x.id_komoditas = k.id_komoditas)
+     + (SELECT COUNT(*) FROM pengajuan_transfer x WHERE x.id_komoditas = k.id_komoditas)`;
+
+export async function listKomoditas() {
+  const [komoditas, kategori, satuan] = await Promise.all([
+    queryAll(
+      `SELECT k.id_komoditas, k.nama_komoditas, k.id_kategori, kat.nama_kategori, k.id_satuan, s.nama_satuan,
+              k.punya_kedaluwarsa, k.ambang_menipis,
+              COALESCE((SELECT SUM(b.jumlah_sisa) FROM batch_stok b
+                        WHERE b.id_komoditas = k.id_komoditas AND b.status = 'tersedia'), 0) AS total_stok,
+              ${PEMAKAIAN_KOMODITAS} AS jumlah_pemakaian
+       FROM komoditas k
+       JOIN kategori_komoditas kat ON kat.id_kategori = k.id_kategori
+       JOIN satuan s ON s.id_satuan = k.id_satuan
+       ORDER BY k.id_komoditas`
+    ),
+    queryAll(
+      `SELECT kat.id_kategori, kat.nama_kategori,
+              (SELECT COUNT(*) FROM komoditas k WHERE k.id_kategori = kat.id_kategori) AS jumlah_komoditas
+       FROM kategori_komoditas kat ORDER BY kat.id_kategori`
+    ),
+    queryAll(
+      `SELECT s.id_satuan, s.nama_satuan,
+              (SELECT COUNT(*) FROM komoditas k WHERE k.id_satuan = s.id_satuan) AS jumlah_komoditas
+       FROM satuan s ORDER BY s.id_satuan`
+    ),
+  ]);
+  return {
+    komoditas: numerik(komoditas).map((k) => ({
+      ...k,
+      punya_kedaluwarsa: Number(k.punya_kedaluwarsa) === 1,
+      ambang_menipis: Number(k.ambang_menipis),
+    })),
+    kategori: numerik(kategori),
+    satuan: numerik(satuan),
+  };
+}
+
+async function pastikanNamaBebas(tx, tabel, kolomNama, kolomId, nama, kecualiId, label) {
+  const ada = await tx.queryOne(
+    `SELECT ${kolomId} AS id FROM ${tabel} WHERE LOWER(${kolomNama}) = LOWER(?) AND ${kolomId} <> ?`,
+    [nama, kecualiId || '']
+  );
+  if (ada) throw httpError(`${label} "${nama}" sudah ada`, 409);
+}
+
+async function hapusRow(tx, user, tabel, kolomId, lama, ringkasan) {
+  await tx.executeSql(`DELETE FROM ${tabel} WHERE ${kolomId} = ?`, [lama[kolomId]]);
+  await writeAuditLog(tx, {
+    idAkun: user.id_akun,
+    namaTabel: tabel,
+    idRecord: lama[kolomId],
+    aksi: 'DELETE',
+    nilaiLama: ringkasan,
+  });
+}
+
+function dataKomoditas(data) {
+  return {
+    nama_komoditas: data.nama_komoditas,
+    id_kategori: data.id_kategori,
+    id_satuan: data.id_satuan,
+    punya_kedaluwarsa: data.punya_kedaluwarsa ? 1 : 0,
+    ambang_menipis: data.ambang_menipis,
+  };
+}
+
+async function pastikanRujukanKomoditas(tx, data) {
+  await ambil(tx, 'kategori_komoditas', 'id_kategori', data.id_kategori, 'Kategori');
+  await ambil(tx, 'satuan', 'id_satuan', data.id_satuan, 'Satuan');
+}
+
+export async function createKomoditas(user, data) {
+  return withTransaction(async (tx) => {
+    await pastikanRujukanKomoditas(tx, data);
+    await pastikanNamaBebas(tx, 'komoditas', 'nama_komoditas', 'id_komoditas', data.nama_komoditas, null, 'Komoditas');
+    const id_komoditas = await nextPrefixedId(tx, 'komoditas', 'id_komoditas', 'KMD-', 2);
+    await insertRow(tx, user, 'komoditas', 'id_komoditas', { id_komoditas, ...dataKomoditas(data) });
+    return { id_komoditas };
+  });
+}
+
+export async function updateKomoditas(user, id, data) {
+  return withTransaction(async (tx) => {
+    const lama = await ambil(tx, 'komoditas', 'id_komoditas', id, 'Komoditas');
+    await pastikanRujukanKomoditas(tx, data);
+    await pastikanNamaBebas(tx, 'komoditas', 'nama_komoditas', 'id_komoditas', data.nama_komoditas, id, 'Komoditas');
+    const baru = dataKomoditas(data);
+    // Satuan dan sifat kedaluwarsa menentukan arti stok yang sudah tercatat, jadi dikunci setelah ada batch.
+    const adaBatch = await hitung(tx, 'SELECT COUNT(*) AS c FROM batch_stok WHERE id_komoditas = ?', [id]);
+    if (adaBatch > 0 && baru.id_satuan !== lama.id_satuan) {
+      throw httpError('Satuan tidak bisa diganti karena komoditas ini sudah punya stok tercatat. Buat komoditas baru.', 409);
+    }
+    if (adaBatch > 0 && baru.punya_kedaluwarsa !== Number(lama.punya_kedaluwarsa)) {
+      throw httpError('Sifat kedaluwarsa tidak bisa diganti karena komoditas ini sudah punya stok tercatat.', 409);
+    }
+    await updateRow(tx, user, 'komoditas', 'id_komoditas', lama, baru);
+    return { id_komoditas: id };
+  });
+}
+
+export async function deleteKomoditas(user, id) {
+  return withTransaction(async (tx) => {
+    const lama = await ambil(tx, 'komoditas', 'id_komoditas', id, 'Komoditas');
+    const dipakai = await hitung(
+      tx,
+      `SELECT ${PEMAKAIAN_KOMODITAS} AS c FROM komoditas k WHERE k.id_komoditas = ?`,
+      [id]
+    );
+    if (dipakai > 0) {
+      throw httpError(`${lama.nama_komoditas} sudah dipakai di ${dipakai} data stok, permintaan, atau donasi, jadi tidak bisa dihapus.`, 409);
+    }
+    await hapusRow(tx, user, 'komoditas', 'id_komoditas', lama, `nama_komoditas=${lama.nama_komoditas}`);
+    return { id_komoditas: id };
+  });
+}
+
+/** Kategori dan satuan punya bentuk yang sama: id + nama unik, dipakai oleh komoditas. */
+const REFERENSI = {
+  kategori: { tabel: 'kategori_komoditas', id: 'id_kategori', nama: 'nama_kategori', prefix: 'KAT-', label: 'Kategori' },
+  satuan: { tabel: 'satuan', id: 'id_satuan', nama: 'nama_satuan', prefix: 'SAT-', label: 'Satuan' },
+};
+
+export async function createReferensi(user, jenis, nama) {
+  const r = REFERENSI[jenis];
+  return withTransaction(async (tx) => {
+    await pastikanNamaBebas(tx, r.tabel, r.nama, r.id, nama, null, r.label);
+    const id = await nextPrefixedId(tx, r.tabel, r.id, r.prefix, 2);
+    await insertRow(tx, user, r.tabel, r.id, { [r.id]: id, [r.nama]: nama });
+    return { [r.id]: id };
+  });
+}
+
+export async function updateReferensi(user, jenis, id, nama) {
+  const r = REFERENSI[jenis];
+  return withTransaction(async (tx) => {
+    const lama = await ambil(tx, r.tabel, r.id, id, r.label);
+    await pastikanNamaBebas(tx, r.tabel, r.nama, r.id, nama, id, r.label);
+    await updateRow(tx, user, r.tabel, r.id, lama, { [r.nama]: nama });
+    return { [r.id]: id };
+  });
+}
+
+export async function deleteReferensi(user, jenis, id) {
+  const r = REFERENSI[jenis];
+  return withTransaction(async (tx) => {
+    const lama = await ambil(tx, r.tabel, r.id, id, r.label);
+    const dipakai = await hitung(tx, `SELECT COUNT(*) AS c FROM komoditas WHERE ${r.id} = ?`, [id]);
+    if (dipakai > 0) {
+      throw httpError(`${r.label} "${lama[r.nama]}" masih dipakai oleh ${dipakai} komoditas, jadi tidak bisa dihapus.`, 409);
+    }
+    await hapusRow(tx, user, r.tabel, r.id, lama, `${r.nama}=${lama[r.nama]}`);
+    return { [r.id]: id };
   });
 }

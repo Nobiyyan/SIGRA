@@ -2,14 +2,32 @@
 import { queryAll, queryOne, withTransaction } from '../config/db.js';
 import { httpError } from '../utils/httpError.js';
 import { numerik } from './adminMasterService.js';
-import { getSettingNumber, hoursSince, nextPrefixedId, nowDateTimeStr, sendNotification, writeAuditLog } from './auditHelper.js';
+import {
+  getParameterPrioritas,
+  getSettingNumber,
+  hoursSince,
+  nextPrefixedId,
+  nowDateTimeStr,
+  sendNotification,
+  skorPrioritas,
+  writeAuditLog,
+} from './auditHelper.js';
 
 function tambahHari(n) {
   return new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 }
 
 export async function getAdminDashboard(user) {
-  const ambangHari = await getSettingNumber({ queryOne }, 'ambang_hampir_kedaluwarsa_hari', 30);
+  const [ambangHari, batasKirimJam] = await Promise.all([
+    getSettingNumber({ queryOne }, 'ambang_hampir_kedaluwarsa_hari', 30),
+    getSettingNumber({ queryOne }, 'batas_konfirmasi_distribusi_jam', 48),
+  ]);
+  const [nTransfer, nLaporan, nSelisih] = await Promise.all([
+    // Database lama yang belum menjalankan 06_migrasi_pengajuan_transfer.sql belum punya tabel ini.
+    queryOne(`SELECT COUNT(*) AS c FROM pengajuan_transfer WHERE status = 'menunggu'`).catch(() => ({ c: 0 })),
+    queryOne(`SELECT COUNT(*) AS c FROM laporan_warga WHERE status <> 'selesai'`),
+    queryOne(`SELECT COUNT(*) AS c FROM vw_penerimaan_bermasalah WHERE tindak_lanjut = 'belum'`),
+  ]);
   const [posko, menipis, kedaluwarsa, pengiriman, bermasalah, nPermintaan, nDonasi, notifikasi] =
     await Promise.all([
       queryAll('SELECT * FROM vw_kondisi_posko WHERE is_aktif = 1 ORDER BY persen_terpenuhi, total_pengungsi DESC'),
@@ -39,7 +57,12 @@ export async function getAdminDashboard(user) {
       total_rentan: poskoNum.reduce((s, p) => s + p.total_rentan, 0),
       permintaan_menunggu: Number(nPermintaan.c),
       donasi_menunggu: Number(nDonasi.c),
+      transfer_menunggu: Number(nTransfer.c),
+      laporan_terbuka: Number(nLaporan.c),
+      selisih_belum: Number(nSelisih.c),
+      pengiriman_terlambat: pengiriman.filter((p) => hoursSince(p.tgl_kirim) > batasKirimJam).length,
     },
+    batas_konfirmasi_jam: batasKirimJam,
     ambang_kedaluwarsa_hari: ambangHari,
     posko: poskoNum,
     stok_menipis: numerik(menipis),
@@ -236,7 +259,7 @@ async function hitungSkorPrioritasPosko(db, idBencana = null) {
   const whereBnc = idBencana ? 'AND k.id_bencana = ?' : '';
   const params = idBencana ? [idBencana] : [];
 
-  const [poskoRows, reqRows, latestPrioritasRows] = await Promise.all([
+  const [poskoRows, reqRows, latestPrioritasRows, bobot] = await Promise.all([
     db.queryAll(
       `SELECT k.id_posko, k.nama_posko, k.id_bencana, k.nama_bencana, k.status_posko,
               k.persen_terpenuhi, k.total_pengungsi, k.total_rentan
@@ -260,6 +283,7 @@ async function hitungSkorPrioritasPosko(db, idBencana = null) {
          SELECT MAX(p2.tgl_penetapan) FROM penetapan_prioritas p2 WHERE p2.id_posko = pp.id_posko
        )`
     ),
+    getParameterPrioritas(db),
   ]);
 
   const reqByPosko = new Map(reqRows.map((r) => [r.id_posko, r]));
@@ -284,11 +308,11 @@ async function hitungSkorPrioritasPosko(db, idBencana = null) {
     const pengungsiRelatif = totalPengungsi / maxBnc;
     const proporsiRentan = totalPengungsi > 0 ? totalRentan / totalPengungsi : 0;
     const oldestWaitHours = req?.tgl_tertua ? hoursSince(req.tgl_tertua) : 0;
-    const lamaMenunggu = Math.min(1, oldestWaitHours / 24);
+    const lamaMenunggu = Math.min(1, oldestWaitHours / bobot.batasJam);
 
     const skorSistem =
       jumlahPermintaanAktif > 0
-        ? Number((100 * (0.4 * kekurangan + 0.25 * pengungsiRelatif + 0.2 * proporsiRentan + 0.15 * lamaMenunggu)).toFixed(1))
+        ? skorPrioritas(bobot, { kekurangan, pengungsiRelatif, proporsiRentan, lamaMenunggu })
         : 15.0;
 
     const latest = latestByPosko.get(p.id_posko);

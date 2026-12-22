@@ -1,21 +1,54 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import { ArrowDown, ArrowUp, Check, RotateCcw, Save, X } from 'lucide-vue-next'
+import { useRoute } from 'vue-router'
 import AppModal from '../../components/ui/AppModal.vue'
+import KolomUrut from '../../components/ui/KolomUrut.vue'
 import StatusBadge from '../../components/ui/StatusBadge.vue'
 import {
-  fetchPersetujuan, fetchPrioritas, setujuiPermintaan, simpanPrioritas, tolakDonasi, tolakPermintaan, verifikasiDonasi,
+  fetchPersetujuan, fetchPrioritas, fetchTransfer, setujuiPermintaan, setujuiTransfer, simpanPrioritas, tolakDonasi,
+  tolakPermintaan, tolakTransfer, verifikasiDonasi,
 } from '../../api/adminApi'
 import { apiErrorMessage } from '../../api/sigraApi'
-import { angka, sisaHari, tanggal, teksSisaHari, useAdmin, useAksi } from './useAdmin'
+import { angka, cocok, sisaHari, tanggal, teksSisaHari, useAdmin, useAksi, useUrut } from './useAdmin'
 
 const { muatDashboard, pesan } = useAdmin()
 const { sibuk, galat, jalankan } = useAksi()
+const route = useRoute()
 
 const data = ref(null)
 const prioritasData = ref(null)
+const transferData = ref(null)
 const galatMuat = ref('')
-const tab = ref('permintaan')
+const TAB = ['permintaan', 'donasi', 'transfer', 'prioritas']
+const tab = ref(TAB.includes(route.query.tab) ? route.query.tab : 'permintaan')
+
+// Pencarian & saringan riwayat keputusan (tiap tab memakai daftar riwayatnya sendiri)
+const cariRiwayat = ref('')
+const statusRiwayat = ref('')
+watch(tab, () => {
+  cariRiwayat.value = ''
+  statusRiwayat.value = ''
+})
+const saringRiwayat = (list, ...kolom) =>
+  (list || []).filter((r) => (!statusRiwayat.value || r.status === statusRiwayat.value) && cocok(cariRiwayat.value, ...kolom.map((k) => r[k])))
+const riwayatPermintaan = computed(() =>
+  saringRiwayat(data.value?.riwayat_permintaan, 'id_permintaan', 'nama_komoditas', 'nama_posko', 'nama_verifikator')
+)
+const riwayatDonasi = computed(() =>
+  saringRiwayat(data.value?.riwayat_donasi, 'kode_donasi', 'nama_komoditas', 'posko_tujuan', 'nama_verifikator')
+)
+const riwayatTransfer = computed(() =>
+  saringRiwayat(transferData.value?.riwayat, 'id_pengajuan', 'nama_komoditas', 'nama_gudang_asal', 'nama_gudang_tujuan', 'nama_admin')
+)
+const urutPermintaan = useUrut(riwayatPermintaan)
+const urutDonasi = useUrut(riwayatDonasi)
+const urutTransfer = useUrut(riwayatTransfer)
+const STATUS_RIWAYAT = {
+  permintaan: ['disetujui', 'ditolak', 'dipenuhi sebagian', 'dipenuhi', 'dibatalkan'],
+  donasi: ['diverifikasi', 'ditolak', 'masuk gudang', 'didistribusikan', 'diterima posko', 'dibatalkan'],
+  transfer: ['disetujui', 'ditolak', 'dikirim'],
+}
 
 // State form penetapan urutan prioritas wilayah (BR-39 & BR-40)
 const selectedBencana = ref('')
@@ -95,12 +128,14 @@ async function kirimPrioritas() {
 
 async function muat() {
   try {
-    const [persetujuanRes, prioritasRes] = await Promise.all([
+    const [persetujuanRes, prioritasRes, transferRes] = await Promise.all([
       fetchPersetujuan(),
       fetchPrioritas(),
+      fetchTransfer(),
     ])
     data.value = persetujuanRes
     prioritasData.value = prioritasRes
+    transferData.value = transferRes
     if (!selectedBencana.value && prioritasRes.bencana.length) {
       selectedBencana.value = prioritasRes.bencana[0].id_bencana
     } else {
@@ -123,6 +158,8 @@ const TEKS = {
   'tolak-permintaan': { judul: 'Tolak permintaan', tombol: 'Tolak permintaan', kelas: 'is-danger' },
   verifikasi: { judul: 'Verifikasi donasi', tombol: 'Verifikasi', kelas: 'is-ok' },
   'tolak-donasi': { judul: 'Tolak donasi', tombol: 'Tolak donasi', kelas: 'is-danger' },
+  'setujui-transfer': { judul: 'Setujui transfer', tombol: 'Setujui', kelas: 'is-ok' },
+  'tolak-transfer': { judul: 'Tolak transfer', tombol: 'Tolak transfer', kelas: 'is-danger' },
 }
 
 const poskoPilihan = computed(() =>
@@ -137,6 +174,8 @@ async function kirim() {
   const berhasil = await jalankan(async () => {
     if (jenis === 'setujui') await setujuiPermintaan(item.id_permintaan)
     else if (jenis === 'tolak-permintaan') await tolakPermintaan(item.id_permintaan, alasan)
+    else if (jenis === 'setujui-transfer') await setujuiTransfer(item.id_pengajuan)
+    else if (jenis === 'tolak-transfer') await tolakTransfer(item.id_pengajuan, alasan)
     else if (jenis === 'verifikasi') {
       await verifikasiDonasi(item.kode_donasi, {
         id_posko_alokasi: posko || null,
@@ -152,6 +191,8 @@ async function kirim() {
       'tolak-permintaan': `${item.id_permintaan} ditolak.`,
       verifikasi: `${item.kode_donasi} diverifikasi. Gudang bisa menerima barangnya.`,
       'tolak-donasi': `${item.kode_donasi} ditolak.`,
+      'setujui-transfer': `${item.id_pengajuan} disetujui. ${item.nama_gudang_asal} sudah bisa mengirim barangnya.`,
+      'tolak-transfer': `${item.id_pengajuan} ditolak. Petugas gudang sudah diberi tahu.`,
     }[jenis]
   )
   muat()
@@ -159,13 +200,18 @@ async function kirim() {
 }
 
 const kurangMasaSimpan = (tgl) => tgl && sisaHari(tgl) <= 30
+
+function teksMenunggu(waktu) {
+  const jam = Math.max(0, Math.floor((Date.now() - new Date(`${String(waktu).replace(' ', 'T')}Z`)) / 3_600_000))
+  return jam < 1 ? 'Baru saja' : jam < 24 ? `${jam} jam` : `${Math.floor(jam / 24)} hari`
+}
 </script>
 
 <template>
   <div class="adm-head">
     <div>
-      <h1 class="adm-title">Persetujuan Permintaan &amp; Donasi</h1>
-      <p>Periksa permintaan posko dan donasi warga sebelum diproses gudang.</p>
+      <h1 class="adm-title">Persetujuan</h1>
+      <p>Periksa permintaan posko, donasi warga, dan transfer antar gudang sebelum diproses.</p>
     </div>
     <div class="adm-seg">
       <button type="button" :aria-pressed="tab === 'permintaan'" @click="tab = 'permintaan'">
@@ -173,6 +219,9 @@ const kurangMasaSimpan = (tgl) => tgl && sisaHari(tgl) <= 30
       </button>
       <button type="button" :aria-pressed="tab === 'donasi'" @click="tab = 'donasi'">
         Donasi ({{ data?.donasi.length ?? 0 }})
+      </button>
+      <button type="button" :aria-pressed="tab === 'transfer'" @click="tab = 'transfer'">
+        Transfer gudang ({{ transferData?.menunggu.length ?? 0 }})
       </button>
       <button type="button" :aria-pressed="tab === 'prioritas'" @click="tab = 'prioritas'">
         Prioritas Wilayah ({{ prioritasData?.posko.length ?? 0 }})
@@ -208,12 +257,30 @@ const kurangMasaSimpan = (tgl) => tgl && sisaHari(tgl) <= 30
     </section>
 
     <section class="adm-card">
-      <h2 class="adm-sub adm-cardhead">Keputusan terakhir</h2>
+      <div class="adm-cardhead riw-head">
+        <h2 class="adm-sub">Keputusan terakhir</h2>
+        <div class="adm-saring">
+          <input v-model="cariRiwayat" type="search" class="adm-input" placeholder="Cari barang, posko, atau admin" aria-label="Cari riwayat" />
+          <select v-model="statusRiwayat" class="adm-input" aria-label="Saring status">
+            <option value="">Semua status</option>
+            <option v-for="s in STATUS_RIWAYAT.permintaan" :key="s" :value="s">{{ s }}</option>
+          </select>
+        </div>
+      </div>
       <div class="adm-tablewrap">
         <table class="adm-table">
-          <thead><tr><th>Permintaan</th><th>Posko</th><th class="num">Diminta</th><th class="num">Diterima baik</th><th>Diputuskan</th><th>Status</th></tr></thead>
+          <thead>
+            <tr>
+              <KolomUrut label="Permintaan" kolom="nama_komoditas" :urut="urutPermintaan" />
+              <KolomUrut label="Posko" kolom="nama_posko" :urut="urutPermintaan" />
+              <KolomUrut label="Diminta" kolom="jumlah_diminta" :urut="urutPermintaan" num />
+              <KolomUrut label="Diterima baik" kolom="total_diterima_baik" :urut="urutPermintaan" num />
+              <KolomUrut label="Diputuskan" kolom="tgl_keputusan" :urut="urutPermintaan" />
+              <KolomUrut label="Status" kolom="status" :urut="urutPermintaan" />
+            </tr>
+          </thead>
           <tbody>
-            <tr v-for="r in data.riwayat_permintaan" :key="r.id_permintaan">
+            <tr v-for="r in urutPermintaan.hasil.value" :key="r.id_permintaan">
               <td>{{ r.nama_komoditas }}<br /><span class="adm-muted adm-small">{{ r.id_permintaan }}</span></td>
               <td>{{ r.nama_posko }}</td>
               <td class="num">{{ angka(r.jumlah_diminta) }} {{ r.nama_satuan }}</td>
@@ -223,6 +290,7 @@ const kurangMasaSimpan = (tgl) => tgl && sisaHari(tgl) <= 30
             </tr>
           </tbody>
         </table>
+        <p v-if="!riwayatPermintaan.length" class="adm-empty">Tidak ada riwayat yang cocok.</p>
       </div>
     </section>
   </template>
@@ -254,12 +322,29 @@ const kurangMasaSimpan = (tgl) => tgl && sisaHari(tgl) <= 30
     </section>
 
     <section class="adm-card">
-      <h2 class="adm-sub adm-cardhead">Keputusan terakhir</h2>
+      <div class="adm-cardhead riw-head">
+        <h2 class="adm-sub">Keputusan terakhir</h2>
+        <div class="adm-saring">
+          <input v-model="cariRiwayat" type="search" class="adm-input" placeholder="Cari kode, barang, atau tujuan" aria-label="Cari riwayat" />
+          <select v-model="statusRiwayat" class="adm-input" aria-label="Saring status">
+            <option value="">Semua status</option>
+            <option v-for="s in STATUS_RIWAYAT.donasi" :key="s" :value="s">{{ s }}</option>
+          </select>
+        </div>
+      </div>
       <div class="adm-tablewrap">
         <table class="adm-table">
-          <thead><tr><th>Donasi</th><th class="num">Jumlah</th><th>Tujuan</th><th>Diputuskan</th><th>Status</th></tr></thead>
+          <thead>
+            <tr>
+              <KolomUrut label="Donasi" kolom="nama_komoditas" :urut="urutDonasi" />
+              <KolomUrut label="Jumlah" kolom="jumlah" :urut="urutDonasi" num />
+              <KolomUrut label="Tujuan" kolom="posko_tujuan" :urut="urutDonasi" />
+              <KolomUrut label="Diputuskan" kolom="tgl_verifikasi" :urut="urutDonasi" />
+              <KolomUrut label="Status" kolom="status" :urut="urutDonasi" />
+            </tr>
+          </thead>
           <tbody>
-            <tr v-for="d in data.riwayat_donasi" :key="d.kode_donasi">
+            <tr v-for="d in urutDonasi.hasil.value" :key="d.kode_donasi">
               <td>{{ d.nama_komoditas }}<br /><span class="adm-muted adm-small">{{ d.kode_donasi }}</span></td>
               <td class="num">{{ angka(d.jumlah) }} {{ d.nama_satuan }}</td>
               <td>{{ d.posko_tujuan }}</td>
@@ -268,6 +353,82 @@ const kurangMasaSimpan = (tgl) => tgl && sisaHari(tgl) <= 30
             </tr>
           </tbody>
         </table>
+        <p v-if="!riwayatDonasi.length" class="adm-empty">Tidak ada riwayat yang cocok.</p>
+      </div>
+    </section>
+  </template>
+
+  <template v-else-if="tab === 'transfer'">
+    <section class="adm-stack">
+      <article v-for="t in transferData?.menunggu || []" :key="t.id_pengajuan" class="adm-row">
+        <div>
+          <h2>{{ angka(t.jumlah) }} {{ t.nama_satuan }} {{ t.nama_komoditas }}</h2>
+          <p>{{ t.nama_gudang_asal }} ke {{ t.nama_gudang_tujuan }}</p>
+          <p class="adm-muted">{{ t.id_pengajuan }}, diajukan {{ t.nama_pengaju }} pada {{ tanggal(t.tgl_pengajuan) }}</p>
+          <p class="adm-muted alasan-ajuan">Alasan: {{ t.alasan }}</p>
+        </div>
+        <dl>
+          <div>
+            <dt>Stok di asal</dt>
+            <dd :class="{ 'adm-red': t.stok_asal < t.jumlah }">{{ angka(t.stok_asal) }} {{ t.nama_satuan }}</dd>
+          </div>
+          <div>
+            <dt>Sisa ruang tujuan</dt>
+            <dd :class="{ 'adm-red': t.sisa_kapasitas_tujuan < t.jumlah }">{{ angka(t.sisa_kapasitas_tujuan) }} unit</dd>
+          </div>
+          <div><dt>Menunggu</dt><dd>{{ teksMenunggu(t.tgl_pengajuan) }}</dd></div>
+        </dl>
+        <div class="adm-actions">
+          <button type="button" class="adm-btn is-danger" @click="buka('tolak-transfer', t)"><X :size="16" /> Tolak</button>
+          <button
+            type="button" class="adm-btn is-ok" :disabled="t.stok_asal < t.jumlah || t.sisa_kapasitas_tujuan < t.jumlah"
+            :title="t.stok_asal < t.jumlah ? 'Stok di gudang asal tidak cukup' : t.sisa_kapasitas_tujuan < t.jumlah ? 'Gudang tujuan tidak muat' : ''"
+            @click="buka('setujui-transfer', t)"
+          >
+            <Check :size="16" /> Setujui
+          </button>
+        </div>
+      </article>
+      <p v-if="!transferData?.menunggu.length" class="adm-empty">Tidak ada pengajuan transfer yang menunggu.</p>
+    </section>
+
+    <section class="adm-card">
+      <div class="adm-cardhead riw-head">
+        <h2 class="adm-sub">Keputusan terakhir</h2>
+        <div class="adm-saring">
+          <input v-model="cariRiwayat" type="search" class="adm-input" placeholder="Cari kode, barang, atau gudang" aria-label="Cari riwayat" />
+          <select v-model="statusRiwayat" class="adm-input" aria-label="Saring status">
+            <option value="">Semua status</option>
+            <option v-for="s in STATUS_RIWAYAT.transfer" :key="s" :value="s">{{ s }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="adm-tablewrap">
+        <table class="adm-table">
+          <thead>
+            <tr>
+              <KolomUrut label="Transfer" kolom="nama_komoditas" :urut="urutTransfer" />
+              <KolomUrut label="Rute" kolom="nama_gudang_asal" :urut="urutTransfer" />
+              <KolomUrut label="Jumlah" kolom="jumlah" :urut="urutTransfer" num />
+              <KolomUrut label="Diputuskan" kolom="tgl_keputusan" :urut="urutTransfer" />
+              <KolomUrut label="Status" kolom="status" :urut="urutTransfer" />
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="t in urutTransfer.hasil.value" :key="t.id_pengajuan">
+              <td>{{ t.nama_komoditas }}<br /><span class="adm-muted adm-small">{{ t.id_pengajuan }}</span></td>
+              <td>{{ t.nama_gudang_asal }}<br /><span class="adm-muted adm-small">ke {{ t.nama_gudang_tujuan }}</span></td>
+              <td class="num">{{ angka(t.jumlah) }} {{ t.nama_satuan }}</td>
+              <td>{{ t.nama_admin }}<br /><span class="adm-muted adm-small">{{ tanggal(t.tgl_keputusan) }}</span></td>
+              <td>
+                <StatusBadge :status="t.status" />
+                <p v-if="t.no_surat_jalan" class="adm-muted adm-small alasan">{{ t.no_surat_jalan }}</p>
+                <p v-if="t.alasan_tolak" class="adm-muted adm-small alasan">{{ t.alasan_tolak }}</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p v-if="!riwayatTransfer.length" class="adm-empty">Belum ada riwayat transfer.</p>
       </div>
     </section>
   </template>
@@ -424,7 +585,11 @@ const kurangMasaSimpan = (tgl) => tgl && sisaHari(tgl) <= 30
     :busy="sibuk" :error="galat" @close="modal = null" @submit="kirim"
   >
     <div class="adm-form">
-      <p v-if="modal.item.id_permintaan">
+      <p v-if="modal.item.id_pengajuan">
+        {{ angka(modal.item.jumlah) }} {{ modal.item.nama_satuan }} {{ modal.item.nama_komoditas }} dari {{ modal.item.nama_gudang_asal }}
+        ke {{ modal.item.nama_gudang_tujuan }}.
+      </p>
+      <p v-else-if="modal.item.id_permintaan">
         {{ angka(modal.item.jumlah_diminta) }} {{ modal.item.nama_satuan }} {{ modal.item.nama_komoditas }} untuk {{ modal.item.nama_posko }}.
       </p>
       <p v-else>{{ angka(modal.item.jumlah) }} {{ modal.item.nama_satuan }} {{ modal.item.nama_komoditas }} dari {{ modal.item.nama_donatur }}.</p>
@@ -462,6 +627,9 @@ const kurangMasaSimpan = (tgl) => tgl && sisaHari(tgl) <= 30
 
 <style scoped>
 .alasan { max-width: 260px; margin: 4px 0 0; }
+.alasan-ajuan { margin-top: 4px !important; }
+.riw-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.riw-head .adm-saring { flex: 1 1 420px; justify-content: flex-end; }
 .awas { padding: 10px 12px; border-radius: 8px; background: #fdf0d9; color: #7a4204; }
 .pri-card { padding: 18px 20px; }
 .pri-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }

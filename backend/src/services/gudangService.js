@@ -549,6 +549,7 @@ export async function createDistributionOrTransfer(user, payload) {
     let idPermintaan = null;
     let idAdminPersetujuan = null;
     let reqRecord = null;
+    let pengajuan = null;
     let destinationLabel = '';
 
     if (payload.jenis_distribusi === 'permintaan_posko') {
@@ -594,35 +595,32 @@ export async function createDistributionOrTransfer(user, payload) {
       idPoskoTujuan = reqRecord.id_posko;
       destinationLabel = reqRecord.nama_posko;
     } else {
-      // transfer_gudang (BR-30: butuh persetujuan admin!)
-      if (!payload.id_gudang_tujuan) {
-        throw httpError('Gudang tujuan wajib dipilih untuk transfer antar gudang');
+      // transfer_gudang (BR-30): hanya boleh mengirim pengajuan yang sudah disetujui admin.
+      if (!payload.id_pengajuan) {
+        throw httpError('Transfer antar gudang harus diajukan dan disetujui admin lebih dulu (BR-30)');
       }
-      if (payload.id_gudang_tujuan === idGudangAsal) {
-        throw httpError('Gudang tujuan tidak boleh sama dengan gudang asal');
+      pengajuan = await tx.queryOne('SELECT * FROM pengajuan_transfer WHERE id_pengajuan = ?', [
+        payload.id_pengajuan,
+      ]);
+      if (!pengajuan || pengajuan.id_gudang_asal !== idGudangAsal) {
+        throw httpError('Pengajuan transfer tidak ditemukan untuk gudang Anda', 404);
       }
-      if (!idKomoditas) {
-        throw httpError('Komoditas wajib dipilih untuk transfer antar gudang');
+      if (pengajuan.status !== 'disetujui') {
+        throw httpError(`Pengajuan ${pengajuan.id_pengajuan} berstatus '${pengajuan.status}', belum bisa dikirim (BR-30)`);
       }
-      if (!payload.id_admin_persetujuan) {
-        throw httpError('Transfer antar gudang di luar permintaan wajib mencantumkan persetujuan admin (BR-30)');
-      }
-      const adminRow = await tx.queryOne(
-        `SELECT id_akun FROM akun WHERE id_akun = ? AND peran = 'admin' AND is_aktif = 1`,
-        [payload.id_admin_persetujuan]
-      );
-      if (!adminRow) {
-        throw httpError('Admin pemberi persetujuan transfer tidak valid atau nonaktif (BR-30)');
+      if (payload.jumlah !== Number(pengajuan.jumlah)) {
+        throw httpError(`Jumlah kirim harus sama dengan jumlah yang disetujui (${pengajuan.jumlah})`);
       }
       const destGudang = await tx.queryOne(
         `SELECT * FROM gudang WHERE id_gudang = ? AND is_aktif = 1`,
-        [payload.id_gudang_tujuan]
+        [pengajuan.id_gudang_tujuan]
       );
       if (!destGudang) {
         throw httpError('Gudang tujuan tidak ditemukan atau nonaktif (BR-03)', 404);
       }
+      idKomoditas = pengajuan.id_komoditas;
       idGudangTujuan = destGudang.id_gudang;
-      idAdminPersetujuan = adminRow.id_akun;
+      idAdminPersetujuan = pengajuan.id_admin;
       destinationLabel = destGudang.nama_gudang;
     }
 
@@ -740,6 +738,13 @@ export async function createDistributionOrTransfer(user, payload) {
       await tx.executeSql(
         `UPDATE batch_stok SET jumlah_sisa = ?, status = ? WHERE id_batch = ?`,
         [sisaBaru, statusBaru, batch.id_batch]
+      );
+    }
+
+    if (pengajuan) {
+      await tx.executeSql(
+        `UPDATE pengajuan_transfer SET status = 'dikirim', no_surat_jalan = ? WHERE id_pengajuan = ? AND status = 'disetujui'`,
+        [noSuratJalan, pengajuan.id_pengajuan]
       );
     }
 

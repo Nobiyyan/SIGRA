@@ -1,11 +1,12 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { Pencil, Plus } from 'lucide-vue-next'
 import AppModal from '../../components/ui/AppModal.vue'
+import KolomUrut from '../../components/ui/KolomUrut.vue'
 import StatusBadge from '../../components/ui/StatusBadge.vue'
 import { fetchMaster, simpanMaster } from '../../api/adminApi'
 import { apiErrorMessage } from '../../api/sigraApi'
-import { angka, tanggal, useAdmin, useAksi } from './useAdmin'
+import { angka, cocok, tanggal, useAdmin, useAksi, useUrut } from './useAdmin'
 
 const { pesan } = useAdmin()
 const { sibuk, galat, jalankan } = useAksi()
@@ -23,6 +24,15 @@ async function muat() {
   }
 }
 onMounted(muat)
+
+const cari = ref('')
+const status = ref('')
+const tampil = computed(() =>
+  (bencana.value || []).filter(
+    (b) => (!status.value || b.status === status.value) && cocok(cari.value, b.nama_bencana, b.jenis_bencana, b.lokasi, b.id_bencana)
+  )
+)
+const urut = useUrut(tampil, 'tgl_mulai', 'desc')
 
 const hariIni = () => new Date().toLocaleDateString('sv-SE') // YYYY-MM-DD waktu lokal
 
@@ -56,6 +66,17 @@ async function simpan() {
     <button type="button" class="adm-btn is-main" @click="buka()"><Plus :size="16" /> Tambah bencana</button>
   </div>
 
+  <div class="adm-saring">
+    <input v-model="cari" type="search" class="adm-input" placeholder="Cari nama, jenis, atau lokasi" aria-label="Cari bencana" />
+    <select v-model="status" class="adm-input" aria-label="Saring status">
+      <option value="">Semua status</option>
+      <option value="aktif">Aktif</option>
+      <option value="tanggap darurat">Tanggap darurat</option>
+      <option value="pemulihan">Pemulihan</option>
+      <option value="selesai">Selesai</option>
+    </select>
+  </div>
+
   <div v-if="galatMuat" class="adm-error" role="alert">{{ galatMuat }}</div>
   <p v-else-if="!bencana" class="adm-empty">Memuat data…</p>
 
@@ -63,12 +84,18 @@ async function simpan() {
     <table class="adm-table">
       <thead>
         <tr>
-          <th>Bencana</th><th>Mulai</th><th class="num">Posko aktif</th><th class="num">Pengungsi</th>
-          <th class="num">Permintaan</th><th class="num">Donasi</th><th>Status</th><th />
+          <KolomUrut label="Bencana" kolom="nama_bencana" :urut="urut" />
+          <KolomUrut label="Mulai" kolom="tgl_mulai" :urut="urut" />
+          <KolomUrut label="Posko aktif" kolom="jumlah_posko" :urut="urut" num />
+          <KolomUrut label="Pengungsi" kolom="total_pengungsi" :urut="urut" num />
+          <KolomUrut label="Permintaan" kolom="jumlah_permintaan" :urut="urut" num />
+          <KolomUrut label="Donasi" kolom="jumlah_donasi" :urut="urut" num />
+          <KolomUrut label="Status" kolom="status" :urut="urut" />
+          <th />
         </tr>
       </thead>
       <tbody>
-        <tr v-for="b in bencana" :key="b.id_bencana" :class="{ off: b.status === 'selesai' }">
+        <tr v-for="b in urut.hasil.value" :key="b.id_bencana" :class="{ off: b.status === 'selesai' }">
           <td><b>{{ b.nama_bencana }}</b><br /><span class="adm-muted kecil">{{ b.jenis_bencana }}, {{ b.lokasi }}</span></td>
           <td class="rapat">{{ tanggal(b.tgl_mulai) }}</td>
           <td class="num">{{ b.jumlah_posko }}</td>
@@ -80,6 +107,7 @@ async function simpan() {
         </tr>
       </tbody>
     </table>
+    <p v-if="!tampil.length" class="adm-empty">Tidak ada bencana yang cocok.</p>
   </section>
 
   <AppModal v-if="form" :title="form.kode ? 'Ubah bencana' : 'Tambah bencana'" :busy="sibuk" :error="galat" @close="form = null" @submit="simpan">
