@@ -114,6 +114,22 @@ export const donationVerifySchema = z.object({
   catatan_pengalihan: z.string().trim().max(500).nullish(),
 });
 
+export const penetapanPrioritasSchema = z.object({
+  id_bencana: z.string('Bencana wajib dipilih').min(1, 'Bencana wajib dipilih'),
+  urutan: z
+    .array(
+      z.object({
+        id_posko: z.string('Posko wajib diisi').min(1),
+        urutan_prioritas_admin: z.coerce
+          .number()
+          .int('Urutan prioritas harus bilangan bulat')
+          .positive('Urutan prioritas harus lebih dari 0'),
+      })
+    )
+    .min(1, 'Minimal 1 posko harus ditetapkan urutannya'),
+  alasan_menyimpang: z.string().trim().max(500).nullish(),
+});
+
 export const statusAktifSchema = z.object({ is_aktif: z.boolean('Status aktif wajib diisi') });
 
 export const gudangSchema = z.object({
