@@ -13,6 +13,7 @@ SIGRA/
 │   ├── 03_procedures.sql             # stored procedure sp_cek_peringatan_stok
 │   ├── 04_triggers.sql               # (masih kosong)
 │   ├── 05_seed.sql                   # data dummy
+│   ├── 06_migrasi_pengajuan_transfer.sql # migrasi DB lama: tabel pengajuan_transfer
 │   ├── sigra_3nf_mysql.sql           # skrip gabungan MySQL/MariaDB (3NF + views + procedures + data dummy)
 │   ├── sigra_3nf_sqlite.db           # database SQLite fallback
 │   └── erd/                          # (masih kosong)
@@ -29,15 +30,18 @@ SIGRA/
 │       │   └── authMiddleware.js     # RBAC & validasi aktif DB untuk route operasional
 │       ├── routes/
 │       │   ├── authRoutes.js         # /api/auth (login, register, me, profile)
-│       │   ├── gudangRoutes.js       # /api/gudang (dashboard, alerts, batches, distributions, dll)
+│       │   ├── gudangRoutes.js       # /api/gudang (dashboard, alerts, batches, distributions, transfer-requests, dll)
 │       │   ├── poskoRoutes.js        # /api/posko (dashboard, requests, confirm, refugees)
 │       │   ├── wargaRoutes.js        # /api/warga (endpoint publik & privat warga_donatur)
-│       │   ├── adminRoutes.js        # /api/admin (persetujuan, data master, peringatan stok, ambang)
+│       │   ├── adminRoutes.js        # /api/admin (persetujuan, transfer, tindak lanjut, data master, komoditas, pengaturan, peringatan stok)
 │       │   ├── notificationRoutes.js # /api/notifications (list, mark read, read-all)
 │       │   └── sigraRoutes.js        # /api (overview, donasi)
 │       ├── services/
-│       │   ├── auditHelper.js        # generator ID, audit_log, notifikasi, setting
-│       │   ├── adminMasterService.js # bencana, gudang, posko, akun
+│       │   ├── auditHelper.js        # generator ID, audit_log, notifikasi, setting, bobot skor prioritas
+│       │   ├── adminMasterService.js # bencana, gudang, posko, akun, komoditas, kategori, satuan
+│       │   ├── adminPengaturanService.js # pengaturan sistem (bobot prioritas, batas waktu, ambang peta)
+│       │   ├── adminTindakLanjutService.js # tanggapan laporan warga & tindak lanjut selisih penerimaan
+│       │   ├── transferService.js    # pengajuan & persetujuan transfer antar gudang
 │       │   ├── adminVerifikasiService.js # ringkasan, persetujuan permintaan & donasi
 │       │   ├── authService.js        # logika login & register
 │       │   ├── gudangService.js      # logika gudang, FEFO/FIFO, disposal
@@ -92,7 +96,7 @@ SIGRA/
         │   ├── StockAlertsPanel.vue       # panel KPI, filter & tabel peringatan stok
         │   ├── ThresholdSettingsModal.vue # modal pengaturan ambang (khusus Admin)
         │   ├── admin/                     # komponen halaman admin
-        │   └── ui/                        # kerangka & komponen bersama (AppShell, AppModal, StatusBadge)
+        │   └── ui/                        # kerangka & komponen bersama (AppShell, AppModal, StatusBadge, KolomUrut)
         ├── data/
         │   ├── kalimantanData.js     # data fallback
         │   └── kalimantanGeo.js      # batas wilayah Kalimantan
@@ -103,7 +107,7 @@ SIGRA/
         │   ├── RegisterPage.vue         # /daftar
         │   ├── DashboardPage.vue        # /dashboard (legacy)
         │   ├── warga/                   # /dashboard/* (ringkasan, posko terdekat, donasi, lacak, transparansi, laporan, profil)
-        │   ├── admin/                   # /admin (ringkasan, persetujuan, peringatan stok, lokasi, akun, bencana, pengungsi)
+        │   ├── admin/                   # /admin (ringkasan, persetujuan, tindak lanjut, peringatan stok, lokasi, komoditas, akun, bencana, pengungsi, audit log, pengaturan)
         │   ├── GudangPage.vue           # /gudang (petugas_gudang)
         │   └── PoskoPage.vue            # /posko (petugas_posko)
         └── router/

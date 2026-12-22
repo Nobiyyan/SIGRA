@@ -3,10 +3,11 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { Pencil, Plus, Power } from 'lucide-vue-next'
 import AppModal from '../../components/ui/AppModal.vue'
 import LocationPicker from '../../components/admin/LocationPicker.vue'
+import KolomUrut from '../../components/ui/KolomUrut.vue'
 import StatusBadge from '../../components/ui/StatusBadge.vue'
 import { fetchMaster, setStatusMaster, simpanMaster } from '../../api/adminApi'
 import { apiErrorMessage } from '../../api/sigraApi'
-import { angka, useAdmin, useAksi } from './useAdmin'
+import { angka, cocok, useAdmin, useAksi, useUrut } from './useAdmin'
 
 const { muatDashboard, pesan } = useAdmin()
 const { sibuk, galat, jalankan } = useAksi()
@@ -32,6 +33,31 @@ async function muat() {
   }
 }
 onMounted(muat)
+
+// Pencarian, saringan, dan urutan tabel
+const cari = ref('')
+const status = ref('')
+const saringBencana = ref('')
+watch(jenis, () => {
+  cari.value = ''
+  status.value = ''
+  saringBencana.value = ''
+})
+const lolosStatus = (x) => !status.value || (status.value === 'aktif') === Boolean(x.is_aktif)
+const gudangTampil = computed(() =>
+  gudang.value.filter((g) => lolosStatus(g) && cocok(cari.value, g.nama_gudang, g.id_gudang, g.alamat))
+)
+const poskoTampil = computed(() =>
+  posko.value.filter(
+    (p) =>
+      lolosStatus(p) &&
+      (!saringBencana.value || p.id_bencana === saringBencana.value) &&
+      cocok(cari.value, p.nama_posko, p.id_posko, p.alamat, p.nama_bencana)
+  )
+)
+const urutGudang = useUrut(gudangTampil)
+const urutPosko = useUrut(poskoTampil)
+const bencanaPosko = computed(() => bencana.value.filter((b) => posko.value.some((p) => p.id_bencana === b.id_bencana)))
 
 const semuaTitik = computed(() => [
   ...gudang.value.filter((g) => g.is_aktif).map((g) => ({ ...g, id: g.id_gudang, nama: g.nama_gudang, jenis: 'gudang' })),
@@ -117,14 +143,35 @@ const label = computed(() => (jenis.value === 'gudang' ? 'gudang' : 'posko'))
     </div>
   </div>
 
+  <div class="adm-saring">
+    <input v-model="cari" type="search" class="adm-input" :placeholder="`Cari nama, kode, atau alamat ${label}`" :aria-label="`Cari ${label}`" />
+    <select v-model="status" class="adm-input" aria-label="Saring status">
+      <option value="">Semua status</option>
+      <option value="aktif">{{ jenis === 'gudang' ? 'Beroperasi' : 'Aktif' }}</option>
+      <option value="nonaktif">Nonaktif</option>
+    </select>
+    <select v-if="jenis === 'posko'" v-model="saringBencana" class="adm-input" aria-label="Saring bencana">
+      <option value="">Semua bencana</option>
+      <option v-for="b in bencanaPosko" :key="b.id_bencana" :value="b.id_bencana">{{ b.nama_bencana }}</option>
+    </select>
+  </div>
+
   <div v-if="galatMuat" class="adm-error" role="alert">{{ galatMuat }}</div>
   <p v-else-if="!siap" class="adm-empty">Memuat data…</p>
 
   <section v-else class="adm-card adm-tablewrap">
     <table v-if="jenis === 'gudang'" class="adm-table">
-      <thead><tr><th>Gudang</th><th>Kapasitas terpakai</th><th class="num">Petugas</th><th>Status</th><th /></tr></thead>
+      <thead>
+        <tr>
+          <KolomUrut label="Gudang" kolom="nama_gudang" :urut="urutGudang" />
+          <KolomUrut label="Kapasitas terpakai" kolom="persen_terpakai" :urut="urutGudang" />
+          <KolomUrut label="Petugas" kolom="jumlah_petugas" :urut="urutGudang" num />
+          <KolomUrut label="Status" kolom="is_aktif" :urut="urutGudang" />
+          <th />
+        </tr>
+      </thead>
       <tbody>
-        <tr v-for="g in gudang" :key="g.id_gudang" :class="{ off: !g.is_aktif }">
+        <tr v-for="g in urutGudang.hasil.value" :key="g.id_gudang" :class="{ off: !g.is_aktif }">
           <td><b>{{ g.nama_gudang }}</b><br /><span class="adm-muted kecil">{{ g.id_gudang }}, {{ g.alamat }}</span></td>
           <td>
             <div class="isi-gudang">
@@ -143,9 +190,18 @@ const label = computed(() => (jenis.value === 'gudang' ? 'gudang' : 'posko'))
     </table>
 
     <table v-else class="adm-table">
-      <thead><tr><th>Posko</th><th>Bencana</th><th class="num">Pengungsi</th><th class="num">Petugas</th><th>Status</th><th /></tr></thead>
+      <thead>
+        <tr>
+          <KolomUrut label="Posko" kolom="nama_posko" :urut="urutPosko" />
+          <KolomUrut label="Bencana" kolom="nama_bencana" :urut="urutPosko" />
+          <KolomUrut label="Pengungsi" kolom="total_pengungsi" :urut="urutPosko" num />
+          <KolomUrut label="Petugas" kolom="jumlah_petugas" :urut="urutPosko" num />
+          <KolomUrut label="Status" kolom="status_posko" :urut="urutPosko" />
+          <th />
+        </tr>
+      </thead>
       <tbody>
-        <tr v-for="p in posko" :key="p.id_posko" :class="{ off: !p.is_aktif }">
+        <tr v-for="p in urutPosko.hasil.value" :key="p.id_posko" :class="{ off: !p.is_aktif }">
           <td><b>{{ p.nama_posko }}</b><br /><span class="adm-muted kecil">{{ p.id_posko }}, {{ p.alamat }}</span></td>
           <td>{{ p.nama_bencana }}</td>
           <td class="num">{{ angka(p.total_pengungsi) }} / {{ angka(p.kapasitas_pengungsi) }}</td>
@@ -158,6 +214,7 @@ const label = computed(() => (jenis.value === 'gudang' ? 'gudang' : 'posko'))
         </tr>
       </tbody>
     </table>
+    <p v-if="!(jenis === 'gudang' ? gudangTampil : poskoTampil).length" class="adm-empty">Tidak ada {{ label }} yang cocok.</p>
   </section>
 
   <AppModal

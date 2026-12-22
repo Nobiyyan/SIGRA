@@ -41,12 +41,13 @@ onMounted(async () => {
       <div>
         <span>Dalam pengiriman</span>
         <strong>{{ d.pengiriman_berjalan.length }}</strong>
-        <small>belum dikonfirmasi penerima</small>
+        <small v-if="d.metrics.pengiriman_terlambat" class="adm-red">{{ d.metrics.pengiriman_terlambat }} lewat {{ d.batas_konfirmasi_jam }} jam belum dikonfirmasi</small>
+        <small v-else>belum dikonfirmasi penerima</small>
       </div>
       <RouterLink to="/admin/persetujuan" class="utama">
         <span>Menunggu keputusan</span>
-        <strong>{{ d.metrics.permintaan_menunggu + d.metrics.donasi_menunggu }}</strong>
-        <small>{{ d.metrics.permintaan_menunggu }} permintaan, {{ d.metrics.donasi_menunggu }} donasi</small>
+        <strong>{{ d.metrics.permintaan_menunggu + d.metrics.donasi_menunggu + d.metrics.transfer_menunggu }}</strong>
+        <small>{{ d.metrics.permintaan_menunggu }} permintaan, {{ d.metrics.donasi_menunggu }} donasi, {{ d.metrics.transfer_menunggu }} transfer</small>
       </RouterLink>
     </section>
 
@@ -113,7 +114,12 @@ onMounted(async () => {
       </section>
 
       <section class="adm-card">
-        <h2 class="adm-sub adm-cardhead">Penerimaan bermasalah</h2>
+        <div class="adm-cardhead kepala">
+          <h2 class="adm-sub">Penerimaan bermasalah</h2>
+          <RouterLink to="/admin/tindak-lanjut?tab=selisih" class="adm-btn">
+            Tindak lanjut<span v-if="d.metrics.selisih_belum" class="adm-badge">{{ d.metrics.selisih_belum }}</span>
+          </RouterLink>
+        </div>
         <ul class="adm-list">
           <li v-for="r in d.penerimaan_bermasalah" :key="r.id_konfirmasi">
             <div><b>{{ r.tujuan }}</b><span class="adm-muted">{{ r.nama_komoditas }}, {{ tanggal(r.tgl_terima) }}</span></div>
@@ -130,5 +136,7 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.kepala { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.kepala .adm-btn { text-decoration: none; }
 .penuhi { display: grid; grid-template-columns: minmax(90px, 180px) 42px; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
 </style>
