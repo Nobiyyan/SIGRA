@@ -123,6 +123,38 @@ function cariDonasi(codeArg = null) {
 const fmtNum = (n) => Number(n || 0).toLocaleString('id-ID')
 
 const statement = 'Dari data tersebar ke distribusi yang cepat, tepat, dan transparan.'.split(' ')
+const visiMode = ref('sigra') // 'before' | 'sigra'
+
+const comparisons = [
+  {
+    topic: 'Stok barang',
+    before: 'Catatan tersebar di banyak file & batch kedaluwarsa sering terlewat.',
+    after: 'Terlacak per batch & keluar otomatis dari masa simpan terdekat.',
+  },
+  {
+    topic: 'Prioritas kirim',
+    before: 'Sulit memastikan posko mana yang paling darurat menerima bantuan.',
+    after: 'Skor prioritas 0–100 langsung mengurutkan pengiriman wilayah kritis.',
+  },
+  {
+    topic: 'Donasi warga',
+    before: 'Donatur tidak mengetahui apakah bantuannya sudah sampai ke posko.',
+    after: 'Kode lacak publik memantau status dari gudang hingga diterima posko.',
+  },
+]
+
+const visiSources = [
+  { label: 'Excel gudang', issue: 'Tidak sinkron' },
+  { label: 'Chat laporan posko', issue: 'Tertumpuk' },
+  { label: 'Catatan kertas', issue: 'Rawan hilang' },
+  { label: 'Donasi tanpa kode', issue: 'Sulit dilacak' },
+]
+
+const visiOutputs = [
+  { label: 'Stok per batch', meta: 'Keluar dari exp terdekat', tone: 'aman' },
+  { label: 'Urutan prioritas', meta: 'Posko kritis didahulukan', tone: 'kritis' },
+  { label: 'Lacak donasi publik', meta: 'Status 5 tahap real-time', tone: 'menipis' },
+]
 
 /* Peta Kalimantan asli (batas provinsi BAKOSURTANAL), diproyeksikan ke viewBox 1000 x 900 */
 const r1 = (n) => Math.round(n * 10) / 10
@@ -636,10 +668,151 @@ LAT 0.5170° S · LON 117.145° E</pre>
 
     <!-- VISI -->
     <section class="statement">
-      <span class="chip" data-rv>Visi SIGRA</span>
-      <h2>
-        <span v-for="(w, i) in statement" :key="i" class="word">{{ w }}&nbsp;</span>
-      </h2>
+      <div class="visi-top">
+        <div class="statement-copy">
+          <span class="chip" data-rv>Visi SIGRA</span>
+          <h2>
+            <span v-for="(w, i) in statement" :key="i" class="word">{{ w }}&nbsp;</span>
+          </h2>
+        </div>
+
+        <div class="visi-side" data-rv>
+          <p class="visi-desc">
+            Saat bencana terjadi, informasi stok, kebutuhan posko, dan donasi warga sering terpecah di banyak tempat. SIGRA menyatukannya dalam satu aliran data yang langsung bisa ditindaklanjuti.
+          </p>
+          <div class="visi-toggle" role="tablist" aria-label="Bandingkan alur kerja">
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="visiMode === 'before'"
+              :class="{ active: visiMode === 'before' }"
+              @click="visiMode = 'before'"
+            >
+              Sebelum · Data tersebar
+            </button>
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="visiMode === 'sigra'"
+              :class="{ active: visiMode === 'sigra' }"
+              @click="visiMode = 'sigra'"
+            >
+              Dengan SIGRA
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="visi-bento" data-rv>
+        <!-- KIRI: DIAGRAM ALIRAN INTERAKTIF -->
+        <article class="flow-card" :class="{ 'is-chaos': visiMode === 'before' }">
+          <div class="flow-card-head">
+            <span class="mono flow-tag">
+              {{ visiMode === 'before' ? 'KONDISI LAMA · TERPECAH & LAMBAT' : 'ALIRAN TERPADU · REAL-TIME SIGRA' }}
+            </span>
+            <span class="flow-pill mono">
+              {{ visiMode === 'before' ? '4 sumber terpisah' : '1 sumber kebenaran' }}
+            </span>
+          </div>
+
+          <div class="flow-stage">
+            <!-- Sumber kiri -->
+            <div class="flow-col">
+              <div v-for="src in visiSources" :key="src.label" class="flow-node is-src">
+                <b>{{ src.label }}</b>
+                <span class="mono">{{ visiMode === 'before' ? src.issue : 'Tersinkron' }}</span>
+              </div>
+            </div>
+
+            <!-- Penghubung SVG + Hub SIGRA -->
+            <div class="flow-mid">
+              <svg class="flow-svg" viewBox="0 0 260 220" preserveAspectRatio="none" aria-hidden="true">
+                <!-- Kiri ke tengah -->
+                <path d="M0 28 C65 28, 75 110, 130 110" class="f-line" />
+                <path d="M0 82 C65 82, 75 110, 130 110" class="f-line" />
+                <path d="M0 138 C65 138, 75 110, 130 110" class="f-line" />
+                <path d="M0 192 C65 192, 75 110, 130 110" class="f-line" />
+                <!-- Tengah ke kanan -->
+                <path d="M130 110 C185 110, 195 44, 260 44" class="f-line out" />
+                <path d="M130 110 C185 110, 195 110, 260 110" class="f-line out" />
+                <path d="M130 110 C185 110, 195 176, 260 176" class="f-line out" />
+              </svg>
+              <div class="flow-hub">
+                <template v-if="visiMode === 'sigra'">
+                  <SigraLogo :size="26" variant="on-dark" />
+                  <span class="mono">SIGRA</span>
+                </template>
+                <template v-else>
+                  <X :size="22" aria-hidden="true" />
+                  <span class="mono">TERPUTUS</span>
+                </template>
+              </div>
+            </div>
+
+            <!-- Output kanan -->
+            <div class="flow-col">
+              <div v-for="out in visiOutputs" :key="out.label" class="flow-node is-out">
+                <div class="flow-out-top">
+                  <i class="flow-dot" :class="visiMode === 'before' ? 'warn' : out.tone" aria-hidden="true"></i>
+                  <b>{{ out.label }}</b>
+                </div>
+                <span class="mono">{{ visiMode === 'before' ? 'Menunggu rekap manual' : out.meta }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flow-foot">
+            <div class="flow-metric">
+              <b>{{ visiMode === 'before' ? '6–12 jam' : '< 5 menit' }}</b>
+              <span class="mono">Rekap stok &amp; kirim</span>
+            </div>
+            <div class="flow-metric">
+              <b>{{ visiMode === 'before' ? 'Manual' : 'Otomatis' }}</b>
+              <span class="mono">Urutan kedaluwarsa</span>
+            </div>
+            <div class="flow-metric">
+              <b>{{ visiMode === 'before' ? 'Tertutup' : 'Publik' }}</b>
+              <span class="mono">Pelacakan donasi</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- KANAN: BENTO PERBANDINGAN + AKTIVITAS NYATA -->
+        <div class="visi-right">
+          <article class="ba-dark">
+            <div class="ba-dark-head">
+              <span class="chip">{{ visiMode === 'before' ? 'Masalah lapangan' : 'Solusi SIGRA' }}</span>
+              <span class="mono ba-dark-sub">3 dampak utama</span>
+            </div>
+            <ul class="ba-list">
+              <li v-for="c in comparisons" :key="c.topic">
+                <X v-if="visiMode === 'before'" :size="15" :stroke-width="2" class="ba-ic is-warn" aria-hidden="true" />
+                <CheckCircle2 v-else :size="16" :stroke-width="2" class="ba-ic is-ok" aria-hidden="true" />
+                <div>
+                  <strong>{{ c.topic }}</strong>
+                  <p>{{ visiMode === 'before' ? c.before : c.after }}</p>
+                </div>
+              </li>
+            </ul>
+          </article>
+
+          <article class="live-mini">
+            <div class="live-mini-head">
+              <span class="mono live-mini-lbl">Cuplikan transparansi terkini</span>
+              <button type="button" class="live-mini-go mono" @click="jump('lacak')">Lacak ›</button>
+            </div>
+            <ul class="live-mini-list">
+              <li v-for="d in publicDonations.slice(0, 3)" :key="d.code">
+                <div>
+                  <b>{{ fmtNum(d.qty) }} {{ d.unit }} {{ d.commodity }}</b>
+                  <span>{{ d.target }}</span>
+                </div>
+                <span class="mono live-badge">{{ d.status }}</span>
+              </li>
+            </ul>
+          </article>
+        </div>
+      </div>
     </section>
 
     <!-- ALUR DISTRIBUSI -->
@@ -829,29 +1002,39 @@ LAT 0.5170° S · LON 117.145° E</pre>
     </main>
 
     <footer class="foot">
-      <div class="foot-grid">
-        <div class="foot-brand">
-          <a class="logo" href="#top" @click.prevent="jump('top')">
-            <SigraLogo :size="24" />
-            <span>SIGRA</span>
-          </a>
-          <p>Siaga Segera — Platform terpadu manajemen stok, distribusi prioritas, dan transparansi donasi bencana di Indonesia.</p>
+      <div class="foot-in">
+        <div class="foot-top">
+          <div class="foot-brand">
+            <a class="logo foot-logo" href="#top" @click.prevent="jump('top')">
+              <SigraLogo :size="36" />
+              <span>SIGRA</span>
+            </a>
+            <p>
+              Siaga Segera — Platform manajemen stok logistik, distribusi prioritas wilayah, dan transparansi donasi bencana di seluruh Indonesia.
+            </p>
+            <span class="foot-campus">Kampus UPI di Cibiru</span>
+          </div>
+
+          <div class="foot-team">
+            <h3 class="foot-group">KELOMPOK 1 (RPL-3B)</h3>
+            <ol class="foot-members">
+              <li>Azka Athallah Asadul Usud</li>
+              <li>Aurel Arta Ghani</li>
+              <li>Muhammad Rayyan Firmansyah</li>
+            </ol>
+            <div class="foot-lecturer">
+              Dosen Pengampu: <strong>DIAN ANGGRAINI, S.ST., M.T.</strong>
+            </div>
+          </div>
         </div>
-        <div class="foot-col">
-          <span class="foot-h mono">Navigasi</span>
-          <a href="#alur" @click.prevent="jump('alur')">Alur Distribusi</a>
-          <a href="#prioritas" @click.prevent="jump('prioritas')">Prioritas Wilayah</a>
-          <a href="#lacak" @click.prevent="jump('lacak')">Lacak Donasi</a>
-          <RouterLink to="/peta">Peta Interaktif 3D</RouterLink>
-        </div>
-        <div class="foot-col">
-          <span class="foot-h mono">Akses Portal</span>
-          <RouterLink to="/login">Masuk Portal Petugas &amp; Admin</RouterLink>
-          <RouterLink to="/daftar">Daftar sebagai Donatur</RouterLink>
-          <span class="foot-meta mono">Transparan · Real-Time · Indonesia</span>
+
+        <div class="foot-bot">
+          <p class="foot-disclaimer">
+            Disclaimer Akademis: SIGRA dikembangkan semata-mata untuk memenuhi tugas proyek mata kuliah Basis Data (RL315), Program Studi Rekayasa Perangkat Lunak, Kampus UPI di Cibiru, Universitas Pendidikan Indonesia. Seluruh data bencana, stok gudang, posko, pengungsi, alur distribusi, dan donasi yang ditampilkan bersifat simulasi (data dummy) untuk keperluan akademis Kelompok 1 RPL-3B (2026).
+          </p>
+          <span class="foot-copy">© 2026 SIGRA</span>
         </div>
       </div>
-      <div class="foot-bot mono">SIGRA · Siaga Segera · Manajemen Logistik Tanggap Darurat Indonesia</div>
     </footer>
   </div>
 </template>
@@ -1013,9 +1196,150 @@ h1, h2, h3, h4, p, ul { margin: 0; }
 .strip-n { font-size: clamp(44px, 5.4vw, 80px); line-height: 1; font-weight: 500; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
 .strip-l { margin-top: 8px; font-size: 13px; color: var(--muted); }
 
-/* VISI */
-.statement { display: grid; gap: 26px; justify-items: start; padding: clamp(80px, 12vw, 180px) clamp(20px, 7vw, 120px); }
-.statement h2 { font-weight: 500; font-size: clamp(36px, 5.6vw, 84px); line-height: 1; letter-spacing: -0.045em; max-width: 16ch; }
+/* VISI (BENTO INTERAKTIF) */
+.statement {
+  display: grid;
+  gap: clamp(28px, 3.6vw, 48px);
+  padding: clamp(64px, 7vw, 108px) clamp(20px, 5vw, 80px);
+}
+.visi-top {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  align-items: end;
+  gap: clamp(24px, 4vw, 56px);
+}
+.statement-copy { display: grid; gap: 18px; justify-items: start; }
+.statement h2 { font-weight: 500; font-size: clamp(34px, 4.4vw, 66px); line-height: 1.02; letter-spacing: -0.045em; max-width: 17ch; }
+
+.visi-side { display: grid; gap: 18px; justify-items: start; }
+.visi-desc { font-size: 15.5px; line-height: 1.55; color: var(--ink2); max-width: 48ch; }
+.visi-toggle {
+  display: inline-flex; padding: 4px; border-radius: 10px;
+  background: rgba(16, 41, 26, 0.07); border: 1px solid var(--line); gap: 4px;
+}
+.visi-toggle button {
+  height: 36px; padding: 0 14px; border: 0; border-radius: 7px; background: transparent;
+  color: var(--ink2); font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+}
+.visi-toggle button.active { background: var(--ink); color: #fff; }
+
+.visi-bento {
+  display: grid;
+  grid-template-columns: 1.38fr 1fr;
+  gap: 16px;
+  align-items: stretch;
+}
+
+/* Kiri: Diagram aliran interaktif */
+.flow-card {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 24px;
+  padding: 26px;
+  border-radius: 22px;
+  background: #fff;
+  border: 1px solid var(--line);
+  box-shadow: 0 14px 36px rgba(16, 41, 26, 0.05);
+  transition: border-color 0.25s var(--ease), background 0.25s var(--ease);
+}
+.flow-card.is-chaos { background: #f4f5f3; border-color: rgba(217, 56, 41, 0.25); }
+.flow-card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.flow-tag { font-size: 10.5px; color: var(--lime-ink); }
+.flow-card.is-chaos .flow-tag { color: var(--kritis); }
+.flow-pill {
+  padding: 4px 10px; border-radius: 999px; font-size: 10px;
+  background: var(--paper); border: 1px solid var(--line); color: var(--ink2);
+}
+
+.flow-stage {
+  display: grid;
+  grid-template-columns: minmax(135px, 1fr) minmax(130px, 1.15fr) minmax(160px, 1.15fr);
+  align-items: center;
+  gap: 0;
+  min-height: 230px;
+}
+.flow-col { display: grid; gap: 10px; z-index: 2; }
+.flow-node {
+  padding: 10px 12px; border-radius: 12px; background: var(--paper);
+  border: 1px solid var(--line); display: grid; gap: 3px;
+  transition: border-color 0.25s, background 0.25s;
+}
+.flow-node b { font-size: 13px; font-weight: 500; color: var(--ink); line-height: 1.2; }
+.flow-node span { font-size: 9.5px; color: var(--muted); letter-spacing: 0.08em; }
+.flow-card:not(.is-chaos) .flow-node.is-out { background: #f7fce9; border-color: rgba(79, 138, 18, 0.3); }
+.flow-card.is-chaos .flow-node.is-src { border-color: rgba(217, 56, 41, 0.28); }
+.flow-card.is-chaos .flow-node span { color: var(--kritis); }
+.flow-out-top { display: flex; align-items: center; gap: 7px; }
+.flow-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.flow-dot.aman { background: var(--lime2); }
+.flow-dot.kritis { background: var(--kritis); }
+.flow-dot.menipis { background: var(--menipis); }
+.flow-dot.warn { background: var(--kritis); opacity: 0.65; }
+
+.flow-mid { position: relative; height: 100%; min-height: 210px; display: grid; place-items: center; }
+.flow-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.f-line { fill: none; stroke: rgba(47, 92, 10, 0.38); stroke-width: 2; stroke-linecap: round; transition: stroke 0.25s; }
+.f-line.out { stroke: var(--lime-ink); stroke-width: 2.2; }
+.flow-card.is-chaos .f-line { stroke: rgba(217, 56, 41, 0.45); stroke-dasharray: 5 5; }
+.flow-hub {
+  position: relative; z-index: 2; width: 84px; height: 84px; border-radius: 20px;
+  background: var(--ink); color: #fff; border: 2px solid var(--lime);
+  display: grid; place-content: center; justify-items: center; gap: 5px;
+  box-shadow: 0 12px 28px rgba(16, 41, 26, 0.18);
+  transition: background 0.25s, border-color 0.25s;
+}
+.flow-hub span { font-size: 9.5px; letter-spacing: 0.12em; color: var(--lime); }
+.flow-card.is-chaos .flow-hub { background: #fff; color: var(--kritis); border-color: rgba(217, 56, 41, 0.45); box-shadow: none; }
+.flow-card.is-chaos .flow-hub span { color: var(--kritis); }
+
+.flow-foot {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+  padding-top: 18px; border-top: 1px solid var(--line);
+}
+.flow-metric { display: grid; gap: 3px; }
+.flow-metric b { font-size: clamp(18px, 1.8vw, 24px); font-weight: 500; letter-spacing: -0.03em; color: var(--ink); }
+.flow-metric span { font-size: 10px; color: var(--muted); }
+
+/* Kanan: Bento perbandingan gelap + cuplikan live */
+.visi-right { display: grid; gap: 16px; }
+.ba-dark {
+  display: grid; gap: 18px; padding: 24px; border-radius: 22px;
+  background: var(--ink); color: #fff;
+}
+.ba-dark-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ba-dark-sub { font-size: 10px; color: rgba(255, 255, 255, 0.6); }
+.ba-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.ba-list li { display: grid; grid-template-columns: 18px 1fr; gap: 10px; align-items: start; }
+.ba-ic { margin-top: 2px; flex-shrink: 0; }
+.ba-ic.is-ok { color: var(--lime); }
+.ba-ic.is-warn { color: #fca5a5; }
+.ba-list strong { display: block; font-size: 14px; font-weight: 500; margin-bottom: 3px; color: #fff; }
+.ba-list p { font-size: 13px; line-height: 1.45; color: rgba(255, 255, 255, 0.75); }
+
+.live-mini {
+  display: grid; gap: 14px; padding: 20px 22px; border-radius: 22px;
+  background: var(--paper); border: 1px solid var(--line);
+}
+.live-mini-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.live-mini-lbl { font-size: 10px; color: var(--muted); }
+.live-mini-go {
+  border: 0; background: none; padding: 0; cursor: pointer;
+  font-size: 10.5px; color: var(--lime-ink);
+}
+.live-mini-go:hover { text-decoration: underline; }
+.live-mini-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.live-mini-list li {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding-top: 10px; border-top: 1px solid var(--line);
+}
+.live-mini-list li:first-child { padding-top: 0; border-top: 0; }
+.live-mini-list b { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink); }
+.live-mini-list span { font-size: 12px; color: var(--muted); }
+.live-badge {
+  flex-shrink: 0; padding: 3px 8px; border-radius: 5px; font-size: 9.5px;
+  background: #fff; border: 1px solid var(--line); color: var(--ink2);
+}
 
 /* SECTION UMUM */
 .sec { padding: clamp(56px, 8vw, 120px) clamp(20px, 5vw, 80px); }
@@ -1159,17 +1483,52 @@ h1, h2, h3, h4, p, ul { margin: 0; }
 @keyframes drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(-30%, 25%) scale(1.15); } }
 .end h2 { font-size: clamp(40px, 6vw, 96px); max-width: none; }
 
-/* FOOTER 3 KOLOM */
-.foot { background: var(--paper); border-top: 1px solid var(--line); padding: 40px clamp(20px, 5vw, 80px) 28px; color: var(--ink2); }
-.foot-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 32px; padding-bottom: 28px; }
-.foot-brand { display: grid; gap: 12px; align-content: start; }
-.foot-brand p { max-width: 38ch; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
-.foot-col { display: grid; gap: 10px; align-content: start; }
-.foot-h { font-size: 10.5px; color: var(--muted); margin-bottom: 2px; }
-.foot-col a { font-size: 13.5px; color: var(--ink); text-decoration: none; width: fit-content; }
-.foot-col a:hover { color: var(--lime-ink); text-decoration: underline; }
-.foot-meta { font-size: 10px; color: var(--lime-ink); margin-top: 4px; }
-.foot-bot { padding-top: 18px; border-top: 1px solid var(--line); font-size: 10.5px; color: var(--muted); }
+/* FOOTER AKADEMIS */
+.foot {
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  padding: 52px clamp(20px, 5vw, 80px) 36px;
+  color: var(--ink2);
+}
+.foot-in { width: 100%; display: grid; gap: 36px; }
+.foot-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 32px 64px;
+}
+.foot-brand { display: grid; gap: 14px; justify-items: start; align-content: start; }
+.foot-logo { font-size: 22px; font-weight: 600; gap: 10px; }
+.foot-brand p { max-width: 44ch; font-size: 15.5px; line-height: 1.6; color: var(--ink2); }
+.foot-campus {
+  display: inline-flex; align-items: center; height: 34px; padding: 0 16px;
+  border-radius: 999px; background: rgba(16, 41, 26, 0.08);
+  color: var(--ink); font-size: 13.5px; font-weight: 600;
+}
+.foot-team { display: grid; gap: 14px; align-content: start; min-width: min(100%, 480px); }
+.foot-group {
+  margin: 0; font-size: 14.5px; font-weight: 600; letter-spacing: 0.04em; color: var(--ink);
+}
+.foot-members {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 32px;
+  font-size: 15.5px; line-height: 1.5; color: var(--ink2);
+}
+.foot-lecturer {
+  padding-top: 14px; border-top: 1px solid var(--line);
+  font-size: 15px; color: var(--ink2);
+}
+.foot-lecturer strong { color: var(--ink); font-weight: 600; }
+
+.foot-bot {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px 32px;
+  padding-top: 24px; border-top: 1px solid var(--line);
+}
+.foot-disclaimer {
+  max-width: 82ch; font-size: 13.5px; line-height: 1.65; color: var(--muted);
+}
+.foot-copy { font-size: 14px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 
 @media (max-width: 900px) {
   .menu { display: none; }
@@ -1185,14 +1544,18 @@ h1, h2, h3, h4, p, ul { margin: 0; }
   .steps { grid-template-columns: 1fr; gap: 14px; }
   .step { grid-template-columns: 34px 1fr; padding: 0 0 0 16px; }
   .step::before { top: 5px; left: -4px; }
-  .fefo, .tele-in { grid-template-columns: 1fr; }
+  .fefo, .tele-in, .visi-top, .visi-bento { grid-template-columns: 1fr; }
+  .flow-stage { grid-template-columns: 1fr; gap: 16px; }
+  .flow-mid { min-height: 92px; }
+  .flow-svg { display: none; }
   .cards, .cards.four { grid-template-columns: repeat(2, 1fr); }
   .track-steps { grid-template-columns: repeat(2, 1fr); }
-  .foot-grid { grid-template-columns: 1fr; gap: 24px; }
+  .foot-top { grid-template-columns: 1fr; gap: 28px; }
+  .foot-members { grid-template-columns: 1fr; }
 }
 @media (max-width: 520px) {
   .nav-actions .cta, .nav-actions .login-btn { display: none; }
-  .cards, .cards.four { grid-template-columns: 1fr; }
+  .cards, .cards.four, .flow-foot { grid-template-columns: 1fr; }
   .card { min-height: 176px; padding-top: 84px; }
 }
 @media (prefers-reduced-motion: reduce) {
