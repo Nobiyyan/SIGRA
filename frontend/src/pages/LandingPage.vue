@@ -102,31 +102,39 @@ function curve(points, bend = 0.18) {
 const CITY = {
   samarinda: [117.15, -0.5],
   balikpapan: [116.83, -1.27],
-  palangkaraya: [113.92, -2.21],
   banjarmasin: [114.59, -3.32],
+  palangkaraya: [113.92, -2.21],
   sintang: [111.49, 0.07],
+  pontianak: [109.34, -0.02],
 }
 
 const pins = [
   { id: 1, at: CITY.samarinda, label: 'Posko Samarinda', value: 'Skor 87.4 · kritis', tone: 'kritis' },
-  { id: 2, at: CITY.palangkaraya, label: 'Posko Sebangau', value: 'Skor 81.2 · kritis', tone: 'kritis' },
-  { id: 3, at: CITY.balikpapan, label: 'Gudang Balikpapan', value: '68% kapasitas', tone: 'aman' },
-  { id: 4, at: CITY.sintang, label: 'Posko Sintang', value: '58% terpenuhi', tone: 'menipis' },
+  { id: 2, at: CITY.balikpapan, label: 'Gudang Balikpapan', value: '68% kapasitas', tone: 'aman' },
+  { id: 3, at: CITY.banjarmasin, label: 'Gudang Banjarmasin', value: '82% kapasitas', tone: 'aman' },
+  { id: 4, at: CITY.palangkaraya, label: 'Posko Sebangau', value: 'Skor 81.2 · kritis', tone: 'kritis' },
+  { id: 5, at: CITY.sintang, label: 'Posko Sintang', value: '58% terpenuhi', tone: 'menipis' },
+  { id: 6, at: CITY.pontianak, label: 'Gudang Pontianak', value: '79% kapasitas', tone: 'aman' },
 ].map((p) => {
   const [x, y] = proj(...p.at)
   return { ...p, x, y }
 })
+
+/* Jaringan rute logistik terhubung: setiap ujung garis bertemu tepat di titik gudang/posko */
 const routes = [
-  { d: curve([CITY.balikpapan, CITY.samarinda], 0.25), tone: 'red', dur: '2.6s' },
-  { d: curve([CITY.banjarmasin, CITY.palangkaraya, CITY.sintang], 0.12), tone: 'lime', dur: '4.2s' },
+  { d: curve([CITY.balikpapan, CITY.samarinda], 0.22), tone: 'red', dur: '2.4s' },
+  { d: curve([CITY.balikpapan, CITY.banjarmasin], 0.14), tone: 'lime', dur: '3.6s' },
+  { d: curve([CITY.banjarmasin, CITY.palangkaraya], -0.14), tone: 'red', dur: '2.8s' },
+  { d: curve([CITY.palangkaraya, CITY.sintang], 0.1), tone: 'lime', dur: '3.8s' },
+  { d: curve([CITY.pontianak, CITY.sintang], -0.12), tone: 'lime', dur: '3.2s' },
 ]
 
-/* sungai utama (perkiraan alur) */
+/* Alur sungai utama dibuat sangat tipis & lembut agar tidak tertukar dengan rute logistik */
 const rivers = [
-  { d: curve([[114.9, 0.75], [116.0, -0.1], [117.25, -0.55]], 0.1), w: 5, c: '#b6e4ec' }, // Mahakam
-  { d: curve([[113.3, 1.0], [111.5, 0.15], [109.35, -0.05]], 0.08), w: 6, c: '#6eb4c2' }, // Kapuas
-  { d: curve([[114.95, 0.3], [114.85, -1.5], [114.55, -3.3]], -0.06), w: 5, c: '#b6e4ec' }, // Barito
-  { d: curve([[113.6, -0.6], [113.9, -2.0], [114.1, -3.25]], 0.06), w: 4, c: '#b6e4ec' }, // Kahayan
+  { d: curve([[114.9, 0.75], [116.0, -0.1], [117.25, -0.55]], 0.1), w: 2.2, c: '#a7d8e0' }, // Mahakam
+  { d: curve([[113.3, 1.0], [111.5, 0.15], [109.35, -0.05]], 0.08), w: 2.4, c: '#a7d8e0' }, // Kapuas
+  { d: curve([[114.95, 0.3], [114.85, -1.5], [114.55, -3.3]], -0.06), w: 2.2, c: '#a7d8e0' }, // Barito
+  { d: curve([[113.6, -0.6], [113.9, -2.0], [114.1, -3.25]], 0.06), w: 1.8, c: '#a7d8e0' }, // Kahayan
 ]
 const mix = (a, b, t) => Math.round(a + (b - a) * t)
 const cliff = Array.from({ length: 14 }, (_, i) => {
@@ -140,16 +148,7 @@ const blobs = [
   [111.6, -1.9, 90, 50, '#1f3a1c', 0.28], [115.6, -1.9, 90, 50, '#1f3a1c', 0.25],
 ].map(([lon, lat, ...rest]) => [...proj(lon, lat), ...rest])
 
-/* pakis */
-const fronds = [
-  { x: 120, r: -30, len: 330 }, { x: 330, r: -4, len: 250 }, { x: 520, r: 26, len: 300 },
-].map((f) => ({
-  ...f,
-  leaves: Array.from({ length: 12 }, (_, i) => {
-    const t = (i + 1) / 13
-    return { y: -t * f.len, w: 74 * (1 - t * 0.7) }
-  }),
-}))
+/* kartu legenda jaringan menggantikan ilustrasi pakis */
 
 /* ================= ANIMASI =================
  * Tanpa JS atau dengan "reduce motion", semua elemen tampil di keadaan akhirnya:
@@ -397,12 +396,13 @@ LAT 0.5170° S · LON 117.145° E</pre>
               <path :d="islandD" fill="url(#sg-moss)" />
               <g clip-path="url(#sg-clip)">
                 <ellipse v-for="(b, i) in blobs" :key="i" :cx="b[0]" :cy="b[1]" :rx="b[2]" :ry="b[3]" :fill="b[4]" :opacity="b[5]" />
-                <path v-for="(rv, i) in rivers" :key="i" :d="rv.d" :stroke="rv.c" :stroke-width="rv.w" fill="none" stroke-linecap="round" opacity="0.85" />
+                <path v-for="(rv, i) in rivers" :key="i" :d="rv.d" :stroke="rv.c" :stroke-width="rv.w" fill="none" stroke-linecap="round" opacity="0.26" />
               </g>
               <path :d="islandD" fill="none" stroke="#c6f35c" stroke-opacity="0.55" stroke-width="2" />
               <template v-for="r in routes" :key="r.d">
+                <path class="route-glow" :class="r.tone" :d="r.d" />
                 <path class="route" :class="r.tone" :d="r.d" pathLength="1" />
-                <circle class="truck" :class="r.tone" r="9" opacity="0">
+                <circle class="truck" :class="r.tone" r="6.5" opacity="0">
                   <set attributeName="opacity" to="1" begin="2.4s" />
                   <animateMotion :path="r.d" :dur="r.dur" begin="2.4s" repeatCount="indefinite" calcMode="spline"
                     keyTimes="0;1" keySplines="0.45 0 0.55 1" />
@@ -414,7 +414,7 @@ LAT 0.5170° S · LON 117.145° E</pre>
               :key="p.id"
               type="button"
               class="pin"
-              :class="[p.tone, { on: activePin === p.id, flip: p.x > 700 }]"
+              :class="[p.tone, { on: activePin === p.id, flip: p.x > 660 }]"
               :style="{ left: p.x / 10 + '%', top: p.y / 9 + '%' }"
               :aria-label="`${p.label}: ${p.value}`"
               @click="activePin = activePin === p.id ? null : p.id"
@@ -424,17 +424,18 @@ LAT 0.5170° S · LON 117.145° E</pre>
             </button>
           </div>
         </div>
-        <svg class="fern" viewBox="0 0 640 420" aria-hidden="true">
-          <g v-for="(f, i) in fronds" :key="i" :transform="`translate(${f.x} 430) rotate(${f.r})`">
-            <g class="frond" :style="{ '--sway-d': 4 + i * 0.7 + 's', '--sway-delay': -i * 1.3 + 's' }">
-              <path :d="`M0 0 Q${f.r * 0.5} ${-f.len / 2} 0 ${-f.len}`" stroke="#17291f" stroke-width="5" fill="none" />
-              <g v-for="(l, j) in f.leaves" :key="j" :transform="`translate(0 ${l.y})`">
-                <ellipse :cx="l.w / 2 + 4" cy="0" :rx="l.w / 2" ry="9" transform="rotate(-34)" :fill="j % 2 ? '#2d4a26' : '#243b2d'" />
-                <ellipse :cx="-l.w / 2 - 4" cy="0" :rx="l.w / 2" ry="9" transform="rotate(34)" :fill="j % 2 ? '#243b2d' : '#2d4a26'" />
-              </g>
-            </g>
-          </g>
-        </svg>
+        <aside class="fern net-card" aria-label="Legenda jaringan logistik">
+          <div class="net-head mono">
+            <span class="net-live" aria-hidden="true"></span>
+            <span>Jaringan Logistik Aktif</span>
+          </div>
+          <div class="net-items">
+            <span><i class="sw aman"></i>Gudang Induk</span>
+            <span><i class="sw kritis"></i>Posko Kritis</span>
+            <span><i class="sw menipis"></i>Stok Menipis</span>
+          </div>
+          <div class="net-foot mono">6 Titik Terhubung · 5 Koridor Distribusi</div>
+        </aside>
       </div>
 
       <button type="button" class="scroll-cue mono" @click="jump('angka')">
@@ -653,15 +654,40 @@ h1, h2, h3, h4, p, ul { margin: 0; }
 .island { position: relative; width: 100%; aspect-ratio: 10 / 9; }
 .float { position: absolute; inset: 0; }
 .float svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.route { fill: none; stroke-width: 4; stroke-linecap: round; opacity: 0.9; }
+.route-glow { fill: none; stroke-width: 9; stroke-linecap: round; opacity: 0.16; }
+.route-glow.red { stroke: var(--kritis); }
+.route-glow.lime { stroke: var(--lime); }
+.route { fill: none; stroke-width: 3.2; stroke-linecap: round; opacity: 0.95; }
 .route.red { stroke: var(--kritis); }
-.route.lime { stroke: var(--lime2); }
-.truck { stroke: #fff; stroke-width: 3; }
+.route.lime { stroke: var(--lime); }
+.truck { stroke: #fff; stroke-width: 2.4; }
 .truck.red { fill: var(--kritis); }
 .truck.lime { fill: var(--lime); }
-.fern { position: absolute; right: -4%; bottom: -6%; width: 46%; pointer-events: none; z-index: 3; overflow: visible; }
-.frond { transform-box: fill-box; transform-origin: 50% 100%; animation: sway var(--sway-d, 5s) ease-in-out var(--sway-delay, 0s) infinite alternate; }
-@keyframes sway { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+.fern.net-card {
+  position: absolute;
+  right: 2%;
+  bottom: 2%;
+  width: min(290px, 88%);
+  padding: 13px 15px;
+  border-radius: 14px;
+  background: rgba(246, 248, 245, 0.84);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(16, 41, 26, 0.12);
+  box-shadow: 0 14px 36px rgba(16, 41, 26, 0.12);
+  pointer-events: auto;
+  z-index: 4;
+  display: grid;
+  gap: 9px;
+}
+.net-head { display: flex; align-items: center; gap: 7px; font-size: 10px; color: var(--ink); letter-spacing: 0.12em; }
+.net-live { width: 7px; height: 7px; border-radius: 50%; background: var(--lime2); box-shadow: 0 0 0 4px rgba(169, 221, 58, 0.35); }
+.net-items { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: 12px; color: var(--ink2); font-weight: 500; }
+.net-items span { display: inline-flex; align-items: center; gap: 6px; }
+.net-items .sw { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.net-items .sw.aman { background: var(--lime2); }
+.net-items .sw.kritis { background: var(--kritis); }
+.net-items .sw.menipis { background: var(--menipis); }
+.net-foot { padding-top: 8px; border-top: 1px solid rgba(16, 41, 26, 0.09); font-size: 9.5px; color: var(--muted); letter-spacing: 0.1em; }
 
 .pin { position: absolute; margin: -11px 0 0 -11px; padding: 0; border: 0; background: none; cursor: pointer; z-index: 2; }
 .dot { position: relative; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--lime); color: var(--ink); font-size: 14px; line-height: 1; animation: ping 2.4s infinite; transition: transform 0.3s var(--ease); }
@@ -795,7 +821,7 @@ h1, h2, h3, h4, p, ul { margin: 0; }
   .menu { display: none; }
   .hero { grid-template-columns: 1fr; min-height: auto; padding-top: 88px; }
   .hero-art { order: -1; max-width: 520px; width: 100%; }
-  .fern { width: 40%; }
+  .fern.net-card { position: static; width: 100%; margin-top: 8px; }
   .scroll-cue { display: none; }
   .strip { grid-template-columns: repeat(2, 1fr); }
   .fefo-sec { min-height: 0; }
