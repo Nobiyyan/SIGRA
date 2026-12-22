@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, provide } from 'vue'
-import { AlertTriangle, ClipboardCheck, Flame, LayoutDashboard, MapPin, UserCog, Users } from 'lucide-vue-next'
+import { AlertTriangle, ClipboardCheck, Flame, LayoutDashboard, MapPin, ScrollText, UserCog, Users } from 'lucide-vue-next'
 import AppShell from '../../components/ui/AppShell.vue'
 import { fetchAdminDashboard } from '../../api/adminApi'
 import { apiErrorMessage } from '../../api/sigraApi'
@@ -19,6 +19,7 @@ const menu = computed(() => {
     { to: '/admin/akun', label: 'Akun', icon: UserCog },
     { to: '/admin/bencana', label: 'Bencana', icon: Flame },
     { to: '/admin/pengungsi', label: 'Pengungsi', icon: Users },
+    { to: '/admin/audit-log', label: 'Audit Log', icon: ScrollText },
   ]
 })
 

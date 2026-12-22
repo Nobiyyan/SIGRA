@@ -3,6 +3,7 @@ import { requireAuth, requireRole } from '../middlewares/authMiddleware.js';
 import * as master from '../services/adminMasterService.js';
 import {
   getAdminDashboard,
+  getAuditLogs,
   getPersetujuan,
   getPrioritasWilayah,
   getRekapPengungsi,
@@ -39,6 +40,7 @@ const body = (schema, req) => parseOrThrow(schema, req.body || {});
 
 router.get('/dashboard', handle((req) => getAdminDashboard(req.user)));
 router.get('/pengungsi', handle(() => getRekapPengungsi()));
+router.get('/audit-log', handle((req) => getAuditLogs(req.query || {})));
 
 // Peringatan stok semua gudang & pengaturan ambang (BR-17, BR-18)
 router.get(

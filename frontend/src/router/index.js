@@ -52,20 +52,7 @@ const routes = [
       { path: 'akun', component: () => import('../pages/admin/AkunPage.vue') },
       { path: 'bencana', component: () => import('../pages/admin/BencanaPage.vue') },
       { path: 'pengungsi', component: () => import('../pages/admin/PengungsiPage.vue') },
-    ],
-  },
-  {
-    path: '/admin',
-    component: () => import('../pages/admin/AdminLayout.vue'),
-    meta: { requiresAuth: true, role: 'admin' },
-    children: [
-      { path: '', name: 'admin', component: () => import('../pages/admin/RingkasanPage.vue') },
-      { path: 'persetujuan', component: () => import('../pages/admin/PersetujuanPage.vue') },
-      { path: 'peringatan', component: () => import('../pages/admin/PeringatanPage.vue') },
-      { path: 'lokasi', component: () => import('../pages/admin/LokasiPage.vue') },
-      { path: 'akun', component: () => import('../pages/admin/AkunPage.vue') },
-      { path: 'bencana', component: () => import('../pages/admin/BencanaPage.vue') },
-      { path: 'pengungsi', component: () => import('../pages/admin/PengungsiPage.vue') },
+      { path: 'audit-log', component: () => import('../pages/admin/AuditLogPage.vue') },
     ],
   },
   {
