@@ -4,8 +4,10 @@ import * as master from '../services/adminMasterService.js';
 import {
   getAdminDashboard,
   getPersetujuan,
+  getPrioritasWilayah,
   getRekapPengungsi,
   putuskanPermintaan,
+  simpanPenetapanPrioritas,
   tolakDonasi,
   verifikasiDonasi,
 } from '../services/adminVerifikasiService.js';
@@ -25,6 +27,7 @@ import {
   gudangSchema,
   nearExpirySettingSchema,
   parseOrThrow,
+  penetapanPrioritasSchema,
   poskoSchema,
   statusAktifSchema,
 } from '../validators/sigraValidators.js';
@@ -60,6 +63,11 @@ router.patch(
 
 // Persetujuan permintaan posko & verifikasi donasi
 router.get('/persetujuan', handle(() => getPersetujuan()));
+router.get('/prioritas', handle(() => getPrioritasWilayah()));
+router.post(
+  '/prioritas',
+  handle((req) => simpanPenetapanPrioritas(req.user, body(penetapanPrioritasSchema, req)), 201)
+);
 router.post(
   '/permintaan/:id/setujui',
   handle((req) => putuskanPermintaan(req.user, req.params.id, { setuju: true }))

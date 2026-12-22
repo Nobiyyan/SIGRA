@@ -2,7 +2,7 @@
 import { queryAll, queryOne, withTransaction } from '../config/db.js';
 import { httpError } from '../utils/httpError.js';
 import { numerik } from './adminMasterService.js';
-import { getSettingNumber, nowDateTimeStr, sendNotification, writeAuditLog } from './auditHelper.js';
+import { getSettingNumber, hoursSince, nextPrefixedId, nowDateTimeStr, sendNotification, writeAuditLog } from './auditHelper.js';
 
 function tambahHari(n) {
   return new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
@@ -229,4 +229,235 @@ export async function getRekapPengungsi() {
     queryAll('SELECT * FROM vw_tren_pengungsi ORDER BY tgl_catat DESC, id_data_pengungsi DESC LIMIT 300'),
   ]);
   return { posko: numerik(posko), riwayat: numerik(riwayat) };
+}
+
+/** Hitung skor prioritas otomatis per posko berdasarkan formula BR-39. */
+async function hitungSkorPrioritasPosko(db, idBencana = null) {
+  const whereBnc = idBencana ? 'AND k.id_bencana = ?' : '';
+  const params = idBencana ? [idBencana] : [];
+
+  const [poskoRows, reqRows, latestPrioritasRows] = await Promise.all([
+    db.queryAll(
+      `SELECT k.id_posko, k.nama_posko, k.id_bencana, k.nama_bencana, k.status_posko,
+              k.persen_terpenuhi, k.total_pengungsi, k.total_rentan
+       FROM vw_kondisi_posko k
+       WHERE k.is_aktif = 1 ${whereBnc}
+       ORDER BY k.id_bencana, k.nama_posko`,
+      params
+    ),
+    db.queryAll(
+      `SELECT id_posko, MIN(tgl_pengajuan) AS tgl_tertua, COUNT(*) AS jumlah_permintaan_aktif
+       FROM permintaan_posko
+       WHERE status IN ('diajukan', 'disetujui', 'dipenuhi sebagian')
+       GROUP BY id_posko`
+    ),
+    db.queryAll(
+      `SELECT pp.id_posko, pp.urutan_prioritas_admin, pp.tgl_penetapan,
+              pp.is_menyimpang_sistem, pp.alasan_menyimpang, a.nama_lengkap AS nama_admin
+       FROM penetapan_prioritas pp
+       JOIN akun a ON a.id_akun = pp.id_admin
+       WHERE pp.tgl_penetapan = (
+         SELECT MAX(p2.tgl_penetapan) FROM penetapan_prioritas p2 WHERE p2.id_posko = pp.id_posko
+       )`
+    ),
+  ]);
+
+  const reqByPosko = new Map(reqRows.map((r) => [r.id_posko, r]));
+  const latestByPosko = new Map(latestPrioritasRows.map((r) => [r.id_posko, r]));
+
+  const maxPengungsiByBencana = new Map();
+  for (const p of poskoRows) {
+    const cur = maxPengungsiByBencana.get(p.id_bencana) || 1;
+    const val = Number(p.total_pengungsi || 0);
+    if (val > cur) maxPengungsiByBencana.set(p.id_bencana, val);
+  }
+
+  const scored = poskoRows.map((p) => {
+    const req = reqByPosko.get(p.id_posko);
+    const totalPengungsi = Number(p.total_pengungsi || 0);
+    const totalRentan = Number(p.total_rentan || 0);
+    const persenTerpenuhi = Number(p.persen_terpenuhi ?? 100);
+    const jumlahPermintaanAktif = Number(req?.jumlah_permintaan_aktif || 0);
+
+    const maxBnc = maxPengungsiByBencana.get(p.id_bencana) || Math.max(1, totalPengungsi);
+    const kekurangan = 1 - Math.min(100, Math.max(0, persenTerpenuhi)) / 100;
+    const pengungsiRelatif = totalPengungsi / maxBnc;
+    const proporsiRentan = totalPengungsi > 0 ? totalRentan / totalPengungsi : 0;
+    const oldestWaitHours = req?.tgl_tertua ? hoursSince(req.tgl_tertua) : 0;
+    const lamaMenunggu = Math.min(1, oldestWaitHours / 24);
+
+    const skorSistem =
+      jumlahPermintaanAktif > 0
+        ? Number((100 * (0.4 * kekurangan + 0.25 * pengungsiRelatif + 0.2 * proporsiRentan + 0.15 * lamaMenunggu)).toFixed(1))
+        : 15.0;
+
+    const latest = latestByPosko.get(p.id_posko);
+    return {
+      id_posko: p.id_posko,
+      nama_posko: p.nama_posko,
+      id_bencana: p.id_bencana,
+      nama_bencana: p.nama_bencana,
+      status_posko: p.status_posko,
+      persen_terpenuhi: persenTerpenuhi,
+      total_pengungsi: totalPengungsi,
+      total_rentan: totalRentan,
+      jumlah_permintaan_aktif: jumlahPermintaanAktif,
+      skor_prioritas: skorSistem,
+      urutan_prioritas_admin: latest ? Number(latest.urutan_prioritas_admin) : null,
+      tgl_penetapan: latest?.tgl_penetapan || null,
+      nama_admin_penetap: latest?.nama_admin || null,
+      is_menyimpang_sistem: latest ? Boolean(latest.is_menyimpang_sistem) : false,
+      alasan_menyimpang: latest?.alasan_menyimpang || null,
+    };
+  });
+
+  // Beri urutan rekomendasi sistem (1..N) per bencana dari skor tertinggi
+  const grouped = new Map();
+  for (const item of scored) {
+    if (!grouped.has(item.id_bencana)) grouped.set(item.id_bencana, []);
+    grouped.get(item.id_bencana).push(item);
+  }
+  for (const list of grouped.values()) {
+    list.sort((a, b) => b.skor_prioritas - a.skor_prioritas || b.total_pengungsi - a.total_pengungsi || a.nama_posko.localeCompare(b.nama_posko));
+    list.forEach((item, idx) => {
+      item.urutan_sistem = idx + 1;
+    });
+  }
+
+  return scored;
+}
+
+/** Data halaman Penetapan Prioritas Wilayah (BR-39 s.d. BR-41). */
+export async function getPrioritasWilayah() {
+  const [bencana, posko, riwayat] = await Promise.all([
+    queryAll(
+      `SELECT id_bencana, nama_bencana, status, tgl_mulai
+       FROM bencana
+       WHERE status <> 'selesai'
+       ORDER BY tgl_mulai DESC, id_bencana`
+    ),
+    hitungSkorPrioritasPosko({ queryAll }),
+    queryAll(
+      `SELECT pp.id_prioritas, pp.id_bencana, b.nama_bencana, pp.id_posko, p.nama_posko,
+              pp.urutan_prioritas_admin, pp.is_menyimpang_sistem, pp.alasan_menyimpang,
+              pp.tgl_penetapan, a.nama_lengkap AS nama_admin
+       FROM penetapan_prioritas pp
+       JOIN bencana b ON b.id_bencana = pp.id_bencana
+       JOIN posko p ON p.id_posko = pp.id_posko
+       JOIN akun a ON a.id_akun = pp.id_admin
+       ORDER BY pp.tgl_penetapan DESC, pp.urutan_prioritas_admin ASC
+       LIMIT 30`
+    ),
+  ]);
+
+  return {
+    bencana,
+    posko,
+    riwayat: numerik(riwayat),
+  };
+}
+
+/** Simpan penetapan urutan prioritas wilayah oleh Admin (BR-40). */
+export async function simpanPenetapanPrioritas(user, { id_bencana, urutan, alasan_menyimpang }) {
+  return withTransaction(async (tx) => {
+    const bencana = await tx.queryOne('SELECT * FROM bencana WHERE id_bencana = ?', [id_bencana]);
+    if (!bencana) throw httpError(`Bencana ${id_bencana} tidak ditemukan`, 404);
+    if (bencana.status === 'selesai') {
+      throw httpError('Tidak dapat menetapkan prioritas untuk bencana yang sudah selesai', 409);
+    }
+
+    const poskoBencana = await hitungSkorPrioritasPosko(tx, id_bencana);
+    if (!poskoBencana.length) {
+      throw httpError('Tidak ada posko aktif pada bencana yang dipilih', 400);
+    }
+    const poskoMap = new Map(poskoBencana.map((p) => [p.id_posko, p]));
+
+    const seenPosko = new Set();
+    const seenRank = new Set();
+    for (const item of urutan) {
+      if (!poskoMap.has(item.id_posko)) {
+        throw httpError(`Posko ${item.id_posko} tidak aktif atau bukan bagian dari bencana ${bencana.nama_bencana}`, 400);
+      }
+      if (seenPosko.has(item.id_posko)) {
+        throw httpError(`Posko ${item.id_posko} duplikat dalam daftar urutan`, 400);
+      }
+      if (seenRank.has(item.urutan_prioritas_admin)) {
+        throw httpError(`Nomor urutan #${item.urutan_prioritas_admin} tidak boleh sama antar posko`, 400);
+      }
+      seenPosko.add(item.id_posko);
+      seenRank.add(item.urutan_prioritas_admin);
+    }
+
+    // Normalisasi urutan berdasarkan angka yang dikirim admin
+    const sortedInput = [...urutan].sort((a, b) => a.urutan_prioritas_admin - b.urutan_prioritas_admin);
+    const isMenyimpang = sortedInput.some((item, idx) => {
+      const target = poskoMap.get(item.id_posko);
+      return target.urutan_sistem !== idx + 1;
+    });
+
+    const alasanBersih = (alasan_menyimpang || '').trim();
+    if (isMenyimpang && alasanBersih.length < 5) {
+      throw httpError(
+        'Alasan wajib diisi (minimal 5 karakter) karena urutan berbeda dari rekomendasi skor sistem',
+        400
+      );
+    }
+
+    const now = nowDateTimeStr();
+    const savedIds = [];
+    const ringkasanUrutan = [];
+
+    for (let idx = 0; idx < sortedInput.length; idx += 1) {
+      const item = sortedInput[idx];
+      const rank = idx + 1;
+      const pInfo = poskoMap.get(item.id_posko);
+      const rowMenyimpang = pInfo.urutan_sistem !== rank ? 1 : 0;
+      const idPrioritas = await nextPrefixedId(tx, 'penetapan_prioritas', 'id_prioritas', 'PRI-', 3);
+
+      await tx.executeSql(
+        `INSERT INTO penetapan_prioritas
+           (id_prioritas, id_bencana, id_posko, id_admin, tgl_penetapan, urutan_prioritas_admin, is_menyimpang_sistem, alasan_menyimpang)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          idPrioritas,
+          id_bencana,
+          item.id_posko,
+          user.id_akun,
+          now,
+          rank,
+          rowMenyimpang,
+          isMenyimpang ? alasanBersih : null,
+        ]
+      );
+      savedIds.push(idPrioritas);
+      ringkasanUrutan.push(`#${rank} ${pInfo.nama_posko}`);
+    }
+
+    await writeAuditLog(tx, {
+      idAkun: user.id_akun,
+      namaTabel: 'penetapan_prioritas',
+      idRecord: savedIds[0],
+      aksi: 'INSERT',
+      nilaiLama: null,
+      nilaiBaru: `${bencana.nama_bencana}: ${ringkasanUrutan.join(', ')}${isMenyimpang ? ` (override: ${alasanBersih})` : ' (sesuai rekomendasi sistem)'}`,
+    });
+
+    const petugasGudang = await tx.queryAll(
+      `SELECT id_akun FROM akun WHERE peran = 'petugas_gudang' AND is_aktif = 1`
+    );
+    for (const pg of petugasGudang) {
+      await sendNotification(tx, {
+        idAkunPenerima: pg.id_akun,
+        jenisNotifikasi: 'penetapan_prioritas',
+        pesan: `Admin ${user.nama_lengkap} memperbarui urutan prioritas pengiriman untuk ${bencana.nama_bencana}: ${ringkasanUrutan.join(' → ')}`,
+      });
+    }
+
+    return {
+      id_bencana,
+      saved_count: savedIds.length,
+      is_menyimpang_sistem: isMenyimpang,
+      urutan: ringkasanUrutan,
+    };
+  });
 }

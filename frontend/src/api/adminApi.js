@@ -7,6 +7,8 @@ export const fetchAdminDashboard = () => data(api.get('/admin/dashboard'))
 export const fetchPengungsi = () => data(api.get('/admin/pengungsi'))
 
 export const fetchPersetujuan = () => data(api.get('/admin/persetujuan'))
+export const fetchPrioritas = () => data(api.get('/admin/prioritas'))
+export const simpanPrioritas = (payload) => data(api.post('/admin/prioritas', payload))
 export const setujuiPermintaan = (idPermintaan) => data(api.post(`/admin/permintaan/${id(idPermintaan)}/setujui`))
 export const tolakPermintaan = (idPermintaan, alasan) =>
   data(api.post(`/admin/permintaan/${id(idPermintaan)}/tolak`, { alasan }))

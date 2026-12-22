@@ -1,10 +1,10 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { Check, X } from 'lucide-vue-next'
+import { ref, computed, watch, onMounted } from 'vue'
+import { ArrowDown, ArrowUp, Check, RotateCcw, Save, X } from 'lucide-vue-next'
 import AppModal from '../../components/ui/AppModal.vue'
 import StatusBadge from '../../components/ui/StatusBadge.vue'
 import {
-  fetchPersetujuan, setujuiPermintaan, tolakDonasi, tolakPermintaan, verifikasiDonasi,
+  fetchPersetujuan, fetchPrioritas, setujuiPermintaan, simpanPrioritas, tolakDonasi, tolakPermintaan, verifikasiDonasi,
 } from '../../api/adminApi'
 import { apiErrorMessage } from '../../api/sigraApi'
 import { angka, sisaHari, tanggal, teksSisaHari, useAdmin, useAksi } from './useAdmin'
@@ -13,15 +13,99 @@ const { muatDashboard, pesan } = useAdmin()
 const { sibuk, galat, jalankan } = useAksi()
 
 const data = ref(null)
+const prioritasData = ref(null)
 const galatMuat = ref('')
 const tab = ref('permintaan')
+
+// State form penetapan urutan prioritas wilayah (BR-39 & BR-40)
+const selectedBencana = ref('')
+const urutanDraft = ref([])
+const alasanMenyimpang = ref('')
+const galatPrioritas = ref('')
+const sibukPrioritas = ref(false)
 
 // Modal: { jenis: 'setujui' | 'tolak-permintaan' | 'verifikasi' | 'tolak-donasi', item, alasan, posko, catatan }
 const modal = ref(null)
 
+function muatDraftPrioritas() {
+  if (!prioritasData.value || !selectedBencana.value) {
+    urutanDraft.value = []
+    return
+  }
+  const list = prioritasData.value.posko
+    .filter((p) => p.id_bencana === selectedBencana.value)
+    .map((p) => ({ ...p }))
+  // Urutkan sesuai penetapan admin terakhir jika ada, kalau belum ikut urutan rekomendasi sistem
+  list.sort((a, b) => {
+    const rankA = a.urutan_prioritas_admin ?? a.urutan_sistem
+    const rankB = b.urutan_prioritas_admin ?? b.urutan_sistem
+    return rankA - rankB || a.urutan_sistem - b.urutan_sistem
+  })
+  urutanDraft.value = list
+  alasanMenyimpang.value = ''
+  galatPrioritas.value = ''
+}
+
+watch(selectedBencana, muatDraftPrioritas)
+
+const menyimpangDariSistem = computed(() =>
+  urutanDraft.value.some((p, idx) => p.urutan_sistem !== idx + 1)
+)
+
+function geserUrutan(idx, arah) {
+  const target = idx + arah
+  if (target < 0 || target >= urutanDraft.value.length) return
+  const copy = [...urutanDraft.value]
+  ;[copy[idx], copy[target]] = [copy[target], copy[idx]]
+  urutanDraft.value = copy
+}
+
+function ikutiRekomendasiSistem() {
+  urutanDraft.value = [...urutanDraft.value].sort((a, b) => a.urutan_sistem - b.urutan_sistem)
+  alasanMenyimpang.value = ''
+  galatPrioritas.value = ''
+}
+
+async function kirimPrioritas() {
+  galatPrioritas.value = ''
+  if (!selectedBencana.value || !urutanDraft.value.length) return
+  if (menyimpangDariSistem.value && alasanMenyimpang.value.trim().length < 5) {
+    galatPrioritas.value = 'Alasan wajib diisi minimal 5 karakter karena urutan berbeda dari rekomendasi sistem.'
+    return
+  }
+  sibukPrioritas.value = true
+  try {
+    await simpanPrioritas({
+      id_bencana: selectedBencana.value,
+      urutan: urutanDraft.value.map((p, idx) => ({
+        id_posko: p.id_posko,
+        urutan_prioritas_admin: idx + 1,
+      })),
+      alasan_menyimpang: menyimpangDariSistem.value ? alasanMenyimpang.value.trim() : null,
+    })
+    pesan('Urutan prioritas wilayah berhasil disimpan. Petugas gudang sudah diberi tahu.')
+    await muat()
+    muatDashboard()
+  } catch (err) {
+    galatPrioritas.value = apiErrorMessage(err, 'Gagal menyimpan urutan prioritas.')
+  } finally {
+    sibukPrioritas.value = false
+  }
+}
+
 async function muat() {
   try {
-    data.value = await fetchPersetujuan()
+    const [persetujuanRes, prioritasRes] = await Promise.all([
+      fetchPersetujuan(),
+      fetchPrioritas(),
+    ])
+    data.value = persetujuanRes
+    prioritasData.value = prioritasRes
+    if (!selectedBencana.value && prioritasRes.bencana.length) {
+      selectedBencana.value = prioritasRes.bencana[0].id_bencana
+    } else {
+      muatDraftPrioritas()
+    }
     galatMuat.value = ''
   } catch (err) {
     galatMuat.value = apiErrorMessage(err, 'Gagal memuat daftar persetujuan.')
@@ -90,6 +174,9 @@ const kurangMasaSimpan = (tgl) => tgl && sisaHari(tgl) <= 30
       <button type="button" :aria-pressed="tab === 'donasi'" @click="tab = 'donasi'">
         Donasi ({{ data?.donasi.length ?? 0 }})
       </button>
+      <button type="button" :aria-pressed="tab === 'prioritas'" @click="tab = 'prioritas'">
+        Prioritas Wilayah ({{ prioritasData?.posko.length ?? 0 }})
+      </button>
     </div>
   </div>
 
@@ -140,7 +227,7 @@ const kurangMasaSimpan = (tgl) => tgl && sisaHari(tgl) <= 30
     </section>
   </template>
 
-  <template v-else>
+  <template v-else-if="tab === 'donasi'">
     <section class="adm-stack">
       <article v-for="d in data.donasi" :key="d.kode_donasi" class="adm-row">
         <div>
@@ -178,6 +265,153 @@ const kurangMasaSimpan = (tgl) => tgl && sisaHari(tgl) <= 30
               <td>{{ d.posko_tujuan }}</td>
               <td>{{ d.nama_verifikator || '-' }}<br /><span class="adm-muted adm-small">{{ tanggal(d.tgl_verifikasi) }}</span></td>
               <td><StatusBadge :status="d.status" /><p v-if="d.alasan_verifikasi_tolak" class="adm-muted adm-small alasan">{{ d.alasan_verifikasi_tolak }}</p></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </template>
+
+  <template v-else>
+    <section class="adm-card pri-card">
+      <div class="pri-top">
+        <div>
+          <h2 class="adm-sub">Penetapan Urutan Prioritas Pengiriman</h2>
+          <p class="adm-muted adm-small">
+            Atur urutan posko yang harus dikirim lebih dulu oleh Petugas Gudang berdasarkan skor prioritas wilayah.
+          </p>
+        </div>
+        <div class="pri-controls">
+          <select v-model="selectedBencana" class="adm-input pri-select" aria-label="Pilih bencana">
+            <option v-for="b in prioritasData?.bencana || []" :key="b.id_bencana" :value="b.id_bencana">
+              {{ b.nama_bencana }} ({{ b.status }})
+            </option>
+          </select>
+          <button type="button" class="adm-btn" :disabled="!urutanDraft.length" @click="ikutiRekomendasiSistem">
+            <RotateCcw :size="15" /> Ikuti Rekomendasi Sistem
+          </button>
+        </div>
+      </div>
+
+      <div v-if="galatPrioritas" class="adm-error" role="alert" style="margin-top: 12px">{{ galatPrioritas }}</div>
+
+      <form v-if="urutanDraft.length" class="pri-form" @submit.prevent="kirimPrioritas">
+        <div class="adm-tablewrap">
+          <table class="adm-table">
+            <thead>
+              <tr>
+                <th>Urutan Kirim</th>
+                <th>Posko</th>
+                <th>Status</th>
+                <th class="num">Skor Sistem</th>
+                <th class="num">Rekomendasi</th>
+                <th class="num">Pengungsi</th>
+                <th class="num">Terpenuhi</th>
+                <th>Geser</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(p, idx) in urutanDraft" :key="p.id_posko">
+                <td>
+                  <span class="pri-rank" :class="{ 'is-top': idx === 0 }">#{{ idx + 1 }}</span>
+                </td>
+                <td>
+                  <strong>{{ p.nama_posko }}</strong>
+                  <div class="adm-muted adm-small">
+                    {{ p.id_posko }}
+                    <template v-if="p.urutan_prioritas_admin"> · Tersimpan: #{{ p.urutan_prioritas_admin }}</template>
+                  </div>
+                </td>
+                <td><StatusBadge :status="p.status_posko" /></td>
+                <td class="num"><strong>{{ p.skor_prioritas }}</strong> / 100</td>
+                <td class="num">
+                  <span class="adm-muted">#{{ p.urutan_sistem }}</span>
+                  <span v-if="p.urutan_sistem !== idx + 1" class="pri-diff">diubah</span>
+                </td>
+                <td class="num">{{ angka(p.total_pengungsi) }}</td>
+                <td class="num">{{ p.persen_terpenuhi }}%</td>
+                <td>
+                  <div class="pri-move">
+                    <button
+                      type="button"
+                      class="adm-btn pri-icon"
+                      :disabled="idx === 0"
+                      title="Naikkan prioritas"
+                      @click="geserUrutan(idx, -1)"
+                    >
+                      <ArrowUp :size="14" />
+                    </button>
+                    <button
+                      type="button"
+                      class="adm-btn pri-icon"
+                      :disabled="idx === urutanDraft.length - 1"
+                      title="Turunkan prioritas"
+                      @click="geserUrutan(idx, 1)"
+                    >
+                      <ArrowDown :size="14" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div v-if="menyimpangDariSistem" class="pri-override">
+          <p class="awas">
+            Urutan yang dipilih berbeda dari rekomendasi skor sistem. Wajib cantumkan alasan penetapan agar tercatat di riwayat audit.
+          </p>
+          <label class="adm-label" for="alasan-prioritas">Alasan mengubah urutan dari rekomendasi sistem</label>
+          <textarea
+            id="alasan-prioritas"
+            v-model="alasanMenyimpang"
+            class="adm-input"
+            rows="2"
+            placeholder="Contoh: Akses jalan menuju posko tersebut terputus jika hujan malam ini sehingga harus didahulukan"
+          />
+        </div>
+
+        <div class="pri-submit">
+          <span class="adm-muted adm-small">
+            {{ menyimpangDariSistem ? 'Mode: Override manual oleh Admin' : 'Mode: Sesuai rekomendasi skor sistem' }}
+          </span>
+          <button type="submit" class="adm-btn is-ok" :disabled="sibukPrioritas">
+            <Save :size="15" /> {{ sibukPrioritas ? 'Menyimpan…' : 'Simpan Urutan Prioritas' }}
+          </button>
+        </div>
+      </form>
+      <p v-else class="adm-empty">Belum ada posko aktif untuk bencana yang dipilih.</p>
+    </section>
+
+    <section class="adm-card">
+      <h2 class="adm-sub adm-cardhead">Riwayat penetapan prioritas</h2>
+      <div class="adm-tablewrap">
+        <table class="adm-table">
+          <thead>
+            <tr>
+              <th>Waktu</th>
+              <th>Bencana</th>
+              <th>Posko</th>
+              <th class="num">Urutan Admin</th>
+              <th>Keterangan</th>
+              <th>Admin</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in prioritasData?.riwayat || []" :key="r.id_prioritas">
+              <td>{{ tanggal(r.tgl_penetapan) }}</td>
+              <td>{{ r.nama_bencana }}</td>
+              <td>{{ r.nama_posko }}</td>
+              <td class="num"><strong>#{{ r.urutan_prioritas_admin }}</strong></td>
+              <td>
+                <span v-if="r.is_menyimpang_sistem" class="pri-diff">Override</span>
+                <span v-else class="adm-muted">Sesuai sistem</span>
+                <p v-if="r.alasan_menyimpang" class="adm-muted adm-small alasan">{{ r.alasan_menyimpang }}</p>
+              </td>
+              <td>{{ r.nama_admin }}</td>
+            </tr>
+            <tr v-if="!(prioritasData?.riwayat || []).length">
+              <td colspan="6" class="adm-empty">Belum ada riwayat penetapan prioritas.</td>
             </tr>
           </tbody>
         </table>
@@ -229,4 +463,16 @@ const kurangMasaSimpan = (tgl) => tgl && sisaHari(tgl) <= 30
 <style scoped>
 .alasan { max-width: 260px; margin: 4px 0 0; }
 .awas { padding: 10px 12px; border-radius: 8px; background: #fdf0d9; color: #7a4204; }
+.pri-card { padding: 18px 20px; }
+.pri-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.pri-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pri-select { min-width: 220px; }
+.pri-form { display: flex; flex-direction: column; gap: 14px; }
+.pri-rank { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 26px; padding: 0 8px; border-radius: 6px; background: #e7ebe8; color: #10291a; font-weight: 600; font-size: 12px; }
+.pri-rank.is-top { background: #c6f35c; color: #10291a; }
+.pri-diff { display: inline-block; margin-left: 6px; padding: 2px 6px; border-radius: 4px; background: #fdf0d9; color: #7a4204; font-size: 11px; font-weight: 500; }
+.pri-move { display: inline-flex; gap: 4px; }
+.pri-icon { padding: 4px 7px; }
+.pri-override { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; }
+.pri-submit { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 6px; border-top: 1px solid rgba(16, 41, 26, 0.1); }
 </style>
