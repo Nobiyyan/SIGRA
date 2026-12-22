@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-vue-next'
 import DashboardMapHighlight from '../components/DashboardMapHighlight.vue'
+import SigraLogo from '../components/SigraLogo.vue'
 import {
   approveRequestApi,
   dispatchFefoApi,
@@ -143,10 +144,7 @@ function handleLogout() {
       <div class="max-w-7xl mx-auto px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <button type="button" @click="activeTab = 'dashboard'" class="inline-flex items-center gap-2">
-            <svg viewBox="0 0 32 32" width="24" height="24" class="text-[#10291a]">
-              <path d="M16 2l12 7v14l-12 7-12-7V9z" fill="currentColor" />
-              <path d="M16 8c-4 4-5 9-1 16 1-5 4-9 8-11-3 0-5 1-7 3 0-3 0-5 0-8z" fill="#c6f35c" />
-            </svg>
+            <SigraLogo :size="24" class="text-[#10291a]" />
             <span class="font-display text-lg font-semibold tracking-tight">SIGRA</span>
           </button>
           <span class="text-[#10291a]/20">/</span>
