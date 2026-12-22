@@ -5,6 +5,7 @@ import { LogOut, Map as MapIcon } from 'lucide-vue-next'
 import './app.css'
 import { useAuthStore } from '../../stores/auth'
 import NotificationBell from '../NotificationBell.vue'
+import SigraLogo from '../SigraLogo.vue'
 import { toast } from './ui'
 
 // Kerangka bersama untuk halaman admin, gudang, dan posko: navbar, notifikasi, pesan singkat.
@@ -55,10 +56,7 @@ onMounted(async () => {
     <header class="bar">
       <div class="bar-in">
         <RouterLink :to="menu[0].to || route.path" class="logo" @click="menu[0].id && emit('update:aktif', menu[0].id)">
-          <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
-            <path d="M16 2l12 7v14l-12 7-12-7V9z" fill="currentColor" />
-            <path d="M16 8c-4 4-5 9-1 16 1-5 4-9 8-11-3 0-5 1-7 3 0-3 0-5 0-8z" fill="#c6f35c" />
-          </svg>
+          <SigraLogo :size="24" />
           <span>SIGRA</span>
           <span class="peran">{{ peran }}</span>
         </RouterLink>
