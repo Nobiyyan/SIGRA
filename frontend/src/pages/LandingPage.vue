@@ -10,6 +10,7 @@ import {
 } from 'lucide-vue-next'
 import { useAuthStore } from '../stores/auth'
 import { KALIMANTAN_HOLES } from '../data/kalimantanGeo'
+import SigraLogo from '../components/SigraLogo.vue'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -75,9 +76,9 @@ const actors = [
 ]
 
 const stats = [
-  { to: 47, label: 'Aturan bisnis' },
-  { to: 16, label: 'Fitur sistem' },
-  { to: 4, label: 'Peran pengguna' },
+  { to: 7, label: 'Tahap alur FEFO' },
+  { to: 100, label: 'Skala skor prioritas' },
+  { to: 4, label: 'Peran terisolasi' },
   { to: 5, label: 'Tahap lacak donasi' },
 ]
 
@@ -307,7 +308,7 @@ function buildDesktop(q) {
 
   const tl = gsap.timeline({
     defaults: { ease: 'none' },
-    scrollTrigger: { trigger: q('.fefo-sec')[0], start: 'top top', end: '+=1900', pin: true, scrub: 0.6, anticipatePin: 1 },
+    scrollTrigger: { trigger: q('.fefo-sec')[0], start: 'top top', end: '+=1150', pin: true, scrub: 0.6, anticipatePin: 1 },
   })
   // langkah 1–5 menyala sampai "Distribusi FEFO"
   tl.to(fill, { scaleX: 4 / n, duration: 4 }, 0)
@@ -392,10 +393,7 @@ onBeforeUnmount(() => {
     <!-- NAV -->
     <nav class="nav" aria-label="Navigasi utama">
       <a class="logo" href="#top" @click.prevent="jump('top')">
-        <svg viewBox="0 0 256 256" width="26" height="26" aria-hidden="true">
-          <path d="M128 12 L228.5 70 L228.5 186 L128 244 L27.5 186 L27.5 70 Z M204 79.9 L128 36 L52 79.9 L52 99.1 L168.7 166.5 L128 190 L52 146.1 L52 176.1 L128 220 L204 176.1 L204 156.9 L87.3 89.5 L128 66 L204 109.9 Z" fill="currentColor" fill-rule="evenodd" />
-          <path d="M204 79.9 L128 36 L52 79.9 L52 99.1 L168.7 166.5 L128 190 L52 146.1 L52 176.1 L128 220 L204 176.1 L204 156.9 L87.3 89.5 L128 66 L204 109.9 Z" fill="#c6f35c" />
-        </svg>
+        <SigraLogo :size="26" />
         <span>SIGRA</span>
       </a>
       <div class="menu">
@@ -407,9 +405,9 @@ onBeforeUnmount(() => {
       <div class="nav-actions">
         <RouterLink v-if="auth.isLoggedIn" to="/dashboard" class="login-btn">Dashboard</RouterLink>
         <RouterLink v-else to="/login" class="login-btn">Masuk</RouterLink>
-        <a class="cta" href="/peta" @click.prevent="goMap">
+        <RouterLink to="/peta" class="cta" @click="mobileMenuOpen = false">
           <span>Peta 3D</span><span class="cta-box" aria-hidden="true">›</span>
-        </a>
+        </RouterLink>
         <button
           type="button"
           class="menu-toggle"
@@ -450,26 +448,23 @@ onBeforeUnmount(() => {
     <!-- HERO -->
     <header id="top" class="hero">
       <div class="hero-copy">
-        <span class="chip">Siaga Segera · Indonesia</span>
+        <span class="chip">Siaga Segera · Studi Kasus Kalimantan</span>
         <h1>
           <span class="ln"><span>Logistik</span></span>
           <span class="ln"><span>bencana,</span></span>
           <span class="ln"><span class="hl">tepat sasaran.</span></span>
         </h1>
-        <p class="lead">Stok, distribusi, dan donasi bencana Indonesia dalam satu basis data.</p>
+        <p class="lead">Stok, distribusi, dan donasi bencana terpadu dalam satu basis data relasional.</p>
         <div class="hero-cta">
           <button type="button" class="cta solid" @click="goMap">
-            <span>Buka peta 3D</span><span class="cta-box">›</span>
+            <span>Buka peta 3D</span><span class="cta-box" aria-hidden="true">›</span>
           </button>
           <RouterLink v-if="auth.isLoggedIn" to="/dashboard" class="cta quiet">Dashboard {{ auth.firstName }}</RouterLink>
-          <template v-else>
-            <RouterLink to="/login" class="cta quiet">Masuk</RouterLink>
-            <RouterLink to="/daftar" class="cta quiet">Daftar donatur</RouterLink>
-          </template>
+          <RouterLink v-else to="/daftar" class="cta quiet">Daftar donatur</RouterLink>
         </div>
         <div class="hud">
-          <pre class="mono">CAKUPAN · INDONESIA
-SISTEM LOGISTIK NASIONAL
+          <pre class="mono">CAKUPAN · KALIMANTAN
+ARSITEKTUR LOGISTIK NASIONAL
 LAT 0.5170° S · LON 117.145° E</pre>
         </div>
       </div>
@@ -690,7 +685,7 @@ LAT 0.5170° S · LON 117.145° E</pre>
       <div class="end-in">
         <span class="chip" data-rv>Peta diorama 3D</span>
         <h2>
-          <span class="ln"><span>Pantau Indonesia</span></span>
+          <span class="ln"><span>Pantau Kalimantan</span></span>
           <span class="ln"><span>dari atas.</span></span>
         </h2>
         <button type="button" class="cta solid" data-rv @click="goMap">
@@ -705,8 +700,6 @@ LAT 0.5170° S · LON 117.145° E</pre>
 </template>
 
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap');
-
 /* Offset sticky navbar agar fokus keyboard & anchor tidak tertutup (WCAG 2.2 AA) */
 html { scroll-padding-top: 76px; }
 
@@ -740,7 +733,7 @@ html.lenis, html.lenis body { height: auto; }
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   text-transform: uppercase; letter-spacing: 0.14em; font-variant-numeric: tabular-nums;
 }
-.chip { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; width: fit-content; background: var(--lime); color: var(--ink); border-radius: 3px; font-size: 10.5px; letter-spacing: 0.16em; }
+.chip { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; width: fit-content; background: var(--lime); color: var(--ink); border-radius: 3px; font-size: 11px; letter-spacing: 0.14em; }
 .muted { color: var(--muted); }
 h1, h2, h3, h4, p, ul { margin: 0; }
 
@@ -802,7 +795,7 @@ h1, h2, h3, h4, p, ul { margin: 0; }
 .lead { max-width: 34ch; font-size: clamp(16px, 1.45vw, 20px); line-height: 1.35; letter-spacing: -0.01em; color: var(--ink2); }
 .hero-cta { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
 .hud { padding: 10px 14px; border-left: 2px solid var(--lime2); border-top: 2px solid var(--lime2); }
-.hud pre { margin: 0; font-size: 10.5px; line-height: 1.7; color: var(--ink2); }
+.hud pre { margin: 0; font-size: 11px; line-height: 1.7; color: var(--ink2); }
 
 .hero-art { position: relative; }
 .island { position: relative; width: 100%; aspect-ratio: 10 / 9; }
@@ -843,7 +836,7 @@ h1, h2, h3, h4, p, ul { margin: 0; }
 .pin.menipis .dot { background: var(--menipis); color: #fff; animation-name: pingA; }
 .tip { position: absolute; left: 42px; top: 50%; transform: translate(-6px, -50%) scale(0.96); transform-origin: left; white-space: nowrap; padding: 8px 12px; border-radius: 10px; background: var(--paper); border: 1px solid var(--line); display: grid; gap: 2px; text-align: left; opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.35s var(--ease); box-shadow: 0 10px 30px rgba(16, 41, 26, 0.12); }
 .tip b { font-weight: 500; font-size: 13px; }
-.tip em { font-style: normal; font-size: 10px; color: var(--lime-ink); }
+.tip em { font-style: normal; font-size: 11px; color: var(--lime-ink); }
 .pin.flip .tip { left: auto; right: 42px; transform: translate(6px, -50%) scale(0.96); transform-origin: right; text-align: right; }
 .pin.on, .pin:hover { z-index: 5; }
 .pin.on .tip, .pin:hover .tip, .pin:focus-visible .tip { opacity: 1; transform: translate(0, -50%) scale(1); }
@@ -852,7 +845,7 @@ h1, h2, h3, h4, p, ul { margin: 0; }
 @keyframes pingR { 0% { box-shadow: 0 0 0 0 rgba(217, 56, 41, 0.55); } 70%, 100% { box-shadow: 0 0 0 16px rgba(217, 56, 41, 0); } }
 @keyframes pingA { 0% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.55); } 70%, 100% { box-shadow: 0 0 0 16px rgba(217, 119, 6, 0); } }
 
-.scroll-cue { position: absolute; left: 0; right: 0; bottom: 22px; width: fit-content; margin: 0 auto; display: grid; justify-items: center; gap: 8px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 10px; }
+.scroll-cue { position: absolute; left: 0; right: 0; bottom: 22px; width: fit-content; margin: 0 auto; display: grid; justify-items: center; gap: 8px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 11px; }
 .scroll-cue i { position: relative; width: 1px; height: 38px; background: var(--line); overflow: hidden; }
 .scroll-cue i::after { content: ''; position: absolute; left: 0; top: 0; width: 1px; height: 14px; background: var(--ink); animation: cue 1.8s var(--ease) infinite; }
 @keyframes cue { from { transform: translateY(-14px); } to { transform: translateY(38px); } }
@@ -880,12 +873,12 @@ h1, h2, h3, h4, p, ul { margin: 0; }
 .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); }
 .step { display: grid; gap: 6px; padding: 16px 12px 0 0; position: relative; }
 .step::before { content: ''; position: absolute; top: -4px; left: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--lime-ink); }
-.step-n { font-size: 10.5px; color: var(--lime-ink); }
+.step-n { font-size: 11px; color: var(--lime-ink); }
 .step-t { font-size: clamp(14px, 1.2vw, 17px); letter-spacing: -0.01em; line-height: 1.15; }
 
 .fefo { display: grid; grid-template-columns: 1fr 1.2fr; gap: clamp(24px, 5vw, 80px); align-items: center; }
 .fefo-info { display: grid; gap: 14px; }
-.fefo-info .mono { font-size: 10.5px; max-width: 36ch; line-height: 1.6; }
+.fefo-info .mono { font-size: 11px; max-width: 36ch; line-height: 1.6; }
 .fefo-big { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .fefo-big span { font-size: clamp(72px, 10vw, 160px); line-height: 0.9; font-weight: 500; letter-spacing: -0.06em; font-variant-numeric: tabular-nums; }
 .fefo-big small { font-size: 15px; color: var(--muted); }
@@ -897,7 +890,7 @@ h1, h2, h3, h4, p, ul { margin: 0; }
 .batch-exp { font-size: 16px; letter-spacing: -0.02em; }
 .bar, .sbar { height: 6px; border-radius: 3px; background: rgba(16, 41, 26, 0.1); overflow: hidden; }
 .bar i, .sbar i { display: block; height: 100%; border-radius: 3px; background: var(--lime2); transform-origin: left; }
-.batch-n { font-size: 10.5px; color: var(--ink2); }
+.batch-n { font-size: 11px; color: var(--ink2); }
 
 /* PRIORITAS (satu-satunya blok gelap) */
 .tele { padding: 0 clamp(12px, 2vw, 32px); }
@@ -905,9 +898,9 @@ h1, h2, h3, h4, p, ul { margin: 0; }
 .tele-l { display: grid; gap: 22px; align-content: start; justify-items: start; }
 .tele h2 { color: #fff; }
 .factors { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.factors li { padding: 6px 10px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 999px; font-size: 10px; color: rgba(255, 255, 255, 0.8); }
+.factors li { padding: 6px 11px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 999px; font-size: 11px; color: rgba(255, 255, 255, 0.85); }
 .gcard { width: min(100%, 340px); padding: 20px; border-radius: 22px; display: grid; gap: 10px; background: rgba(246, 248, 245, 0.08); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, 0.22); }
-.gnote { font-size: 10px; color: rgba(255, 255, 255, 0.6); }
+.gnote { font-size: 11px; color: rgba(255, 255, 255, 0.72); }
 .gnum { display: flex; align-items: baseline; gap: 8px; }
 .gnum span { font-size: 76px; line-height: 1; font-weight: 500; letter-spacing: -0.05em; color: var(--lime); font-variant-numeric: tabular-nums; }
 .gnum small { font-size: 13px; color: rgba(255, 255, 255, 0.85); }
@@ -915,7 +908,7 @@ h1, h2, h3, h4, p, ul { margin: 0; }
 .tele-r { display: grid; gap: 22px; align-content: center; }
 .prow { display: grid; gap: 8px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.16); }
 .prow-top { display: flex; justify-content: space-between; align-items: center; font-size: 19px; letter-spacing: -0.02em; }
-.tag { font-size: 10px; padding: 3px 8px; border-radius: 3px; color: #fff; }
+.tag { font-size: 11px; padding: 3px 9px; border-radius: 3px; color: #fff; }
 .tag.kritis { background: var(--kritis); }
 .tag.tinggi { background: var(--menipis); }
 .tag.normal { background: var(--aman); }
@@ -923,7 +916,7 @@ h1, h2, h3, h4, p, ul { margin: 0; }
 .sbar i.kritis { background: var(--kritis); }
 .sbar i.tinggi { background: var(--menipis); }
 .sbar i.normal { background: var(--lime2); }
-.score { font-size: 10.5px; color: rgba(255, 255, 255, 0.7); }
+.score { font-size: 11px; color: rgba(255, 255, 255, 0.78); }
 
 /* KARTU FITUR & PERAN: selalu terbaca sekilas (scannable), hover memberi aksen visual */
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
@@ -953,13 +946,13 @@ h1, h2, h3, h4, p, ul { margin: 0; }
 .end-in::before { content: ''; position: absolute; z-index: -1; width: 70%; aspect-ratio: 1; right: -15%; top: -40%; border-radius: 50%; background: radial-gradient(closest-side, rgba(198, 243, 92, 0.75), transparent); animation: drift 12s ease-in-out infinite alternate; }
 @keyframes drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(-30%, 25%) scale(1.15); } }
 .end h2 { font-size: clamp(40px, 6vw, 96px); max-width: none; }
-.foot { background: var(--paper); font-size: 10px; color: var(--muted); padding: 4px clamp(20px, 2vw, 40px) 24px; }
+.foot { background: var(--paper); font-size: 11px; color: var(--muted); padding: 4px clamp(20px, 2vw, 40px) 24px; }
 
 @media (max-width: 900px) {
   .menu { display: none; }
   .menu-toggle { display: inline-flex; }
   .hero { grid-template-columns: 1fr; min-height: auto; padding-top: 88px; }
-  .hero-art { order: -1; max-width: 520px; width: 100%; }
+  .hero-art { max-width: 520px; width: 100%; margin: 0 auto; }
   .fern { width: 46%; right: -4%; bottom: -6%; }
   .scroll-cue { display: none; }
   .strip { grid-template-columns: repeat(2, 1fr); }
