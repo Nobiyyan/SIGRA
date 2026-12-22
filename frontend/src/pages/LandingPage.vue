@@ -148,7 +148,62 @@ const blobs = [
   [111.6, -1.9, 90, 50, '#1f3a1c', 0.28], [115.6, -1.9, 90, 50, '#1f3a1c', 0.25],
 ].map(([lon, lat, ...rest]) => [...proj(lon, lat), ...rest])
 
-/* kartu legenda jaringan menggantikan ilustrasi pakis */
+/* Pakis tropis Kalimantan berlapis (3 bidang kedalaman, helai runcing organik mengikuti kurva batang) */
+function buildFrond({ x, y = 468, r, len, arch, count, maxW, grad, layer, swayD, swayDelay, swayDeg = 2.2 }) {
+  const cpx = arch
+  const cpy = -len * 0.54
+  const ex = arch * 1.45
+  const ey = -len
+  const stem = `M0 0 Q${r1(cpx)} ${r1(cpy)} ${r1(ex)} ${r1(ey)}`
+  const pt = (t) => {
+    const u = 1 - t
+    const px = 2 * u * t * cpx + t * t * ex
+    const py = 2 * u * t * cpy + t * t * ey
+    const tx = 2 * u * cpx + 2 * t * (ex - cpx)
+    const ty = 2 * u * cpy + 2 * t * (ey - cpy)
+    const ang = (Math.atan2(ty, tx) * 180) / Math.PI + 90
+    return { px: r1(px), py: r1(py), ang: r1(ang) }
+  }
+  const leafPath = (w, h, dir) => {
+    const s = dir
+    return `M0 0 C${r1(s * w * 0.24)} ${r1(-h * 1.1)} ${r1(s * w * 0.72)} ${r1(-h * 0.85)} ${r1(s * w)} ${r1(-h * 0.18)} C${r1(s * w * 0.68)} ${r1(h * 0.62)} ${r1(s * w * 0.26)} ${r1(h * 0.62)} 0 ${r1(h * 0.16)} Z`
+  }
+  const leaves = []
+  for (let i = 0; i < count; i++) {
+    const baseT = 0.12 + (i / (count - 1)) * 0.82
+    const env = Math.sin(Math.pow(baseT, 0.76) * Math.PI)
+    const w = Math.max(12, maxW * (0.32 + 0.78 * env))
+    const h = Math.max(3.8, w * 0.175)
+    for (const dir of [-1, 1]) {
+      const t = Math.min(0.96, baseT + (dir === 1 ? 0.014 : 0))
+      const { px, py, ang } = pt(t)
+      const spread = dir * (28 + (1 - baseT) * 12)
+      leaves.push({
+        x: px,
+        y: py,
+        rot: r1(ang + spread),
+        d: leafPath(w, h, dir),
+        vein: `M0 0 Q${r1(dir * w * 0.48)} ${r1(-h * 0.28)} ${r1(dir * w * 0.88)} ${r1(-h * 0.15)}`,
+        alt: i % 2 === 1,
+      })
+    }
+  }
+  const tip = pt(0.985)
+  const tipPath = `M0 0 C-7 -10 -4 -22 0 -30 C4 -22 7 -10 0 0 Z`
+  return { x, y, r, stem, leaves, tip, tipPath, grad, layer, swayD, swayDelay, swayDeg }
+}
+
+const fronds = [
+  // Lapisan belakang (soft depth-of-field blur)
+  buildFrond({ x: 110, r: -34, len: 390, arch: -52, count: 16, maxW: 78, grad: 'url(#fg-back)', layer: 'back', swayD: 7.4, swayDelay: -2.1, swayDeg: 1.5 }),
+  buildFrond({ x: 560, r: 28, len: 365, arch: 46, count: 15, maxW: 74, grad: 'url(#fg-back)', layer: 'back', swayD: 6.8, swayDelay: -4.2, swayDeg: 1.6 }),
+  // Lapisan tengah (pakis utama kaya gradasi lumut)
+  buildFrond({ x: 225, r: -20, len: 360, arch: -36, count: 17, maxW: 72, grad: 'url(#fg-mid)', layer: 'mid', swayD: 5.8, swayDelay: -1.1, swayDeg: 2.2 }),
+  buildFrond({ x: 455, r: 16, len: 335, arch: 38, count: 16, maxW: 68, grad: 'url(#fg-mid)', layer: 'mid', swayD: 6.2, swayDelay: -3.0, swayDeg: 2.1 }),
+  // Lapisan depan (ramping, ujung diterpa cahaya lime)
+  buildFrond({ x: 340, r: -4, len: 295, arch: -18, count: 15, maxW: 58, grad: 'url(#fg-front)', layer: 'front', swayD: 4.9, swayDelay: -0.6, swayDeg: 2.6 }),
+  buildFrond({ x: 635, r: 36, len: 270, arch: 30, count: 13, maxW: 54, grad: 'url(#fg-front)', layer: 'front', swayD: 5.3, swayDelay: -2.5, swayDeg: 2.4 }),
+]
 
 /* ================= ANIMASI =================
  * Tanpa JS atau dengan "reduce motion", semua elemen tampil di keadaan akhirnya:
@@ -424,18 +479,47 @@ LAT 0.5170° S · LON 117.145° E</pre>
             </button>
           </div>
         </div>
-        <aside class="fern net-card" aria-label="Legenda jaringan logistik">
-          <div class="net-head mono">
-            <span class="net-live" aria-hidden="true"></span>
-            <span>Jaringan Logistik Aktif</span>
-          </div>
-          <div class="net-items">
-            <span><i class="sw aman"></i>Gudang Induk</span>
-            <span><i class="sw kritis"></i>Posko Kritis</span>
-            <span><i class="sw menipis"></i>Stok Menipis</span>
-          </div>
-          <div class="net-foot mono">6 Titik Terhubung · 5 Koridor Distribusi</div>
-        </aside>
+        <svg class="fern" viewBox="0 0 720 460" aria-hidden="true">
+          <defs>
+            <linearGradient id="fg-back" x1="0" y1="1" x2="0.3" y2="0">
+              <stop offset="0%" stop-color="#0f2317" />
+              <stop offset="60%" stop-color="#1b3a25" />
+              <stop offset="100%" stop-color="#2c5330" />
+            </linearGradient>
+            <linearGradient id="fg-mid" x1="0" y1="1" x2="0.4" y2="0">
+              <stop offset="0%" stop-color="#16301f" />
+              <stop offset="52%" stop-color="#2f5b2c" />
+              <stop offset="100%" stop-color="#6b9637" />
+            </linearGradient>
+            <linearGradient id="fg-front" x1="0" y1="1" x2="0.5" y2="0">
+              <stop offset="0%" stop-color="#1e4226" />
+              <stop offset="55%" stop-color="#4e7e30" />
+              <stop offset="100%" stop-color="#b4e64c" />
+            </linearGradient>
+            <filter id="fern-dof" x="-15%" y="-15%" width="130%" height="130%">
+              <feGaussianBlur stdDeviation="2.6" />
+            </filter>
+            <filter id="fern-shadow" x="-15%" y="-15%" width="130%" height="130%">
+              <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#0b1f13" flood-opacity="0.22" />
+            </filter>
+          </defs>
+
+          <g v-for="(f, i) in fronds" :key="i" :transform="`translate(${f.x} ${f.y}) rotate(${f.r})`"
+            :filter="f.layer === 'back' ? 'url(#fern-dof)' : f.layer === 'mid' ? 'url(#fern-shadow)' : undefined"
+            :opacity="f.layer === 'back' ? 0.58 : f.layer === 'mid' ? 0.94 : 1"
+          >
+            <g class="frond" :style="{ '--sway-d': f.swayD + 's', '--sway-delay': f.swayDelay + 's', '--sway-deg': f.swayDeg + 'deg' }">
+              <path :d="f.stem" stroke="#142b1c" :stroke-width="f.layer === 'front' ? 2.8 : 3.6" fill="none" stroke-linecap="round" />
+              <g v-for="(l, j) in f.leaves" :key="j" :transform="`translate(${l.x} ${l.y}) rotate(${l.rot})`">
+                <path :d="l.d" :fill="f.grad" :opacity="l.alt ? 0.92 : 1" />
+                <path v-if="f.layer === 'front'" :d="l.vein" stroke="#d8fa82" stroke-opacity="0.28" stroke-width="0.9" fill="none" stroke-linecap="round" />
+              </g>
+              <g :transform="`translate(${f.tip.px} ${f.tip.py}) rotate(${f.tip.ang})`">
+                <path :d="f.tipPath" :fill="f.grad" />
+              </g>
+            </g>
+          </g>
+        </svg>
       </div>
 
       <button type="button" class="scroll-cue mono" @click="jump('angka')">
@@ -663,31 +747,24 @@ h1, h2, h3, h4, p, ul { margin: 0; }
 .truck { stroke: #fff; stroke-width: 2.4; }
 .truck.red { fill: var(--kritis); }
 .truck.lime { fill: var(--lime); }
-.fern.net-card {
+.fern {
   position: absolute;
-  right: 2%;
-  bottom: 2%;
-  width: min(290px, 88%);
-  padding: 13px 15px;
-  border-radius: 14px;
-  background: rgba(246, 248, 245, 0.84);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(16, 41, 26, 0.12);
-  box-shadow: 0 14px 36px rgba(16, 41, 26, 0.12);
-  pointer-events: auto;
-  z-index: 4;
-  display: grid;
-  gap: 9px;
+  right: -6%;
+  bottom: -9%;
+  width: 54%;
+  pointer-events: none;
+  z-index: 3;
+  overflow: visible;
 }
-.net-head { display: flex; align-items: center; gap: 7px; font-size: 10px; color: var(--ink); letter-spacing: 0.12em; }
-.net-live { width: 7px; height: 7px; border-radius: 50%; background: var(--lime2); box-shadow: 0 0 0 4px rgba(169, 221, 58, 0.35); }
-.net-items { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: 12px; color: var(--ink2); font-weight: 500; }
-.net-items span { display: inline-flex; align-items: center; gap: 6px; }
-.net-items .sw { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-.net-items .sw.aman { background: var(--lime2); }
-.net-items .sw.kritis { background: var(--kritis); }
-.net-items .sw.menipis { background: var(--menipis); }
-.net-foot { padding-top: 8px; border-top: 1px solid rgba(16, 41, 26, 0.09); font-size: 9.5px; color: var(--muted); letter-spacing: 0.1em; }
+.frond {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: sway var(--sway-d, 5.5s) ease-in-out var(--sway-delay, 0s) infinite alternate;
+}
+@keyframes sway {
+  from { transform: rotate(calc(var(--sway-deg, 2.2deg) * -1)); }
+  to { transform: rotate(var(--sway-deg, 2.2deg)); }
+}
 
 .pin { position: absolute; margin: -11px 0 0 -11px; padding: 0; border: 0; background: none; cursor: pointer; z-index: 2; }
 .dot { position: relative; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--lime); color: var(--ink); font-size: 14px; line-height: 1; animation: ping 2.4s infinite; transition: transform 0.3s var(--ease); }
@@ -821,7 +898,7 @@ h1, h2, h3, h4, p, ul { margin: 0; }
   .menu { display: none; }
   .hero { grid-template-columns: 1fr; min-height: auto; padding-top: 88px; }
   .hero-art { order: -1; max-width: 520px; width: 100%; }
-  .fern.net-card { position: static; width: 100%; margin-top: 8px; }
+  .fern { width: 46%; right: -4%; bottom: -6%; }
   .scroll-cue { display: none; }
   .strip { grid-template-columns: repeat(2, 1fr); }
   .fefo-sec { min-height: 0; }
